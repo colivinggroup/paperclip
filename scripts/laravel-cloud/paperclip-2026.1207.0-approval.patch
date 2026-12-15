@@ -1,0 +1,211 @@
+--- a/dist/lib/approval-records.js
++++ b/dist/lib/approval-records.js
+@@ -4 +4 @@
+-import { approvals } from "@paperclipai/db";
++import { activityLog, approvals } from "@paperclipai/db";
+@@ -5,0 +6 @@
++import { requiresInteractiveDecision } from "./external-human-review.js";
+@@ -20 +21 @@
+-    async function resolveApproval(id, targetStatus, decidedByUserId, decisionNote, database = db) {
++    async function resolveApproval(id, targetStatus, decidedByUserId, decisionNote, database = db, interactive = false) {
+@@ -21,0 +23,4 @@
++        const external = targetStatus === "approved" && requiresInteractiveDecision(existing.payload);
++        if (external && (!interactive || existing.payload.reviewerUserId !== decidedByUserId)) {
++            throw unprocessable("Only the named reviewer can approve an external review from a signed-in session.");
++        }
+@@ -31,2 +36 @@
+-            return tx.update(approvals)
+-                .set({
++            const [record] = await tx.update(approvals).set({
+@@ -38,4 +42,12 @@
+-            })
+-                .where(and(eq(approvals.id, id), inArray(approvals.status, resolvableStatuses)))
+-                .returning()
+-                .then((rows) => rows[0] ?? null);
++            }).where(and(eq(approvals.id, id), inArray(approvals.status, resolvableStatuses))).returning();
++            if (record && external) {
++                await tx.insert(activityLog).values({
++                    companyId: record.companyId,
++                    actorType: "user",
++                    actorId: decidedByUserId,
++                    action: "approval.external_human_approved",
++                    entityType: "approval",
++                    entityId: record.id,
++                });
++            }
++            return record ?? null;
+@@ -54 +65,0 @@
+-//# sourceMappingURL=approval-records.js.map
+\ No newline at end of file
+--- /dev/null
++++ b/dist/lib/external-human-review.js
+@@ -0,0 +1,4 @@
++export const externalHumanReview = "external_human_review_v1";
++export function requiresInteractiveDecision(payload) {
++    return payload?.decisionPolicy === externalHumanReview;
++}
+--- a/dist/routes/approvals.js
++++ b/dist/routes/approvals.js
+@@ -2,2 +2,2 @@
+-import { eq } from "drizzle-orm";
+-import { heartbeatRuns } from "@paperclipai/db";
++import { and, eq } from "drizzle-orm";
++import { activityLog, companyMemberships, heartbeatRuns, issues } from "@paperclipai/db";
+@@ -6,0 +7 @@
++import { externalHumanReview, requiresInteractiveDecision } from "../lib/external-human-review.js";
+@@ -15 +16 @@
+-import { approvalReadSqlCondition, canActorReadApproval } from "../services/authorization.js";
++import { approvalReadSqlCondition, canActorReadApproval, canActorReadIssuePrivacy } from "../services/authorization.js";
+@@ -16,0 +18,11 @@
++function interactiveBoard(req) {
++    return req.actor.type === "board" && !!req.actor.userId &&
++        (req.actor.source === "session" || req.actor.source === "cloud_tenant");
++}
++async function readInteractiveDecision(db, approval) {
++    if (approval.status !== "approved" || !approval.decidedByUserId)
++        return false;
++    const rows = await db.select({ id: activityLog.id }).from(activityLog)
++        .innerJoin(companyMemberships, and(eq(companyMemberships.companyId, activityLog.companyId), eq(companyMemberships.principalType, "user"), eq(companyMemberships.principalId, activityLog.actorId), eq(companyMemberships.status, "active"))).where(and(eq(activityLog.companyId, approval.companyId), eq(activityLog.entityType, "approval"), eq(activityLog.entityId, approval.id), eq(activityLog.action, "approval.external_human_approved"), eq(activityLog.actorType, "user"), eq(activityLog.actorId, approval.decidedByUserId))).limit(1);
++    return rows.length === 1;
++}
+@@ -327,0 +340,8 @@
++    router.get("/companies/:companyId/approvals/external-human-review", async (req, res) => {
++        const companyId = req.params.companyId;
++        assertBoard(req);
++        assertCompanyAccess(req, companyId);
++        if (!(await assertApprovalAccessAllowed(req, res, companyId)))
++            return;
++        res.json({ decisionPolicy: externalHumanReview });
++    });
+@@ -344 +364,4 @@
+-        res.json(redactApprovalPayload(approval));
++        const response = redactApprovalPayload(approval);
++        res.json(requiresInteractiveDecision(approval.payload)
++            ? { ...response, interactiveDecision: await readInteractiveDecision(db, approval) }
++            : response);
+@@ -361,0 +385,12 @@
++        if (requiresInteractiveDecision(normalizedPayload)) {
++            const sourceId = normalizedPayload.sourceIssueId;
++            const reviewerId = normalizedPayload.reviewerUserId;
++            const existing = typeof sourceId === "string" && sourceId === uniqueIssueIds[0]
++                ? await db.select().from(issues).where(and(eq(issues.companyId, companyId), eq(issues.id, sourceId))).limit(1)
++                : [];
++            if (req.actor.type !== "board" || approvalInput.type !== "request_board_approval" ||
++                approvalInput.requestedByAgentId != null || uniqueIssueIds.length !== 1 ||
++                typeof reviewerId !== "string" || !reviewerId.trim() || existing[0]?.visibility !== "private" || !await canActorReadIssuePrivacy(db, req.actor, existing[0])) {
++                throw unprocessable("An external human review must be requested by the board for one accessible private task.");
++            }
++        }
+@@ -405 +440,2 @@
+-        if (!(await requireApprovalAccess(req, id))) {
++        const current = await requireApprovalAccess(req, id);
++        if (!current) {
+@@ -406,0 +443,5 @@
++            return;
++        }
++        const requiresHuman = requiresInteractiveDecision(current.payload);
++        if (requiresHuman && (!interactiveBoard(req) || req.actor.userId !== current.payload.reviewerUserId)) {
++            res.status(403).json({ error: "Sign in to Paperclip to approve this external review." });
+@@ -412 +453,3 @@
+-        const { approval, applied } = await svc.approve(id, decidedByUserId, req.body.decisionNote);
++        const { approval, applied } = await (requiresHuman
++            ? svc.approve(id, decidedByUserId, req.body.decisionNote, true)
++            : svc.approve(id, decidedByUserId, req.body.decisionNote));
+@@ -597,0 +641,3 @@
++        if (requiresInteractiveDecision(existing.payload) || requiresInteractiveDecision(req.body.payload)) {
++            throw unprocessable("Create a fresh external review to change the proposed values.");
++        }
+@@ -651 +696,0 @@
+-//# sourceMappingURL=approvals.js.map
+\ No newline at end of file
+--- a/dist/routes/issues.js
++++ b/dist/routes/issues.js
+@@ -9651 +9651 @@
+-        const approvals = await issueApprovalsSvc.listApprovalsForIssue(id);
++        const approvals = await issueApprovalsSvc.listApprovalsForIssue(id, req.actor.type === "board" ? req.actor.userId : null);
+@@ -9682 +9682 @@
+-        const approvals = await issueApprovalsSvc.listApprovalsForIssue(id);
++        const approvals = await issueApprovalsSvc.listApprovalsForIssue(id, req.actor.type === "board" ? req.actor.userId : null);
+@@ -16222 +16221,0 @@
+-//# sourceMappingURL=issues.js.map
+\ No newline at end of file
+--- a/dist/services/approvals.js
++++ b/dist/services/approvals.js
+@@ -160 +160 @@
+-    async function decide(id, status, userId, note) {
++    async function decide(id, status, userId, note, interactive = false) {
+@@ -166 +166 @@
+-        return resolveApproval(id, status, userId, note);
++        return resolveApproval(id, status, userId, note, db, interactive);
+@@ -171 +171 @@
+-        approve: (id, userId, note) => decide(id, "approved", userId, note),
++        approve: (id, userId, note, interactive = false) => decide(id, "approved", userId, note, interactive),
+@@ -175 +174,0 @@
+-//# sourceMappingURL=approvals.js.map
+\ No newline at end of file
+--- a/dist/services/authorization.js
++++ b/dist/services/authorization.js
+@@ -0,0 +1 @@
++import { externalHumanReview } from "../lib/external-human-review.js";
+@@ -2510 +2511,12 @@
+-    return sql `not exists (
++    const externalViewer = actor.type === "board" && actor.userId
++        ? sql `(${approvals.requestedByUserId} = ${actor.userId} or ${approvals.payload}->>'reviewerUserId' = ${actor.userId})` : sql `false`;
++    return sql `(
++    (${approvals.payload}->>'decisionPolicy') is distinct from ${externalHumanReview}
++    or (${externalViewer} and exists (
++      select 1 from ${issues}
++      where ${issues.id}::text = ${approvals.payload}->>'sourceIssueId'
++        and ${issues.companyId} = ${approvals.companyId}
++        and ${issues.visibility} = 'private'
++        and ${issues.status} <> 'cancelled'
++    ))
++  ) and not exists (
+@@ -2561 +2572,0 @@
+-//# sourceMappingURL=authorization.js.map
+\ No newline at end of file
+--- a/dist/services/issue-approvals.js
++++ b/dist/services/issue-approvals.js
+@@ -0,0 +1 @@
++import { requiresInteractiveDecision } from "../lib/external-human-review.js";
+@@ -34 +35 @@
+-        listApprovalsForIssue: async (issueId) => {
++        listApprovalsForIssue: async (issueId, boardUserId) => {
+@@ -57,4 +58,10 @@
+-            return result.map((approval) => ({
+-                ...approval,
+-                payload: redactEventPayload(approval.payload) ?? {},
+-            }));
++            return result.filter(approval => !requiresInteractiveDecision(approval.payload) ||
++                (issue.visibility === "private" && issue.status !== "cancelled" && approval.payload.sourceIssueId === issueId))
++                .map((approval) => {
++                if (requiresInteractiveDecision(approval.payload) && (!boardUserId ||
++                    (boardUserId !== approval.requestedByUserId && boardUserId !== approval.payload.reviewerUserId))) {
++                    // Internal review-path checks still see the status of external cards.
++                    return { ...approval, decisionNote: null, payload: {} };
++                }
++                return { ...approval, payload: redactEventPayload(approval.payload) ?? {} };
++            });
+@@ -73,0 +81 @@
++                visibility: issues.visibility,
+@@ -96 +104,5 @@
+-            const { issue } = await assertIssueAndApprovalSameCompany(issueId, approvalId);
++            const { issue, approval } = await assertIssueAndApprovalSameCompany(issueId, approvalId);
++            if (requiresInteractiveDecision(approval.payload) &&
++                (issue.visibility !== "private" || approval.payload.sourceIssueId !== issueId)) {
++                throw unprocessable("An external human review can only be linked to its original private task.");
++            }
+@@ -125,0 +138,4 @@
++            if (requiresInteractiveDecision(approval.payload) &&
++                (uniqueIssueIds.length !== 1 || uniqueIssueIds[0] !== approval.payload.sourceIssueId)) {
++                throw unprocessable("An external human review can only be linked to its original private task.");
++            }
+@@ -129,0 +146 @@
++                visibility: issues.visibility,
+@@ -138,0 +156,3 @@
++                }
++                if (requiresInteractiveDecision(approval.payload) && row.visibility !== "private") {
++                    throw unprocessable("An external human review requires a private task.");
+@@ -154 +173,0 @@
+-//# sourceMappingURL=issue-approvals.js.map
+\ No newline at end of file

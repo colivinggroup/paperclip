@@ -1,0 +1,30 @@
+{
+  "dist/lib/approval-records.js": {
+    "original": "fe22122309e9832a640c7b387164edc756e9678bf7568ec01eccd39140d28e02",
+    "patched": "9e6f96065e605472138605d5ec57fe45e427dba45b61210f11afb744a554dd8d"
+  },
+  "dist/lib/external-human-review.js": {
+    "original": null,
+    "patched": "31ce0b4f42df8aac8935632ab8ddfb2f3b70aa19074c03758a85870c7192be2f"
+  },
+  "dist/routes/approvals.js": {
+    "original": "dbb3c7556e02d236574211b36b847fe316419886790585303fdc6980f0910dea",
+    "patched": "fc264ed27ed908ea2891c20d4d24e2cf4a26cc73707f251afd13c56e5719c33a"
+  },
+  "dist/routes/issues.js": {
+    "original": "bbbfd0f1ac76b9c71bc64e381173a75f46e4867b233cab434eb97c48799d1927",
+    "patched": "cdbdbe4e501545f9ffc6264d7f765e3704221b27b00f4102c828ae281ff8bc0c"
+  },
+  "dist/services/approvals.js": {
+    "original": "651e986b7efb8b5cf45b66be87b10069b8bf07877cd8f155b6c9b8307c2e4485",
+    "patched": "bf7ba1605034a2efda58b2624bbd0f2a4abc77b1cea180d3d393b0308e0e112b"
+  },
+  "dist/services/authorization.js": {
+    "original": "9466d31cd80b38cfc517a4fec16e0e0c6c2edb42c7b91285bb2500e331e6c996",
+    "patched": "a8793def8b2f9d30e244362bad8a263784c1b1761c37e709cc0c5fb476b40444"
+  },
+  "dist/services/issue-approvals.js": {
+    "original": "2eba521f95278253d11b8a2649510b636527ab3e1ef0b5ee5c095824f7201c78",
+    "patched": "ba21ca5d309636873bd83cfa49031d649d55fd112d1647dde16573cabf395701"
+  }
+}
