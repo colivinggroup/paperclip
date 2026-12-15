@@ -1,8 +1,9 @@
 import { notifyToolReviewChange } from "../services/tool-review-work-notifications.js";
 import { writeApprovalChange } from "../services/approval-work-notifications.js";
 import { and, eq, inArray } from "drizzle-orm";
-import { approvals, type Db } from "@paperclipai/db";
+import { activityLog, approvals, type Db } from "@paperclipai/db";
 import { notFound, unprocessable } from "../errors.js";
+import { requiresInteractiveDecision } from "./external-human-review.js";
 
 export const resolvableApprovalStatuses = ["pending", "revision_requested"];
 
@@ -27,8 +28,13 @@ export function approvalResolutionRecords(db: Db) {
     decidedByUserId: string,
     decisionNote: string | null | undefined,
     database: Db = db,
+    interactive = false,
   ): Promise<ResolutionResult> {
     const existing = await getExistingApproval(id, database);
+    const external = targetStatus === "approved" && requiresInteractiveDecision(existing.payload);
+    if (external && (!interactive || existing.payload.reviewerUserId !== decidedByUserId)) {
+      throw unprocessable("Only the named reviewer can approve an external review from a signed-in session.");
+    }
     if (!canResolveStatuses.has(existing.status)) {
       if (existing.status === targetStatus) {
         return { approval: existing, applied: false };
@@ -41,17 +47,24 @@ export function approvalResolutionRecords(db: Db) {
     const now = new Date();
     const updated = await writeApprovalChange(database, existing.companyId, async tx => {
       await notifyToolReviewChange(tx, existing.companyId);
-      return tx.update(approvals)
-      .set({
+      const [record] = await tx.update(approvals).set({
         status: targetStatus,
         decidedByUserId,
         decisionNote: decisionNote ?? null,
         decidedAt: now,
         updatedAt: now,
-      })
-      .where(and(eq(approvals.id, id), inArray(approvals.status, resolvableStatuses)))
-      .returning()
-      .then((rows) => rows[0] ?? null);
+      }).where(and(eq(approvals.id, id), inArray(approvals.status, resolvableStatuses))).returning();
+      if (record && external) {
+        await tx.insert(activityLog).values({
+          companyId: record.companyId,
+          actorType: "user",
+          actorId: decidedByUserId,
+          action: "approval.external_human_approved",
+          entityType: "approval",
+          entityId: record.id,
+        });
+      }
+      return record ?? null;
     }, { approvalId: id });
 
     if (updated) {

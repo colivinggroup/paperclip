@@ -36,6 +36,12 @@ POST /api/companies/{companyId}/approvals
 }
 ```
 
+## External human review
+
+Check support with `GET /api/companies/{companyId}/approvals/external-human-review` as a board user. To request a private external review, create a `request_board_approval` with one private source issue in `issueIds`. Set `payload.decisionPolicy` to `external_human_review_v1`, `payload.sourceIssueId` to that same issue, and `payload.reviewerUserId` to the intended reviewer. Include the values for review in `payload.summary`.
+
+Only the named reviewer can approve from a signed-in Paperclip session. A board API key can create the request and read its status. The approval details report `interactiveDecision: true` only when Paperclip has a recorded interactive approval and the reviewer still has active company membership. A changed proposal requires a new approval request.
+
 ## Create Hire Request
 
 ```

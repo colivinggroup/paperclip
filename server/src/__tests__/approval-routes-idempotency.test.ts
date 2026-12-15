@@ -54,7 +54,7 @@ const routeModules = hoistModuleGraph(registerModuleMocks, async () => {
   return { errorHandler, approvalRoutes };
 });
 
-async function createApp(actorOverrides: Record<string, unknown> = {}) {
+async function createApp(actorOverrides: Record<string, unknown> = {}, db = createRouteDb()) {
   const { errorHandler, approvalRoutes } = routeModules.value;
   const app = express();
   app.use(express.json());
@@ -69,7 +69,7 @@ async function createApp(actorOverrides: Record<string, unknown> = {}) {
     };
     next();
   });
-  app.use("/api", approvalRoutes(createRouteDb()));
+  app.use("/api", approvalRoutes(db));
   app.use(errorHandler);
   return app;
 }
@@ -172,6 +172,51 @@ describe("approval routes idempotent retries", () => {
     expect(mockIssueApprovalService.listIssuesForApproval).not.toHaveBeenCalled();
     expect(mockHeartbeatService.wakeup).not.toHaveBeenCalled();
     expect(mockLogActivity).not.toHaveBeenCalled();
+  });
+
+  it("requires a signed-in board user for an external human decision", async () => {
+    const payload = { decisionPolicy: "external_human_review_v1", reviewerUserId: "user-1" };
+    const approval = { id: "approval-1", companyId: "company-1", type: "request_board_approval",
+      status: "pending", payload, requestedByAgentId: null };
+    mockApprovalService.getById.mockResolvedValue(approval);
+    mockApprovalService.approve.mockResolvedValue({ approval, applied: false });
+
+    const apiKey = await request(await createApp({ source: "board_key" }))
+      .post("/api/approvals/approval-1/approve").send({});
+    expect(apiKey.status).toBe(403);
+    expect(mockApprovalService.approve).not.toHaveBeenCalled();
+
+    const session = await request(await createApp())
+      .post("/api/approvals/approval-1/approve").send({});
+    expect(session.status).toBe(200);
+    expect(mockApprovalService.approve).toHaveBeenCalledOnce();
+  });
+
+  it("reports external human approval only when an active approver's receipt exists", async () => {
+    mockApprovalService.getById.mockResolvedValue({
+      id: "approval-1", companyId: "company-1", type: "request_board_approval", status: "approved",
+      decidedByUserId: "user-1", payload: { decisionPolicy: "external_human_review_v1" },
+    });
+    const lookup = vi.fn().mockResolvedValueOnce([]).mockResolvedValueOnce([{ id: "receipt" }]);
+    const db = { select: () => ({ from: () => ({ innerJoin: () => ({ where: () => ({ limit: lookup }) }) }) }) };
+    const app = await createApp({}, db);
+    const withoutReceipt = await request(app).get("/api/approvals/approval-1");
+    expect(withoutReceipt.status).toBe(200);
+    expect(withoutReceipt.body.interactiveDecision).toBe(false);
+
+    const withReceipt = await request(app).get("/api/approvals/approval-1");
+    expect(withReceipt.status).toBe(200);
+    expect(withReceipt.body.interactiveDecision).toBe(true);
+  });
+
+  it("does not replace an external review's payload on resubmission", async () => {
+    mockApprovalService.getById.mockResolvedValue({
+      id: "approval-1", companyId: "company-1", type: "request_board_approval", status: "revision_requested",
+      payload: { decisionPolicy: "external_human_review_v1" },
+    });
+    const res = await request(await createApp()).post("/api/approvals/approval-1/resubmit").send({ payload: {} });
+    expect(res.status).toBe(422);
+    expect(mockApprovalService.resubmit).not.toHaveBeenCalled();
   });
 
   it("does not emit duplicate rejection logs when reject is already resolved", async () => {

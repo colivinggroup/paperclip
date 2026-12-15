@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { approvalService } from "../services/approvals.ts";
-import { approvals, companies, issueApprovals } from "@paperclipai/db";
+import { activityLog, approvals, companies, issueApprovals } from "@paperclipai/db";
 
 vi.mock("../services/budgets.js", async importOriginal => ({
   ...await importOriginal<typeof import("../services/budgets.js")>(),
@@ -94,6 +94,27 @@ describe("approvalService resolution idempotency", () => {
     expect(result.approval.status).toBe("approved");
     expect(mockAgentService.activatePendingApproval).not.toHaveBeenCalled();
     expect(mockNotifyHireApproved).not.toHaveBeenCalled();
+  });
+
+  it("records the signed-in reviewer's receipt inside the approval transaction", async () => {
+    const pending = { ...createApproval("pending"), type: "request_board_approval",
+      payload: { decisionPolicy: "external_human_review_v1", reviewerUserId: "reviewer" } };
+    const approved = { ...pending, status: "approved" };
+    const stub = createDbStub([[pending]], [approved]);
+    const values = vi.fn().mockResolvedValue(undefined);
+    const db = Object.assign(stub.db, { insert: vi.fn(() => ({ values })) });
+    const svc = approvalService(db as any);
+
+    await expect(svc.approve(pending.id, "reviewer")).rejects.toThrow("named reviewer");
+    await expect(svc.approve(pending.id, "someone-else", null, true)).rejects.toThrow("named reviewer");
+    expect(db.transaction).not.toHaveBeenCalled();
+
+    expect((await svc.approve(pending.id, "reviewer", null, true)).applied).toBe(true);
+    expect(db.transaction).toHaveBeenCalledOnce();
+    expect(db.insert).toHaveBeenCalledWith(activityLog);
+    expect(values).toHaveBeenCalledWith(expect.objectContaining({
+      action: "approval.external_human_approved", actorId: "reviewer", entityId: pending.id,
+    }));
   });
 
   it("treats repeated reject retries as no-ops after another worker resolves the approval", async () => {

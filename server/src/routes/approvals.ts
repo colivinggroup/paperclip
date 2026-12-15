@@ -1,6 +1,6 @@
 import { Router, type Request } from "express";
-import { eq } from "drizzle-orm";
-import { heartbeatRuns, type Db } from "@paperclipai/db";
+import { and, eq } from "drizzle-orm";
+import { activityLog, companyMemberships, heartbeatRuns, issues, type Db } from "@paperclipai/db";
 import {
   addApprovalCommentSchema,
   cancelApprovalSchema,
@@ -11,6 +11,7 @@ import {
 } from "@paperclipai/shared";
 import { notFound, unprocessable } from "../errors.js";
 import { resolvableApprovalStatuses } from "../lib/approval-records.js";
+import { externalHumanReview, requiresInteractiveDecision } from "../lib/external-human-review.js";
 import { attentionAlreadyClosedError } from "../services/attention-already-closed.js";
 import { attentionHandledDetails, attentionHandledFor, type AttentionHandledFor } from "../services/attention-receipts.js";
 import { validate } from "../middleware/validate.js";
@@ -27,8 +28,34 @@ import { assertBoard, assertCompanyAccess, getAccessibleResource, getActorInfo, 
 import { redactEventPayload } from "../redaction.js";
 import type { PluginWorkerManager } from "../services/plugin-worker-manager.js";
 import { issueService } from "../services/issues.js";
-import { approvalReadSqlCondition, canActorReadApproval } from "../services/authorization.js";
+import { approvalReadSqlCondition, canActorReadApproval, canActorReadIssuePrivacy } from "../services/authorization.js";
 import { REVIEW_PATH_RECOVERY_INSTRUCTION } from "../services/recovery/review-path-recovery.js";
+
+function interactiveBoard(req: Request) {
+  return req.actor.type === "board" && !!req.actor.userId &&
+    (req.actor.source === "session" || req.actor.source === "cloud_tenant");
+}
+
+async function readInteractiveDecision(db: Db, approval: {
+  id: string; companyId: string; status: string; decidedByUserId: string | null;
+}) {
+  if (approval.status !== "approved" || !approval.decidedByUserId) return false;
+  const rows = await db.select({ id: activityLog.id }).from(activityLog)
+    .innerJoin(companyMemberships, and(
+      eq(companyMemberships.companyId, activityLog.companyId),
+      eq(companyMemberships.principalType, "user"),
+      eq(companyMemberships.principalId, activityLog.actorId),
+      eq(companyMemberships.status, "active"),
+    )).where(and(
+      eq(activityLog.companyId, approval.companyId),
+      eq(activityLog.entityType, "approval"),
+      eq(activityLog.entityId, approval.id),
+      eq(activityLog.action, "approval.external_human_approved"),
+      eq(activityLog.actorType, "user"),
+      eq(activityLog.actorId, approval.decidedByUserId),
+    )).limit(1);
+  return rows.length === 1;
+}
 
 function redactApprovalPayload<T extends { payload: Record<string, unknown> }>(approval: T): T {
   return {
@@ -377,6 +404,14 @@ export function approvalRoutes(
     return false;
   }
 
+  router.get("/companies/:companyId/approvals/external-human-review", async (req, res) => {
+    const companyId = req.params.companyId as string;
+    assertBoard(req);
+    assertCompanyAccess(req, companyId);
+    if (!(await assertApprovalAccessAllowed(req, res, companyId))) return;
+    res.json({ decisionPolicy: externalHumanReview });
+  });
+
   router.get("/companies/:companyId/approvals", async (req, res) => {
     const companyId = req.params.companyId as string;
     assertCompanyAccess(req, companyId);
@@ -391,7 +426,10 @@ export function approvalRoutes(
     const approval = await getAccessibleResource(req, res, svc.getById(id), "Approval not found");
     if (!approval) return;
     if (!(await assertApprovalAccessAllowed(req, res, approval.companyId))) return;
-    res.json(redactApprovalPayload(approval));
+    const response = redactApprovalPayload(approval);
+    res.json(requiresInteractiveDecision(approval.payload)
+      ? { ...response, interactiveDecision: await readInteractiveDecision(db, approval) }
+      : response);
   });
 
   router.post("/companies/:companyId/approvals", validate(createApprovalSchema), async (req, res) => {
@@ -413,6 +451,19 @@ export function approvalRoutes(
             { strictMode: strictSecretsMode },
           )
         : approvalInput.payload;
+
+    if (requiresInteractiveDecision(normalizedPayload)) {
+      const sourceId = normalizedPayload.sourceIssueId;
+      const reviewerId = normalizedPayload.reviewerUserId;
+      const existing = typeof sourceId === "string" && sourceId === uniqueIssueIds[0]
+        ? await db.select().from(issues).where(and(eq(issues.companyId, companyId), eq(issues.id, sourceId))).limit(1)
+        : [];
+      if (req.actor.type !== "board" || approvalInput.type !== "request_board_approval" ||
+          approvalInput.requestedByAgentId != null || uniqueIssueIds.length !== 1 ||
+          typeof reviewerId !== "string" || !reviewerId.trim() || existing[0]?.visibility !== "private" || !await canActorReadIssuePrivacy(db, req.actor, existing[0])) {
+        throw unprocessable("An external human review must be requested by the board for one accessible private task.");
+      }
+    }
 
     const actor = getActorInfo(req);
     const approval = await svc.create(companyId, {
@@ -461,14 +512,22 @@ export function approvalRoutes(
   router.post("/approvals/:id/approve", validate(resolveApprovalSchema), async (req, res) => {
     assertBoard(req);
     const id = req.params.id as string;
-    if (!(await requireApprovalAccess(req, id))) {
+    const current = await requireApprovalAccess(req, id);
+    if (!current) {
       res.status(404).json({ error: "Approval not found" });
+      return;
+    }
+    const requiresHuman = requiresInteractiveDecision(current.payload);
+    if (requiresHuman && (!interactiveBoard(req) || req.actor.userId !== current.payload.reviewerUserId)) {
+      res.status(403).json({ error: "Sign in to Paperclip to approve this external review." });
       return;
     }
     const decidedByUserId = req.actor.userId ?? "board";
     // Who the card was for, read before the decision (PAP-749 plan §6).
     const handledFor = await approvalHandledFor(id, req.actor.userId);
-    const { approval, applied } = await svc.approve(id, decidedByUserId, req.body.decisionNote);
+    const { approval, applied } = await (requiresHuman
+      ? svc.approve(id, decidedByUserId, req.body.decisionNote, true)
+      : svc.approve(id, decidedByUserId, req.body.decisionNote));
 
     if (applied) {
       const linkedIssues = await issueApprovalsSvc.listIssuesForApproval(approval.id);
@@ -672,6 +731,10 @@ export function approvalRoutes(
     if (req.actor.type === "agent" && req.actor.agentId !== existing.requestedByAgentId) {
       res.status(403).json({ error: "Only requesting agent can resubmit this approval" });
       return;
+    }
+
+    if (requiresInteractiveDecision(existing.payload) || requiresInteractiveDecision(req.body.payload)) {
+      throw unprocessable("Create a fresh external review to change the proposed values.");
     }
 
     const normalizedPayload = req.body.payload

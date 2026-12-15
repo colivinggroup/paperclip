@@ -13632,7 +13632,7 @@ export function issueRoutes(
     )
       return;
     if (!(await assertIssueReadAllowed(req, res, issue))) return;
-    const approvals = await issueApprovalsSvc.listApprovalsForIssue(id);
+    const approvals = await issueApprovalsSvc.listApprovalsForIssue(id, req.actor.type === "board" ? req.actor.userId : null);
     res.json(approvals);
   });
 
@@ -13673,7 +13673,7 @@ export function issueRoutes(
         details: { approvalId: req.body.approvalId },
       });
 
-      const approvals = await issueApprovalsSvc.listApprovalsForIssue(id);
+      const approvals = await issueApprovalsSvc.listApprovalsForIssue(id, req.actor.type === "board" ? req.actor.userId : null);
       res.status(201).json(approvals);
     },
   );

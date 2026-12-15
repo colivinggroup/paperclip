@@ -11,6 +11,7 @@ export interface Approval {
   decisionNote: string | null;
   decidedByUserId: string | null;
   decidedAt: Date | null;
+  interactiveDecision?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
