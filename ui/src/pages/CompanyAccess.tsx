@@ -5,7 +5,7 @@ import {
   hidesCompanyPage,
   type Agent,
 } from "@paperclipai/shared";
-import { Shield, ShieldCheck, Trash2, UserPlus } from "lucide-react";
+import { LogIn, Shield, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 import { accessApi, type CompanyMember } from "@/api/access";
 import { agentsApi } from "@/api/agents";
 import { cloudApi } from "@/api/cloud";
@@ -412,6 +412,13 @@ export function CompanyAccess() {
                     </td>
                     <td className="px-3 py-3 text-right">
                       <div className="flex justify-end gap-2">
+                        {member.canPreview && (
+                          <Button size="sm" variant="outline" asChild>
+                            <Link to={`/company/settings/members/${member.id}/preview/departments`} aria-label={`Login as ${displayName}`}>
+                              <LogIn className="size-3.5" aria-hidden /> Login as
+                            </Link>
+                          </Button>
+                        )}
                         <Button size="sm" variant="outline" onClick={() => setEditingMemberId(member.id)}>
                           Edit
                         </Button>

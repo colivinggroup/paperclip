@@ -1,3 +1,4 @@
+import { loadMemberPreview } from "../services/member-preview.js";
 import { userDisplayName } from "../services/user-display-name.js";
 import { notifyRetentionWork, writeJoinRequestChange } from "../services/retention-work-notifications.js";
 import { isPublicIpAddress, parseIpv4Address } from "../lib/ip-address.js";
@@ -1298,6 +1299,18 @@ async function resolveActorHumanRole(
   const membership = await access.getMembership(companyId, "user", userId);
   if (membership?.status !== "active" || !membership.membershipRole) return null;
   return normalizeHumanRole(membership.membershipRole, "operator");
+}
+
+async function memberPreviewViewerId(
+  req: Request,
+  access: ReturnType<typeof accessService>,
+  companyId: string,
+) {
+  if (isLocalImplicit(req)) return req.actor.userId ?? "local-board";
+  if (req.actor.type !== "board" || !req.actor.userId
+      || (req.actor.source !== "session" && req.actor.source !== "cloud_tenant")) return null;
+  const role = await resolveActorHumanRole(req, access, companyId);
+  return role === "owner" || role === "admin" ? req.actor.userId : null;
 }
 
 async function getProtectedMemberReason(
@@ -4601,14 +4614,47 @@ export function accessRoutes(
   router.get("/companies/:companyId/members", async (req, res) => {
     const companyId = req.params.companyId as string;
     await assertCompanyPermission(req, companyId, "users:manage_permissions");
-    const [members, currentAccess] = await Promise.all([
+    const [members, currentAccess, previewViewerId] = await Promise.all([
       loadCompanyMemberRecords(db, companyId),
       loadCompanyAccessSummary(req, access, companyId),
+      memberPreviewViewerId(req, access, companyId),
     ]);
+    const records = await addCompanyMemberRemovalAccess(req, db, access, companyId, members);
     res.json({
-      members: await addCompanyMemberRemovalAccess(req, db, access, companyId, members),
+      members: records.map((member) => ({
+        ...member,
+        canPreview: previewViewerId !== null && member.principalId !== previewViewerId
+          && member.status === "active" && member.user !== null,
+      })),
       access: currentAccess,
     });
+  });
+
+  router.get("/companies/:companyId/members/:memberId/preview", async (req, res) => {
+    const companyId = req.params.companyId as string;
+    const memberId = req.params.memberId as string;
+    await assertCompanyPermission(req, companyId, "users:manage_permissions");
+    const viewerId = await memberPreviewViewerId(req, access, companyId);
+    if (!viewerId) throw forbidden("A signed-in organization administrator is required.");
+    if (!isUuidLike(memberId)) throw notFound("Active member not found.");
+    const parsed = z.object({
+      departmentId: z.uuid().optional(),
+      view: z.enum(["all", "inbox", "mine"]).default("all"),
+    }).safeParse(req.query);
+    if (!parsed.success) throw badRequest("Choose a valid department and task view.");
+
+    const preview = await loadMemberPreview(db, { companyId, memberId, viewerId, ...parsed.data });
+    await logActivity(db, {
+      companyId,
+      actorType: "user",
+      actorId: viewerId,
+      action: "member.previewed",
+      entityType: "company_membership",
+      entityId: memberId,
+      details: { departmentId: preview.selectedDepartmentId, view: parsed.data.view },
+    });
+    res.setHeader("Cache-Control", "no-store");
+    res.json(preview);
   });
 
   router.get("/companies/:companyId/user-directory", async (req, res) => {

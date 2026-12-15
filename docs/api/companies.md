@@ -114,3 +114,11 @@ Returns whether agent trace export is set up for the company. Every member of th
 | `budgetMonthlyCents` | number | Monthly budget limit |
 | `createdAt` | string | ISO timestamp |
 | `updatedAt` | string | ISO timestamp |
+
+## Preview a member's workspace
+
+`GET /api/companies/{companyId}/members/{memberId}/preview`
+
+A signed-in organization owner or administrator with member-management access can preview another active human member in the same organization. Use the membership ID from the members list.
+
+Optional query parameters are `departmentId` and `view` (`all`, `inbox`, or `mine`). The response includes the member's visible department directory, their default department when applicable, the selected department's team, and up to 100 recent shared tasks in the requested view. The server records the preview in the activity log under the actual viewer's identity. Their session and permissions stay the same.
