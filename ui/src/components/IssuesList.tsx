@@ -2058,7 +2058,7 @@ function StreamlinedIssuesList({
   );
 
   return (
-    <div ref={rootRef} className={cn("space-y-4", renderWorkspaceToolbar && "task-workspace")}>
+    <div ref={rootRef} className={cn("min-w-0 space-y-4", renderWorkspaceToolbar && "task-workspace")}>
       <IssueRowDetailsNotice error={rowDetailsError} onRetry={() => void retryRowDetails()} />
       {progressSummary ? (
         <SubIssueProgressSummaryStrip

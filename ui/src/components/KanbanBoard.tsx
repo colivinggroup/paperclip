@@ -537,7 +537,14 @@ export function KanbanBoard({
     >
       {showOverflowFades
         ? <HorizontalScrollViewport label="Task board columns" contentClassName="task-board-scroll flex gap-3 pb-4 px-2">{columns}</HorizontalScrollViewport>
-        : <div className="task-board-scroll flex gap-3 overflow-x-auto pb-4 -mx-2 px-2">{columns}</div>}
+        : <div
+            className="task-board-scroll -mx-2 flex min-w-0 gap-3 overflow-x-auto px-2 pb-4"
+            role="region"
+            aria-label="Task board columns"
+            tabIndex={0}
+          >
+            {columns}
+          </div>}
       <DragOverlay>
         {activeIssue ? (
           <KanbanCard

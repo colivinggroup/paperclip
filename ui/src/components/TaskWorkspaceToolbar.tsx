@@ -21,6 +21,15 @@ export function TaskWorkspaceHeading({ title, context, icon: Icon = ListTodo }: 
   );
 }
 
+export function WorkspacePageHeader({ actions, ...heading }: TaskWorkspacePresentation & { actions?: ReactNode }) {
+  return (
+    <header className="flex min-w-0 flex-wrap items-center justify-between gap-4 rounded-xl border bg-card px-4 py-4 sm:px-6 sm:py-5">
+      <TaskWorkspaceHeading {...heading} />
+      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+    </header>
+  );
+}
+
 export function TaskWorkspaceToolbar({ heading, actions, search, views, controls, label = "Task controls" }: {
   heading?: ReactNode;
   actions: ReactNode;

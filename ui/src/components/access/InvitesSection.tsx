@@ -182,7 +182,7 @@ export function InvitesSection() {
         generated.
       </p>
 
-      <section className="space-y-4 rounded-xl border border-border p-5">
+      <section className="space-y-4 rounded-xl border bg-card p-4 sm:p-5">
         <div className="space-y-1">
           <h2 className="text-sm font-semibold">Invite a person</h2>
           <p className="text-sm text-muted-foreground">
@@ -283,7 +283,7 @@ export function InvitesSection() {
         ) : null}
       </section>
 
-      <section className="rounded-xl border border-border">
+      <section className="rounded-xl border bg-card">
         <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
           <div className="space-y-1">
             <h2 className="text-sm font-semibold">Invite history</h2>
