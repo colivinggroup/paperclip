@@ -1,8 +1,7 @@
 import { useLocation } from "@/lib/router";
 import { useDepartments } from "../hooks/useDepartments";
 import { Building2 } from "lucide-react";
-import { DepartmentNavigation, departmentIdInPath } from "./DepartmentNavigation";
-import { DepartmentSidebarTeam } from "./DepartmentSidebarTeam";
+import { DepartmentNavigation, departmentIdInPath, departmentProjectIdInPath } from "./DepartmentNavigation";
 import { CoordinatorSidebar } from "./CoordinatorSidebar";
 import { isWaitingToStart } from "../lib/agent-queue-wait";
 import { useCoordinatorWorkspaceEnabled } from "@/hooks/useCoordinatorWorkspaceEnabled";
@@ -76,8 +75,9 @@ function ClassicSidebar({ children }: { children?: ReactNode }) {
   const { enabled: streamlinedUiEnabled } = useStreamlinedUiEnabled();
   const { data: departmentDirectory } = useDepartments(selectedCompanyId);
   const hasDepartments = Boolean(departmentDirectory?.departments.length);
-  const activeDepartmentId = departmentIdInPath(useLocation().pathname);
-  const activeDepartment = departmentDirectory?.departments.find(({ id }) => id === activeDepartmentId);
+  const { pathname: departmentPath } = useLocation();
+  const activeDepartmentId = departmentIdInPath(departmentPath);
+  const activeDepartmentProjectId = departmentProjectIdInPath(departmentPath);
   const inboxBadge = useInboxBadge(selectedCompanyId);
   const { data: experimentalSettings } = useQuery({
     queryKey: queryKeys.instance.experimentalSettings,
@@ -195,7 +195,7 @@ function ClassicSidebar({ children }: { children?: ReactNode }) {
         <div className={primarySidebarStyles.group}>
           {/* New Task button aligned with nav items */}
           <button
-            onClick={() => openNewIssue({ departmentId: activeDepartmentId })}
+            onClick={() => openNewIssue({ departmentId: activeDepartmentId, projectId: activeDepartmentProjectId })}
             data-slot="icon-button"
             className="flex items-center gap-2.5 mx-2 rounded-lg px-2 py-1.5 pointer-coarse:py-1 text-(length:--text-compact) font-medium text-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
           >
@@ -203,7 +203,7 @@ function ClassicSidebar({ children }: { children?: ReactNode }) {
             <span className="truncate">New Task</span>
           </button>
           <SidebarNavItem to="/search" label="Search" icon={Search} />
-          {hasDepartments ? <DepartmentNavigation directory={departmentDirectory!} /> : responsibilitiesHome ? (
+          {hasDepartments ? <DepartmentNavigation directory={departmentDirectory!} companyId={selectedCompanyId} /> : responsibilitiesHome ? (
             <>
               <SidebarNavItem to="/responsibilities" label="Dashboard" icon={Compass} />
               {agentChatEnabled ? chatItem : null}
@@ -292,7 +292,6 @@ function ClassicSidebar({ children }: { children?: ReactNode }) {
           </SidebarSection>
         ) : null}
 
-        {activeDepartment && <DepartmentSidebarTeam department={activeDepartment} />}
         {!activeDepartmentId && (children ?? (streamlinedUiEnabled ? <SidebarAgents streamlined /> : null))}
 
         {streamlinedUiEnabled ? (

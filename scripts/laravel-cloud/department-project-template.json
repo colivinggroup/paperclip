@@ -1,0 +1,14 @@
+{
+  "companyPrefix": "COL",
+  "departmentSlug": "engineering",
+  "label": "Add OS projects",
+  "projects": [
+    { "name": "Backlog", "color": "#e6847e", "visibility": "open" },
+    { "name": "Bugs", "color": "#9a8cd2", "visibility": "open" },
+    { "name": "December Sprint", "color": "#80abd3", "visibility": "open" },
+    { "name": "November Sprint", "color": "#80abd3", "visibility": "open" },
+    { "name": "Planning", "color": "#80abd3", "visibility": "open" },
+    { "name": "Plans for 2026", "color": "#e6847e", "visibility": "open" },
+    { "name": "Tien handoff", "color": "#9a8cd2", "visibility": "private" }
+  ]
+}

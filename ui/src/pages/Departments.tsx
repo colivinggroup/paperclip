@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowUpRight, Building2, CircleCheck, House, Inbox, LayoutDashboard, Plus } from "lucide-react";
+import { Building2, House, LayoutDashboard, Plus } from "lucide-react";
 import type { Department, DepartmentInput } from "@paperclipai/shared";
 import { departmentsApi } from "../api/departments";
 import { DepartmentCards } from "../components/DepartmentCards";
@@ -13,9 +13,11 @@ import { Input } from "../components/ui/input";
 import { useBreadcrumbs } from "../context/BreadcrumbContext";
 import { useCompany } from "../context/CompanyContext";
 import { useDialogActions } from "../context/DialogContext";
+import { useDepartmentProjects } from "../hooks/useDepartmentProjects";
 import { departmentDirectoryKey, useDepartments } from "../hooks/useDepartments";
 import { departmentMemberName, useDepartmentRoster } from "../hooks/useDepartmentRoster";
 import { Link, Navigate, useNavigate, useParams } from "../lib/router";
+import { DepartmentReports } from "./DepartmentReports";
 import { OrganizationIssues } from "./Issues";
 
 type Option = { id: string; name: string };
@@ -123,21 +125,26 @@ function DepartmentEditor({ companyId, department, humans, agents, close }: {
 
 export function Departments() {
   const { selectedCompanyId } = useCompany();
-  const { departmentId, departmentView } = useParams<{ departmentId: string; departmentView: string }>();
+  const { departmentId, departmentView, departmentProjectId } = useParams<{ departmentId: string; departmentView: string; departmentProjectId: string }>();
   const { setBreadcrumbs } = useBreadcrumbs();
   const { openNewIssue } = useDialogActions();
   const directory = useDepartments(selectedCompanyId);
   const department = directory.data?.departments.find(({ id }) => id === departmentId);
+  const projectView = departmentView === "projects" && Boolean(departmentProjectId);
+  const projectsQuery = useDepartmentProjects(selectedCompanyId, projectView ? department?.id : undefined);
+  const project = projectsQuery.data?.projects.find(({ id }) => id === departmentProjectId);
   const taskView = departmentView === "inbox" || departmentView === "mine" ? departmentView : undefined;
-  const viewName = taskView === "inbox" ? "Inbox" : taskView === "mine" ? "My tasks" : "All tasks";
+  const reportsView = departmentView === "reports";
+  const viewName = projectView ? project?.name : reportsView ? "Reports" : taskView === "inbox" ? "Inbox" : taskView === "mine" ? "My tasks" : "All tasks";
   const [editing, setEditing] = useState(false);
   useEffect(() => setEditing(false), [selectedCompanyId, departmentId]);
-  const needsRoster = Boolean(department || editing);
-  const { users: userQuery, agents: agentQuery } = useDepartmentRoster(selectedCompanyId, needsRoster);
+  const { users: userQuery, agents: agentQuery } = useDepartmentRoster(selectedCompanyId, editing);
   useEffect(() => {
     setBreadcrumbs(department
-      ? [{ label: "Dashboard", href: "/departments" }, { label: department.name, href: `/departments/${department.id}` },
-        ...(departmentView ? [{ label: viewName }] : [])]
+      ? [
+        { label: department.name, href: `/departments/${department.id}` },
+        ...(departmentView && viewName ? [{ label: viewName }] : []),
+      ]
       : [{ label: "Dashboard" }]);
   }, [department, departmentView, setBreadcrumbs, viewName]);
 
@@ -145,16 +152,24 @@ export function Departments() {
   if (!selectedCompanyId || !directory.data) return <p role="status" className="text-sm text-muted-foreground">Loading departments…</p>;
   const { canManage, defaultDepartmentId, departments } = directory.data;
   if (!departmentId && defaultDepartmentId && !canManage) return <Navigate to={`/departments/${defaultDepartmentId}`} replace />;
-  if (departmentId && (!department || (departmentView && !taskView && departmentView !== "tasks"))) return <EmptyState icon={Building2} message="This department is unavailable." />;
+  if (projectView && department && selectedCompanyId) {
+    if (projectsQuery.isError) return <QueryErrorState error={projectsQuery.error} action="load project" onRetry={() => void projectsQuery.refetch()} />;
+    if (!projectsQuery.data) return <p role="status" className="text-sm text-muted-foreground">Loading project…</p>;
+    if (!project) return <EmptyState icon={Building2} message="This department project is unavailable." />;
+    return <OrganizationIssues key={project.id} departmentId={department.id} projectId={project.id}
+      workspaceTitle={project.name} workspaceContext={department.name}
+      toolbarContext={<Button asChild variant="ghost" size="sm"><Link to={`/projects/${project.id}/overview`}>Project details</Link></Button>} />;
+  }
+  if (departmentProjectId) return <EmptyState icon={Building2} message="This department project is unavailable." />;
+  if (departmentId && (!department || (departmentView && !taskView && departmentView !== "tasks" && !reportsView))) return <EmptyState icon={Building2} message="This department is unavailable." />;
+  if (reportsView && department && directory.data.reportDepartmentIds?.includes(department.id)) {
+    return <DepartmentReports key={department.id} companyId={selectedCompanyId} department={department} />;
+  }
+  if (reportsView) return <EmptyState icon={Building2} message="This department report is unavailable." />;
   const humans = (userQuery.data?.users ?? []).map(({ principalId, user }) => ({
     id: principalId, name: departmentMemberName(user),
   })).sort(byName);
   const agents = (agentQuery.data ?? []).filter(({ status }) => status !== "terminated").map(({ id, name }) => ({ id, name })).sort(byName);
-  const manager = humans.find(({ id }) => id === department?.managerUserId);
-  const lead = agents.find(({ id }) => id === department?.leadAgentId);
-  const people = humans.filter(({ id }) => department?.memberUserIds.includes(id));
-  const bots = agents.filter(({ id }) => department?.botAgentIds.includes(id));
-  const base = department ? `/departments/${department.id}` : "";
 
   return (
     <div className="grid grid-cols-1 gap-5">
@@ -168,42 +183,12 @@ export function Departments() {
         </>}
       />}
       {department ? (
-        <>
-          {!departmentView && (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Link to={`${base}/inbox`} className="flex items-center gap-2 rounded-xl border bg-card p-4 font-medium hover:bg-accent">
-                <Inbox className="size-4" aria-hidden /> Inbox <ArrowUpRight className="ml-auto size-4 text-muted-foreground" aria-hidden />
-              </Link>
-              <Link to={`${base}/mine`} className="flex items-center gap-2 rounded-xl border bg-card p-4 font-medium hover:bg-accent">
-                <CircleCheck className="size-4" aria-hidden /> My tasks <ArrowUpRight className="ml-auto size-4 text-muted-foreground" aria-hidden />
-              </Link>
-            </div>
-          )}
-          {!departmentView && <section aria-label="Department team" className="grid gap-4 rounded-xl border bg-card p-4 sm:grid-cols-2">
-            <div className="grid content-start gap-2">
-              <h2 className="text-sm font-medium">Manager</h2>
-              <p className="text-sm text-muted-foreground">{manager?.name ?? (department.managerUserId ? "Unavailable" : "Unassigned")}</p>
-              <h2 className="text-sm font-medium">People</h2>
-              {people.length > 0 ? <ul className="grid gap-1 text-sm">{people.map(({ id, name }) => <li key={id}>{name}</li>)}</ul>
-                : <p className="text-sm text-muted-foreground">No additional members.</p>}
-            </div>
-            <div className="grid content-start gap-2">
-              <h2 className="text-sm font-medium">Department agent</h2>
-              {lead ? <Link className="text-sm hover:underline" to={`/agents/${lead.id}`}>{lead.name}</Link>
-                : <p className="text-sm text-muted-foreground">{department.leadAgentId ? "Unavailable" : "Unassigned"}</p>}
-              <h2 className="text-sm font-medium">Bots</h2>
-              {bots.length > 0 ? <ul className="grid gap-1 border-l pl-3 text-sm">{bots.map(({ id, name }) => (
-                <li key={id}><Link className="hover:underline" to={`/agents/${id}`}>{name}</Link></li>
-              ))}</ul> : <p className="text-sm text-muted-foreground">No bots assigned.</p>}
-            </div>
-          </section>}
-          <section aria-label="Department tasks" className="grid grid-cols-1 gap-3">
-            {!departmentView && <h2 className="text-base font-semibold">All tasks</h2>}
-            <OrganizationIssues key={`${department.id}:${departmentView ?? "overview"}`}
-              departmentId={department.id} departmentView={taskView}
-              workspaceTitle={departmentView ? viewName : undefined} workspaceContext={department.name} />
-          </section>
-        </>
+        <section aria-label="Department tasks" className="grid grid-cols-1 gap-3">
+          {!departmentView && <h2 className="text-base font-semibold">All tasks</h2>}
+          <OrganizationIssues key={`${department.id}:${departmentView ?? "overview"}`}
+            departmentId={department.id} departmentView={taskView}
+            workspaceTitle={departmentView ? viewName : undefined} workspaceContext={department.name} />
+        </section>
       ) : departments.length > 0 ? (
         <DepartmentCards departments={departments} />
       ) : <EmptyState icon={Building2} message={canManage ? "Create a department to organize your team and tasks." : "You have no department assignments."} />}

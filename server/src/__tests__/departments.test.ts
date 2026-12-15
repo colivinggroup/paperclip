@@ -40,10 +40,10 @@ const support = await getEmbeddedPostgresTestSupport();
       { id: companyId, name: "Department company", issuePrefix: "DPT" },
       { id: foreignCompanyId, name: "Other company", issuePrefix: "OTH" },
     ]);
-    await db.insert(companyMemberships).values(["owner", "manager", "member", "outside"].map((principalId) => ({
+    await db.insert(companyMemberships).values(["owner", "manager", "member", "outside", "admin"].map((principalId) => ({
       companyId, principalId, principalType: "user",
       ...(principalId === "owner" ? { id: ownerMemberId } : {}),
-      membershipRole: principalId === "owner" ? "owner" : "operator",
+      membershipRole: principalId === "owner" ? "owner" : principalId === "admin" ? "admin" : "operator",
     })));
     await db.insert(agents).values([
       { id: leadAgentId, companyId, name: "Operations agent" },
@@ -77,7 +77,9 @@ const support = await getEmbeddedPostgresTestSupport();
   afterAll(async () => { await database?.cleanup(); });
 
   it("manages the roster with company boundaries and resolves a single department automatically", async () => {
-    await request(app).post(path).set("x-actor", "member").send(initial).expect(403);
+    for (const actor of ["manager", "member", "admin"]) {
+      await request(app).post(path).set("x-actor", actor).send(initial).expect(403);
+    }
     await request(app).post(path).send({ ...initial, botAgentIds: [foreignAgentId] }).expect(422);
     await request(app).post(path).send({ ...initial, botAgentIds: [leadAgentId] }).expect(400);
     const { body: operations } = await request(app).post(path).send(initial).expect(201);
@@ -90,12 +92,20 @@ const support = await getEmbeddedPostgresTestSupport();
     await directory("member").expect(({ body }) => expect(body).toMatchObject({
       canManage: false, departments: [{ id: operations.id }], defaultDepartmentId: operations.id,
     }));
-    await directory("manager").expect(({ body }) => expect(body.defaultDepartmentId).toBe(operations.id));
+    await directory("owner").expect(({ body }) => expect(body.canManage).toBe(true));
+    await directory("manager").expect(({ body }) => expect(body).toMatchObject({
+      canManage: false, defaultDepartmentId: operations.id,
+    }));
+    await directory("admin").expect(({ body }) => expect(body.canManage).toBe(false));
     await directory("outside").expect(({ body }) => expect(body.departments).toEqual([]));
     await request(app).get(`/companies/${foreignCompanyId}/departments`).expect(403);
     expect(await defaultDepartmentPlacement(db, companyId, "member")).toBe(operations.id);
 
     const edit = { department: { ...initial, name: "Finance", managerUserId: null, leadAgentId: null, botAgentIds: [] }, revision: 0 };
+    for (const actor of ["manager", "member", "admin"]) {
+      await request(app).put(`${path}/${operations.id}`).set("x-actor", actor)
+        .send({ department: initial, revision: operations.revision }).expect(403);
+    }
     await request(app).put(`${path}/${finance.id}`).send(edit).expect(200);
     await request(app).put(`${path}/${finance.id}`).send(edit).expect(409);
     await directory("member").expect(({ body }) => {
@@ -121,6 +131,117 @@ const support = await getEmbeddedPostgresTestSupport();
     expect((await taskList(finance.id)).map(({ title }: { title: string }) => title).sort())
       .toEqual(["Assigned by department", "Finance task"]);
   }, 45_000);
+  it("creates department projects and adds a project batch once without creating tasks", async () => {
+    const [engineering, other] = await db.insert(departments).values([
+      { companyId, name: "Engineering", managerUserId: "manager", memberUserIds: ["member"] },
+      { companyId, name: "Support" },
+    ]).returning();
+    // A native company project with the same name must stay in place.
+    await db.insert(projects).values({ companyId, name: "Bugs" });
+    const departmentPath = `${path}/${engineering!.id}/projects`;
+    const batch = { projects: [
+      { name: "Backlog" }, { name: "Bugs" }, { name: "Private handoff", visibility: "private" },
+    ] };
+    await request(app).post(`${departmentPath}/batch`).set("x-actor", "manager").send(batch).expect(403);
+    await request(app).post(`${path}/${other!.id}/projects/batch`).set("x-actor", "member").send(batch).expect(404);
+    await request(app).post(`${departmentPath}/batch`).send({ projects: [] }).expect(400);
+    await request(app).get(departmentPath).set("x-actor", "outside").expect(404);
+    await request(app).post(departmentPath).set("x-actor", "outside").send({ name: "Unrelated" }).expect(404);
+    const before = await db.select({ id: issues.id }).from(issues);
+    const seeded = await request(app).post(`${departmentPath}/batch`).send(batch).expect(200);
+    expect(seeded.body.projects).toHaveLength(3);
+    expect(seeded.body.projects).toContainEqual(expect.objectContaining({ name: "Bugs 2", visibility: "open" }));
+    expect(seeded.body.projects).toContainEqual(expect.objectContaining({ name: "Private handoff", visibility: "private" }));
+    await request(app).post(`${departmentPath}/batch`).send(batch).expect(200, { projects: [] });
+    expect(await db.select({ id: issues.id }).from(issues)).toHaveLength(before.length);
+    await request(app).get(departmentPath).set("x-actor", "member").expect(200).expect(({ body }) => {
+      expect(body.projects).toHaveLength(2);
+      expect(body.projects.map(({ name }: { name: string }) => name)).not.toContain("Private handoff");
+      expect(body.canCreate).toBe(true);
+    });
+    const { body: project } = await request(app).post(departmentPath).set("x-actor", "member")
+      .send({ name: "  Reliability  " }).expect(201);
+    expect(project).toMatchObject({ name: "Reliability", visibility: "open" });
+    await request(app).post(departmentPath).send({ name: "reliability" }).expect(409);
+    const { body: issue } = await request(app).post(`${base}/issues`)
+      .send({ title: "Follow-up in the new project", projectId: project.id, status: "todo" }).expect(201);
+    expect(issue).toMatchObject({ projectId: project.id, departmentId: engineering!.id });
+  }, 30_000);
+
+  it("limits reports to the company owner and assigned manager and aggregates shared team work", async () => {
+    const [reportDepartment, otherDepartment] = await db.insert(departments).values([
+      { companyId, name: "Reporting team", managerUserId: "manager", memberUserIds: ["member", "outside"] },
+      { companyId, name: "Reporting elsewhere", managerUserId: "admin" },
+    ]).returning();
+    await db.insert(authUsers).values([
+      { id: "member", name: "Team member", email: "department-member@example.test" },
+      { id: "manager", name: "Team manager", email: "department-manager@example.test" },
+    ].map((user) => ({ ...user, createdAt: new Date(), updatedAt: new Date() })));
+    const [privateProject] = await db.insert(projects).values({ companyId, name: "Private project", visibility: "private" }).returning();
+    const task = { companyId, departmentId: reportDepartment!.id, assigneeUserId: "member" };
+    await db.insert(issues).values([
+      { ...task, title: "Open", status: "in_progress" },
+      { ...task, title: "Blocked", status: "blocked" },
+      { ...task, title: "Cancelled", status: "cancelled" },
+      { ...task, title: "Timed 1", status: "done", startedAt: new Date("2026-12-01T00:00Z"), completedAt: new Date("2026-12-01T02:00Z") },
+      { ...task, title: "Timed 2", status: "done", startedAt: new Date("2026-12-02T17:59Z"), completedAt: new Date("2026-12-02T23:59Z") },
+      { ...task, title: "Untimed", status: "done", completedAt: new Date("2026-12-02T12:00Z") },
+      { ...task, title: "Outside range", status: "done", completedAt: new Date("2026-12-03T00:00Z") },
+      { ...task, title: "Private task", visibility: "private" },
+      { ...task, title: "Private project task", projectId: privateProject!.id },
+      { ...task, title: "Another department", departmentId: otherDepartment!.id },
+      { ...task, title: "Unassigned", assigneeUserId: null },
+    ]);
+    const endpoint = `${path}/${reportDepartment!.id}/report`;
+    for (const actor of ["owner", "manager"]) {
+      await request(app).get(endpoint).set("x-actor", actor).query({ from: "2026-12-01", through: "2026-12-02" })
+        .expect(200).expect("Cache-Control", "no-store").expect(({ body }) => {
+          expect(body.people).toHaveLength(3);
+          expect(body.people.find(({ userId }: { userId: string }) => userId === "member")).toEqual({
+            userId: "member", name: "Team member", open: 2, blocked: 1, completed: 3,
+            timedCompletions: 2, medianCycleHours: 4,
+          });
+          expect(body.people.find(({ userId }: { userId: string }) => userId === "manager")).toMatchObject({
+            open: 0, completed: 0, timedCompletions: 0, medianCycleHours: null,
+          });
+        });
+      await request(app).get(path).set("x-actor", actor).expect(200)
+        .expect(({ body }) => expect(body.reportDepartmentIds).toContain(reportDepartment!.id));
+    }
+    for (const actor of ["member", "outside", "admin"]) {
+      await request(app).get(endpoint).set("x-actor", actor).expect(404);
+      await request(app).get(path).set("x-actor", actor).expect(200)
+        .expect(({ body }) => expect(body.reportDepartmentIds).not.toContain(reportDepartment!.id));
+    }
+    await request(app).get(`${path}/${otherDepartment!.id}/report`).set("x-actor", "manager").expect(404);
+    await request(app).get(endpoint).set("x-actor", "agent").expect(403);
+    await request(app).get(endpoint).set("x-actor", "not-an-active-member").expect(403);
+    await request(app).get(endpoint).query({ from: "2026-02-30" }).expect(400);
+    await request(app).get(endpoint).query({ from: "2026-12-03", through: "2026-12-01" }).expect(400);
+  });
+
+  it("keeps department slugs stable on rename and clear of reserved routes and collisions", async () => {
+    async function create(name: string) {
+      const { body } = await request(app).post(path).send({
+        name, managerUserId: null, leadAgentId: null, memberUserIds: [], botAgentIds: [],
+      }).expect(201);
+      return body;
+    }
+    const first = await create("URL Engineering");
+    const second = await create("URL_Engineering");
+    const reserved = await create("Settings");
+    expect(first.slug).toBe("url-engineering");
+    expect(second.slug).toBe("url-engineering-2");
+    expect(reserved.slug).toBe("settings-team");
+    await request(app).put(`${path}/${first.id}`).send({
+      revision: first.revision,
+      department: { ...initial, managerUserId: null, name: "Renamed URL Engineering" },
+    }).expect(200).expect(({ body }) => expect(body.slug).toBe(first.slug));
+    await request(app).get(path).expect(200).expect(({ body }) => {
+      expect(body.departments).toContainEqual(expect.objectContaining({ id: first.id, slug: first.slug }));
+    });
+  });
+
   it("previews another active human's departments and shared tasks with the real viewer's authority", async () => {
     const createdAt = new Date();
     await db.insert(authUsers).values(["preview-member", "suspended-member", "foreign-member", "owner"].map((id) => ({

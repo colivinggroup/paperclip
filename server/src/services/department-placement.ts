@@ -1,4 +1,4 @@
-import { departments, type Db } from "@paperclipai/db";
+import { departmentProjects, departments, type Db } from "@paperclipai/db";
 import type { DepartmentDirectory } from "@paperclipai/shared";
 import { and, asc, eq, or, sql } from "drizzle-orm";
 import { unprocessable } from "../errors.js";
@@ -23,11 +23,19 @@ export async function defaultDepartmentPlacement(db: Db, companyId: string, user
   return rows.length === 1 ? rows[0]!.id : undefined;
 }
 
+export async function projectDepartmentPlacement(db: Db, companyId: string, projectId: string) {
+  const [placement] = await db.select({ departmentId: departmentProjects.departmentId }).from(departmentProjects)
+    .innerJoin(departments, eq(departmentProjects.departmentId, departments.id))
+    .where(and(eq(departments.companyId, companyId), eq(departmentProjects.projectId, projectId)));
+  return placement?.departmentId;
+}
+
 export async function loadDepartmentDirectory(db: Db, companyId: string, userId: string | undefined, canManage: boolean): Promise<DepartmentDirectory> {
   const membership = userId ? departmentMembership(userId) : sql`false`;
   const rows = await db.select({
     id: departments.id,
     name: departments.name,
+    slug: departments.slug,
     managerUserId: departments.managerUserId,
     leadAgentId: departments.leadAgentId,
     memberUserIds: departments.memberUserIds,

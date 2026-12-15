@@ -520,6 +520,7 @@ interface IssuesListProps {
    * the merged Tasks surface uses to put its Views control there (PAP-670).
    */
   toolbarContext?: ReactNode;
+  inboxMode?: boolean;
   workspaceHeading?: TaskWorkspacePresentation;
   onUpdateIssue: (id: string, data: Record<string, unknown>) => void;
 }
@@ -707,6 +708,7 @@ function StreamlinedIssuesList({
   onSearchChange,
   rowPresentation = "legacy",
   toolbarContext,
+  inboxMode = false,
   workspaceHeading,
   toolbarPresentation = "legacy",
   onUpdateIssue,
@@ -791,7 +793,13 @@ function StreamlinedIssuesList({
     ...sort,
     ...(routineTasksOnly === undefined ? {} : { routineTasksOnly }),
     ...updatedFilter,
-  }), [savedViewState, sort, routineTasksOnly, updatedFilter]);
+    ...(inboxMode ? {
+      viewMode: "list" as const,
+      groupBy: "none" as const,
+      nestingEnabled: false,
+      showDateGroupSeparators: true,
+    } : {}),
+  }), [savedViewState, sort, routineTasksOnly, updatedFilter, inboxMode]);
   const updatedBefore = issueUpdatedServerBefore(viewState);
   useEffect(() => {
     onUpdatedBeforeChange?.(updatedBefore);
@@ -1836,7 +1844,7 @@ function StreamlinedIssuesList({
       <span className={renderWorkspaceToolbar ? "inline" : "hidden sm:inline"}>{createButtonLabel}</span>
     </Button>
   );
-  const layoutControl = (
+  const layoutControl = inboxMode ? null : (
     <div role="group" aria-label="View mode" className={renderWorkspaceToolbar ? "task-workspace-view-switch" : "flex items-center overflow-hidden rounded-md border"}>
       <Button type="button" size="sm" variant={viewState.viewMode === "list" ? "secondary" : "ghost"}
         aria-label="List view" aria-pressed={viewState.viewMode === "list"} onClick={() => updateView({ viewMode: "list" })}>
@@ -1851,7 +1859,7 @@ function StreamlinedIssuesList({
 
   const issueControls = (
     <>
-      {viewState.viewMode === "list" && (
+      {!inboxMode && viewState.viewMode === "list" && (
         <Button
           type="button"
           variant="outline"
@@ -1971,7 +1979,7 @@ function StreamlinedIssuesList({
       />
 
       {/* Sort (list view only) */}
-      {viewState.viewMode === "list" && (
+      {!inboxMode && viewState.viewMode === "list" && (
         <Popover>
           <PopoverTrigger asChild>
             <Button variant="outline" size={renderWorkspaceToolbar ? "sm" : "icon"} title="Sort">
@@ -2018,7 +2026,7 @@ function StreamlinedIssuesList({
       )}
 
       {/* Group (list view only) */}
-      {viewState.viewMode === "list" && (
+      {!inboxMode && viewState.viewMode === "list" && (
         <Popover>
           <PopoverTrigger asChild>
             <Button variant="outline" size={renderWorkspaceToolbar ? "sm" : "icon"} title="Group">
@@ -2109,8 +2117,10 @@ function StreamlinedIssuesList({
       {!collectionLoading && !error && !externalObjectFilterError && visibleListRowCount === 0 && viewState.viewMode === "list" && (
         <EmptyState
           icon={CircleDot}
-          message="No tasks match the current filters or search."
-          action={createActionLabel}
+          message={inboxMode && !activeFilterCount && !normalizedIssueSearch
+            ? (searchFilters?.inboxArchive === "archived" ? "No archived tasks." : "You’re all caught up.")
+            : "No tasks match the current filters or search."}
+          action={inboxMode ? undefined : createActionLabel}
           onAction={() => openCreateIssueDialog()}
         />
       )}
@@ -2293,6 +2303,8 @@ function StreamlinedIssuesList({
                       <IssueRow
                         issue={issue}
                         archiveAction={getArchiveAction?.(issue)}
+                        unreadState={inboxMode && searchFilters?.inboxArchive !== "archived"
+                          ? (issue.isUnreadForMe ? "visible" : "hidden") : undefined}
                         presentation={rowPresentation}
                         stableLayout={enableAgentCreatedVisibilityFilter}
                         issueLinkState={issueLinkState}
@@ -2573,7 +2585,7 @@ function StreamlinedIssuesList({
                   // Skip rows the render budget dropped so separators never
                   // dangle above an unrendered (or absent) row.
                   if (node === null) return;
-                  if (separatorField && rowPresentation === "task") {
+                  if (separatorField && (inboxMode || rowPresentation === "task")) {
                     const separatorTimestamp = separatorField === "updatedAt" ? issueUpdatedTime(issue) : issue.createdAt;
                     const currentDateGroup = taskDateGroup(separatorTimestamp, separatorNow);
                     const separatorLabel = taskDateGroupSeparator(previousDateGroup, currentDateGroup);

@@ -1,4 +1,4 @@
-import { defaultDepartmentPlacement } from "../services/department-placement.js";
+import { defaultDepartmentPlacement, projectDepartmentPlacement } from "../services/department-placement.js";
 import { assertAgentInteraction } from "../services/agent-interaction-policy.js";
 import { isAppQuestionCardKey } from "../services/mcp-elicitation.js";
 import { listStalledDependencies } from "../services/recovery/blocker-stall-wakeups.js";
@@ -14030,10 +14030,14 @@ export function issueRoutes(
         createBody.assigneeAgentId ?? null,
         Boolean(executionPolicy?.monitor),
       );
-      const departmentId = createBody.departmentId === undefined && !createBody.parentId &&
-        (createBody.scope === undefined || createBody.scope === "board") && req.actor.type === "board" && req.actor.userId
-        ? await defaultDepartmentPlacement(db, companyId, req.actor.userId)
-        : createBody.departmentId;
+      let departmentId = createBody.departmentId;
+      if (departmentId === undefined && !createBody.parentId && (createBody.scope === undefined || createBody.scope === "board")) {
+        const projectId = createAssignmentScope.projectId;
+        if (projectId) departmentId = await projectDepartmentPlacement(db, companyId, projectId);
+        if (!departmentId && req.actor.type === "board" && req.actor.userId) {
+          departmentId = await defaultDepartmentPlacement(db, companyId, req.actor.userId);
+        }
+      }
       const issueId = randomUUID();
       const sourceTrust = await sourceTrustForActorWrite(
         {

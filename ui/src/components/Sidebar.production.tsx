@@ -1,8 +1,7 @@
 import { useLocation } from "@/lib/router";
 import { useDepartments } from "../hooks/useDepartments";
 import { Building2 } from "lucide-react";
-import { DepartmentNavigation, departmentIdInPath } from "./DepartmentNavigation";
-import { DepartmentSidebarTeam } from "./DepartmentSidebarTeam";
+import { DepartmentNavigation, departmentIdInPath, departmentProjectIdInPath } from "./DepartmentNavigation";
 import { isWaitingToStart } from "../lib/agent-queue-wait";
 import {
   Inbox,
@@ -56,8 +55,9 @@ export function Sidebar() {
   const { selectedCompanyId, selectedCompany } = useCompany();
   const { data: departmentDirectory } = useDepartments(selectedCompanyId);
   const hasDepartments = Boolean(departmentDirectory?.departments.length);
-  const activeDepartmentId = departmentIdInPath(useLocation().pathname);
-  const activeDepartment = departmentDirectory?.departments.find(({ id }) => id === activeDepartmentId);
+  const { pathname: departmentPath } = useLocation();
+  const activeDepartmentId = departmentIdInPath(departmentPath);
+  const activeDepartmentProjectId = departmentProjectIdInPath(departmentPath);
   const inboxBadge = useInboxBadge(selectedCompanyId);
   const { data: experimentalSettings } = useQuery({
     queryKey: queryKeys.instance.experimentalSettings,
@@ -136,7 +136,7 @@ export function Sidebar() {
         <div className="flex flex-col gap-0.5">
           {/* New Task button aligned with nav items */}
           <button
-            onClick={() => openNewIssue({ departmentId: activeDepartmentId })}
+            onClick={() => openNewIssue({ departmentId: activeDepartmentId, projectId: activeDepartmentProjectId })}
             data-slot="icon-button"
             className="flex items-center gap-2.5 mx-2 rounded-lg px-2 py-1.5 pointer-coarse:py-1 text-(length:--text-compact) font-medium text-foreground/80 hover:bg-accent/50 hover:text-foreground transition-colors"
           >
@@ -144,7 +144,7 @@ export function Sidebar() {
             <span className="truncate">New Task</span>
           </button>
           <SidebarNavItem to="/search" label="Search" icon={Search} />
-          {hasDepartments ? <DepartmentNavigation directory={departmentDirectory!} item={SidebarNavItem} /> : responsibilitiesHome ? (
+          {hasDepartments ? <DepartmentNavigation directory={departmentDirectory!} companyId={selectedCompanyId} item={SidebarNavItem} /> : responsibilitiesHome ? (
             <>
               <SidebarNavItem to="/responsibilities" label="Dashboard" icon={Compass} />
               {tasksItem}
@@ -218,8 +218,7 @@ export function Sidebar() {
         {/* Classic mode restores the per-project collapsible below Work. */}
         {streamlined ? null : <SidebarProjects />}
 
-        {activeDepartment ? <DepartmentSidebarTeam department={activeDepartment} item={SidebarNavItem} />
-          : !activeDepartmentId && <SidebarAgents streamlined={streamlined} />}
+        {!activeDepartmentId && <SidebarAgents streamlined={streamlined} />}
 
         <SidebarSection label="Company" collapsible={{ open: companyOpen, onOpenChange: setCompanyOpen }}>
           <SidebarNavItem to="/org" label="Org" icon={Network} />

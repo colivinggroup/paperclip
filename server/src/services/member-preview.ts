@@ -32,7 +32,7 @@ export async function loadMemberPreview(db: Db, input: {
   if (!member) throw notFound("Active member not found.");
 
   const role = member.role ? normalizeHumanRole(member.role) : null;
-  const canManage = role === "owner" || role === "admin";
+  const canManage = role === "owner";
   const directory = await loadDepartmentDirectory(db, companyId, member.id, canManage);
   const selectedDepartment = departmentId
     ? directory.departments.find(({ id }) => id === departmentId)

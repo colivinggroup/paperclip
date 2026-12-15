@@ -1,6 +1,6 @@
 import { CircleCheck, Inbox as InboxIcon, ListTodo } from "lucide-react";
 import { useDepartments } from "../hooks/useDepartments";
-import { PERSONAL_ARCHIVE_QUERY_KEY } from "@/lib/inboxArchiveCache";
+import { PERSONAL_ARCHIVE_QUERY_KEY, useLocalInboxArchiveIssueIds } from "@/lib/inboxArchiveCache";
 import { companyProjectsQuery } from "@/lib/company-projects-query";
 import { QueryErrorState, useQueryView } from "@/components/QueryView";
 import { useShowAgentCreatedTasks } from "../hooks/useShowAgentCreatedTasks";
@@ -109,7 +109,7 @@ export function buildIssuesSearchUrl(currentHref: string, search: string): strin
  */
 export function Issues() {
   const designSandbox = useDesignSandbox();
-  const { selectedCompanyId } = useCompany();
+  const { selectedCompanyId, companies, loading: companiesLoading } = useCompany();
   const location = useLocation();
   const directory = useDepartments(selectedCompanyId, !designSandbox && !location.search);
 
@@ -118,9 +118,10 @@ export function Issues() {
   const { enabled: coordinatorEnabled } = useCoordinatorWorkspaceEnabled();
   // The merged surface is Combined Inbox + Task List only. With the flag off, and always in
   // the legacy shell, Tasks is the plain task list and Inbox keeps its pages.
-  if (!designSandbox && !location.search && directory.isLoading) return null;
+  if (!designSandbox && !location.search &&
+    (companiesLoading || (!selectedCompanyId && companies.length > 0) || directory.isLoading)) return null;
   if (!designSandbox && !location.search && directory.data?.defaultDepartmentId) {
-    return <Navigate to={`/departments/${directory.data.defaultDepartmentId}/tasks`} replace />;
+    return <Navigate to={`/departments/${directory.data.defaultDepartmentId}/inbox`} replace />;
   }
   return designSandbox ? (
     <Suspense fallback={null}><DesignSandboxTasks /></Suspense>
@@ -201,25 +202,29 @@ function StreamlinedTasks() {
 
 export function OrganizationIssues({
   departmentId,
+  projectId,
   departmentView,
   toolbarContext,
   initialStatuses,
   archiveView,
   workspaceTitle,
   workspaceContext,
-}: { workspaceTitle?: string; workspaceContext?: string; departmentId?: string; departmentView?: "inbox" | "mine"; toolbarContext?: ReactNode; initialStatuses?: string[]; archiveView?: "archived" | "include" } = {}) {
+}: { workspaceTitle?: string; workspaceContext?: string; departmentId?: string; projectId?: string; departmentView?: "inbox" | "mine"; toolbarContext?: ReactNode; initialStatuses?: string[]; archiveView?: "archived" | "include" } = {}) {
   const { enabled: streamlinedUiEnabled } = useStreamlinedUiEnabled();
   const issuesPresentation = resolveIssuesPresentation(streamlinedUiEnabled);
   const { selectedCompanyId } = useCompany();
   const { userId, loaded: identitySettled } = useCoordinatorWorkspaceEnabled();
-  const inboxArchive = userId ? archiveView : undefined;
+  const departmentInbox = departmentView === "inbox";
+  const [searchParams, setSearchParams] = useSearchParams();
+  const viewingArchive = departmentInbox ? searchParams.get("inbox") === "archive" : archiveView === "archived";
+  const inboxArchive = userId ? (viewingArchive ? "archived" : departmentInbox ? "include" : archiveView) : undefined;
   const archiveQueryScope = JSON.stringify([selectedCompanyId, userId, inboxArchive]);
   const getArchiveAction = useTaskArchiveAction(selectedCompanyId, userId);
   const departmentFilters = departmentView === "mine" ? { assigneeUserId: "me" } :
-    departmentView === "inbox" ? { touchedByUserId: "me", inboxArchivedByUserId: "me" } : undefined;
+    departmentInbox && !viewingArchive ? { touchedByUserId: "me", inboxArchivedByUserId: "me" } : undefined;
+  const pendingArchiveIds = useLocalInboxArchiveIssueIds(departmentInbox && !viewingArchive && userId ? selectedCompanyId : null);
   const { setBreadcrumbs } = useBreadcrumbs();
   const location = useLocation();
-  const [searchParams, setSearchParams] = useSearchParams();
   const fetchNextPageInFlightRef = useRef(false);
 
   const urlSearch = searchParams.get("q") ?? "";
@@ -231,7 +236,9 @@ export function OrganizationIssues({
     return urlSearch;
   }, [searchOverride, urlSearch, location.search]);
   const showAgentCreatedTasks = useShowAgentCreatedTasks(selectedCompanyId, "paperclip:issues-view");
-  const sort = useMemo(() => readIssueSortParams(searchParams), [searchParams]);
+  const sort = useMemo<IssueSort | undefined>(() => departmentInbox
+    ? { sortField: "updated", sortDir: "desc" }
+    : readIssueSortParams(searchParams), [departmentInbox, searchParams]);
   const includeBlockedBy = sort?.sortField === "workflow";
   const serverSortField = sort?.sortField === "created" ? "created" : "updated";
   const serverSortDir = sort?.sortField === "created" || sort?.sortField === "updated" ? sort.sortDir : "desc";
@@ -269,7 +276,7 @@ export function OrganizationIssues({
     writeTaskParams(next => writeIssueUpdatedParams(next, filter));
   }, [writeTaskParams]);
   const routineTasksOnly = searchParams.get("originKind") === "routine_execution";
-  const includeAgentCreatedTasks = showAgentCreatedTasks || routineTasksOnly;
+  const includeAgentCreatedTasks = departmentInbox || showAgentCreatedTasks || routineTasksOnly;
   const originKind = routineTasksOnly ? "routine_execution" : undefined;
   const handleRoutineTasksOnlyChange = useCallback((checked: boolean) => {
     writeTaskParams(next => {
@@ -339,6 +346,7 @@ export function OrganizationIssues({
     queryKey: [
       ...queryKeys.issues.list(selectedCompanyId!),
       ...(departmentId ? ["department", departmentId, departmentView ?? "all", departmentView ? userId : null] : []),
+      ...(projectId ? ["project", projectId] : []),
       "participant-agent",
       participantAgentId ?? "__all__",
       "workspace",
@@ -360,10 +368,12 @@ export function OrganizationIssues({
     queryFn: ({ pageParam, signal }) => issuesApi.listCompact(selectedCompanyId!, {
       projection: streamlinedUiEnabled ? "index" : undefined,
       q: syncedSearch.trim() || undefined,
-      departmentId,
+      departmentId: projectId ? undefined : departmentId,
+      projectId,
       ...departmentFilters,
       participantAgentId,
       inboxArchive,
+      includeReadState: departmentInbox || undefined,
       workspaceId: workspaceIdFilter,
       includeRoutineExecutions: true,
       includeAgentCreatedTasks,
@@ -378,7 +388,7 @@ export function OrganizationIssues({
     initialPageParam: 0,
     getNextPageParam: (lastPage, _allPages, lastPageParam) =>
       getNextIssuesPageOffset(lastPage.length, lastPageParam, issuePageSize),
-    enabled: !!selectedCompanyId && (archiveView !== "archived" || !!userId) && (!departmentView || !!userId),
+    enabled: !!selectedCompanyId && (!viewingArchive || !!userId) && (!departmentView || !!userId),
     placeholderData: (previousData, previousQuery) =>
       previousQuery?.queryKey.at(-1) === archiveQueryScope ? previousData : undefined,
   });
@@ -387,7 +397,10 @@ export function OrganizationIssues({
   const issuesView = useQueryView({ ...issuesQuery, ...(issuesQuery.isFetchNextPageError ? { error: null, status: "success" as const } : {}) });
   // The task list is loaded once its first page of rows has rendered.
   usePageContentReady(!selectedCompanyId || (issuesView.kind !== "loading" && issuesView.kind !== "reconnecting"));
-  const issues = useMemo(() => mergeIssuePagesStable(issuePages?.pages ?? []) as Issue[], [issuePages]);
+  const issues = useMemo(() => {
+    const rows = mergeIssuePagesStable(issuePages?.pages ?? []) as Issue[];
+    return pendingArchiveIds.size ? rows.filter((issue) => !pendingArchiveIds.has(issue.id)) : rows;
+  }, [issuePages, pendingArchiveIds]);
   const liveIssueIds = useMemo(() => collectLiveIssueIds(liveRuns, issues), [issues, liveRuns]);
   const hasMoreServerIssues = hasNextPage === true;
   const loadMoreServerIssues = useCallback(() => {
@@ -412,32 +425,58 @@ export function OrganizationIssues({
     );
   }
 
-  if (archiveView === "archived" && !userId) return identitySettled
-    ? <EmptyState icon={CircleDot} message="Sign in to view archived tasks." />
-    : <p role="status">Loading archived tasks…</p>;
+  if ((viewingArchive || departmentInbox) && !userId) return identitySettled
+    ? <EmptyState icon={CircleDot} message={departmentInbox ? "Sign in to view your inbox." : "Sign in to view archived tasks."} />
+    : <p role="status">{departmentInbox ? "Loading inbox…" : "Loading archived tasks…"}</p>;
 
   if (issuesView.kind === "error") return <QueryErrorState size="page" error={issuesView.error} action="load tasks" onRetry={issuesView.retry} retrying={issuesView.isFetching} />;
 
+  const inboxViews = departmentInbox ? (
+    <div role="group" aria-label="Inbox views" className="task-workspace-view-switch">
+      {(["Activity", "Archive"] as const).map((view) => {
+        const archive = view === "Archive";
+        const active = archive === viewingArchive;
+        return (
+          <Button key={view} type="button" size="sm" variant={active ? "secondary" : "ghost"} aria-pressed={active}
+            onClick={() => {
+              if (active) return;
+              const next = new URLSearchParams(searchParams);
+              if (syncedSearch) next.set("q", syncedSearch);
+              else next.delete("q");
+              if (archive) next.set("inbox", "archive");
+              else next.delete("inbox");
+              setSearchParams(next);
+            }}>
+            {view}
+          </Button>
+        );
+      })}
+    </div>
+  ) : null;
+
   return (
     <IssuesList
-      key={archiveView === "archived" ? "archived" : undefined}
+      key={viewingArchive ? "archived" : undefined}
+      inboxMode={departmentInbox}
       issues={issues ?? []}
       getArchiveAction={getArchiveAction}
       preloadTaskChats
+      projectId={projectId}
+      baseCreateIssueDefaults={departmentId ? { departmentId } : undefined}
       pagedIssuesProvided
       isLoading={issuesView.kind === "loading" || issuesView.kind === "reconnecting"}
       isLoadingMoreIssues={isFetchingNextPage}
       agents={agents}
       projects={projects}
       liveIssueIds={liveIssueIds}
-      viewStateKey={departmentId ? `paperclip:department-issues:${departmentId}` : "paperclip:issues-view"}
+      viewStateKey={projectId ? `paperclip:department-project:${projectId}` : departmentId ? `paperclip:department-${departmentInbox ? "inbox" : "issues"}:${departmentId}` : "paperclip:issues-view"}
       rowPresentation={issuesPresentation.rowPresentation}
       toolbarPresentation={issuesPresentation.toolbarPresentation}
       issueLinkState={issueLinkState}
       initialAssignees={searchParams.get("assignee") ? [searchParams.get("assignee")!] : undefined}
       initialWorkspaces={initialWorkspaces.length > 0 ? initialWorkspaces : undefined}
       initialStatuses={initialStatuses}
-      toolbarContext={toolbarContext}
+      toolbarContext={inboxViews ?? toolbarContext}
       workspaceHeading={workspaceTitle || !departmentId ? {
         title: workspaceTitle ?? "Tasks",
         context: workspaceContext,
@@ -445,7 +484,7 @@ export function OrganizationIssues({
       } : undefined}
       initialSearch={syncedSearch}
       onSearchChange={handleSearchChange}
-      enableAgentCreatedVisibilityFilter
+      enableAgentCreatedVisibilityFilter={!departmentInbox}
       routineTasksOnly={routineTasksOnly}
       onRoutineTasksOnlyChange={handleRoutineTasksOnlyChange}
       sort={sort}
@@ -459,7 +498,7 @@ export function OrganizationIssues({
       onRetryLoadMoreIssues={loadMoreServerIssues}
       onUpdateIssue={(id, data) => updateIssue.mutate({ id, data })}
       searchFilters={departmentId || participantAgentId || workspaceIdFilter || originKind || includeBlockedBy || inboxArchive || updatedBefore ? {
-        departmentId, ...departmentFilters, participantAgentId, workspaceId: workspaceIdFilter, originKind, inboxArchive, updatedBefore,
+        departmentId: projectId ? undefined : departmentId, ...departmentFilters, participantAgentId, workspaceId: workspaceIdFilter, originKind, inboxArchive, updatedBefore,
         ...(includeBlockedBy ? { includeBlockedBy: true } : {}),
       } : undefined}
     />
