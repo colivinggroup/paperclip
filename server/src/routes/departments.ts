@@ -1,22 +1,48 @@
 import { agents, companyMemberships, departments, type Db } from "@paperclipai/db";
-import { departmentInputSchema, departmentUpdateSchema, isUuidLike, type DepartmentInput } from "@paperclipai/shared";
+import { departmentInputSchema, departmentProjectBatchSchema, departmentProjectInputSchema, departmentUpdateSchema, isUuidLike, type DepartmentInput } from "@paperclipai/shared";
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { Router, type Request } from "express";
-import { conflict, forbidden, notFound, unprocessable } from "../errors.js";
+import { z } from "zod";
+import { badRequest, conflict, forbidden, notFound, unprocessable } from "../errors.js";
 import { validate } from "../middleware/validate.js";
 import { persistActivity, publishActivity } from "../services/activity-log.js";
+import { loadDepartmentReport } from "../services/department-report.js";
+import { createDepartmentProjects, listDepartmentProjects } from "../services/department-projects.js";
 import { loadDepartmentDirectory } from "../services/department-placement.js";
 import { assertBoard, assertCompanyAccess, getActorInfo } from "./authz.js";
 
-async function canManageDepartments(db: Db, req: Request, companyId: string) {
+const reportRangeSchema = z.strictObject({
+  from: z.iso.date().optional(),
+  through: z.iso.date().optional(),
+}).refine(({ from, through }) => !from || !through || from <= through);
+
+async function departmentMembershipRole(db: Db, req: Request, companyId: string) {
   const actor = req.actor;
-  if (actor.type !== "board") return false;
-  if (actor.source === "local_implicit" || actor.isInstanceAdmin) return true;
-  if (!actor.userId) return false;
+  if (actor.type !== "board" || !actor.userId) return undefined;
+  if (actor.source === "local_implicit") return "owner";
   const [membership] = await db.select({ role: companyMemberships.membershipRole }).from(companyMemberships)
     .where(and(eq(companyMemberships.companyId, companyId), eq(companyMemberships.principalId, actor.userId),
       eq(companyMemberships.principalType, "user"), eq(companyMemberships.status, "active")));
-  return membership?.role === "owner" || membership?.role === "admin";
+  return membership?.role;
+}
+
+async function departmentProjectAccess(db: Db, req: Request, companyId: string, id: string) {
+  assertBoard(req);
+  assertCompanyAccess(req, companyId);
+  const role = await departmentMembershipRole(db, req, companyId);
+  if (!role || req.actor.type !== "board" || !req.actor.userId) throw forbidden("Department projects require an active membership.");
+  if (!isUuidLike(id)) throw notFound("Department not found");
+  const actorId = req.actor.userId;
+  const [department] = await db.select().from(departments)
+    .where(and(eq(departments.companyId, companyId), eq(departments.id, id)));
+  if (!department || (role !== "owner" && department.managerUserId !== actorId && !department.memberUserIds.includes(actorId))) {
+    throw notFound("Department not found");
+  }
+  return {
+    actorId,
+    canCreate: role !== "viewer",
+    canCreateBatch: role === "owner",
+  };
 }
 
 async function validateRoster(db: Db, companyId: string, input: DepartmentInput) {
@@ -40,7 +66,7 @@ async function validateRoster(db: Db, companyId: string, input: DepartmentInput)
 async function assertManage(db: Db, req: Request, companyId: string) {
   assertBoard(req);
   assertCompanyAccess(req, companyId);
-  if (!await canManageDepartments(db, req, companyId)) throw forbidden("A company administrator must manage departments.");
+  if (await departmentMembershipRole(db, req, companyId) !== "owner") throw forbidden("Only a company owner can manage departments.");
 }
 
 function nameConflict(error: unknown): never {
@@ -58,9 +84,57 @@ export function departmentRoutes(db: Db) {
     const companyId = req.params.companyId as string;
     assertBoard(req);
     assertCompanyAccess(req, companyId);
-    const canManage = await canManageDepartments(db, req, companyId);
+    const role = await departmentMembershipRole(db, req, companyId);
+    const canManage = role === "owner";
     const userId = req.actor.type === "board" ? req.actor.userId : undefined;
-    res.json(await loadDepartmentDirectory(db, companyId, userId, canManage));
+    const directory = await loadDepartmentDirectory(db, companyId, userId, canManage);
+    const reportDepartmentIds = role && userId
+      ? directory.departments.filter((department) => canManage || department.managerUserId === userId).map(({ id }) => id)
+      : [];
+    res.json({ ...directory, reportDepartmentIds });
+  });
+
+  router.get("/companies/:companyId/departments/:id/report", async (req, res) => {
+    const { companyId, id } = req.params as { companyId: string; id: string };
+    assertBoard(req);
+    assertCompanyAccess(req, companyId);
+    res.setHeader("Cache-Control", "no-store");
+    const role = await departmentMembershipRole(db, req, companyId);
+    if (!role || req.actor.type !== "board" || !req.actor.userId) throw forbidden("Department reports require an active membership.");
+    if (!isUuidLike(id)) throw notFound("Department not found");
+    const [department] = await db.select({
+      id: departments.id,
+      managerUserId: departments.managerUserId,
+      memberUserIds: departments.memberUserIds,
+    }).from(departments).where(and(eq(departments.companyId, companyId), eq(departments.id, id)));
+    if (!department || (role !== "owner" && department.managerUserId !== req.actor.userId)) {
+      throw notFound("Department report not found.");
+    }
+    const range = reportRangeSchema.safeParse(req.query);
+    if (!range.success) throw badRequest("Choose a valid report date range.");
+    res.json(await loadDepartmentReport(db, req.actor, companyId, department, range.data));
+  });
+
+  router.get("/companies/:companyId/departments/:id/projects", async (req, res) => {
+    const { companyId, id } = req.params as { companyId: string; id: string };
+    const { actorId, canCreate, canCreateBatch } = await departmentProjectAccess(db, req, companyId, id);
+    res.setHeader("Cache-Control", "no-store");
+    res.json({ projects: await listDepartmentProjects(db, companyId, id, actorId), canCreate, canCreateBatch });
+  });
+
+  router.post("/companies/:companyId/departments/:id/projects", validate(departmentProjectInputSchema), async (req, res) => {
+    const { companyId, id } = req.params as { companyId: string; id: string };
+    const { actorId, canCreate } = await departmentProjectAccess(db, req, companyId, id);
+    if (!canCreate) throw forbidden("Your department membership does not allow you to create projects.");
+    const [created] = await createDepartmentProjects(db, companyId, id, actorId, [req.body], { skipExisting: false });
+    res.status(201).json(created);
+  });
+
+  router.post("/companies/:companyId/departments/:id/projects/batch", validate(departmentProjectBatchSchema), async (req, res) => {
+    const { companyId, id } = req.params as { companyId: string; id: string };
+    const { actorId, canCreateBatch } = await departmentProjectAccess(db, req, companyId, id);
+    if (!canCreateBatch) throw forbidden("Only a company owner can add a batch of department projects.");
+    res.json({ projects: await createDepartmentProjects(db, companyId, id, actorId, req.body.projects, { skipExisting: true }) });
   });
 
   router.post("/companies/:companyId/departments", validate(departmentInputSchema), async (req, res) => {

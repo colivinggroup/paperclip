@@ -42,6 +42,7 @@ import { cn } from "@/lib/utils";
 import { ANALYTICS_MASK_CLASS } from "@/lib/analytics/privacy";
 import { useSidebar } from "../context/SidebarContext";
 import { CompanyPatternIcon } from "./CompanyPatternIcon";
+import { ColivingWordmark, isColivingWorkspace } from "./ColivingWordmark";
 import { TruncatedText } from "./TruncatedText";
 import { FlyoutHeader, FlyoutOptions } from "./ui/flyout";
 
@@ -279,18 +280,22 @@ function BuiltinCompanyMenu({ open: controlledOpen, onOpenChange, showChevron = 
         >
           {/* Customer data: the organization name stays masked in session replay. */}
           <span className={cn("flex min-w-0 flex-1 items-center gap-2", ANALYTICS_MASK_CLASS)}>
-            {selectedCompany ? <WorkspaceIcon company={selectedCompany} /> : null}
-            {/* The header has room for ~110px of name beside the collapse
-                control (~142px on mobile, which hides it) — search moved to
-                the nav to buy that width. A name that still
-                truncates stays hover-recoverable via title. */}
-            <TruncatedText
-              marqueeResetKey={open}
-              className="min-w-0 truncate text-sm font-bold text-foreground"
-              title={currentName ?? undefined}
-            >
-              {currentName ?? `Select ${switcherNoun}`}
-            </TruncatedText>
+            {isColivingWorkspace(selectedCompany) ? <ColivingWordmark /> : (
+              <>
+                {selectedCompany ? <WorkspaceIcon company={selectedCompany} /> : null}
+                {/* The header has room for ~110px of name beside the collapse
+                    control (~142px on mobile, which hides it) — search moved to
+                    the nav to buy that width. A name that still
+                    truncates stays hover-recoverable via title. */}
+                <TruncatedText
+                  marqueeResetKey={open}
+                  className="min-w-0 truncate text-sm font-bold text-foreground"
+                  title={currentName ?? undefined}
+                >
+                  {currentName ?? `Select ${switcherNoun}`}
+                </TruncatedText>
+              </>
+            )}
           </span>
           {showChevron && <ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground" />}
         </Button>

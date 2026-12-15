@@ -19,3 +19,16 @@ Startup applies the department migrations through Paperclip's migration runner. 
 The Tasks redesign updates the overlay's browser build and bundled fonts. It carries forward the existing server, shared, and database files without changes. After deployment, verify that Tasks loads the new stylesheet and fonts, and check the department task list, project board, and read-only member preview.
 
 The unified theme and board scrolling update only the browser assets. Verify the palette on Members and Invites and on Decisions. On the department dashboard, switch All tasks to Board and confirm that the columns scroll while the toolbar stays in place.
+
+## Coliving workspace settings
+
+Build the overlay UI with these deployment settings. Keep the template file on the deployment side so organizations using the shared application do not receive Coliving's project names.
+
+```sh
+VITE_PAPERCLIP_SINGLE_COMPANY_PREFIX=COL \
+VITE_PAPERCLIP_COLIVING_WORDMARK=true \
+VITE_PAPERCLIP_DEPARTMENT_PROJECT_TEMPLATE="$(cat scripts/laravel-cloud/department-project-template.json)" \
+pnpm --filter @paperclipai/ui build
+```
+
+Use the template file from the Coliving checkout when building in a separate pinned-release checkout. It adds empty projects through the owner-only department batch API. After startup, verify the project and slug migrations, open `/engineering/inbox`, and confirm that the old department link redirects and `/settings` opens organization settings.

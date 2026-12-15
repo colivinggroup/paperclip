@@ -11,6 +11,7 @@ import { SentryGate } from "./components/SentryGate";
 import { ProductAnalyticsGate } from "./components/ProductAnalyticsGate";
 import { ReplayWorkContentVisibility } from "./lib/analytics/replay-work-content";
 import { CompanyProvider, useCompany } from "./context/CompanyContext";
+import { SingleCompanyRouting } from "./components/SingleCompanyRouting";
 import { LinkPreviewProvider } from "./context/LinkPreviewContext";
 import { LiveUpdatesProvider } from "./context/LiveUpdatesProvider";
 import { BreadcrumbProvider } from "./context/BreadcrumbContext";
@@ -145,6 +146,7 @@ getOrCreatePaperclipReactRoot(window, rootElement).render(
               <ReplayWorkContentVisibility />
               <EditorAutocompleteProvider>
                 <ToastProvider>
+                  <SingleCompanyRouting>
                   <MutationErrorToastBridge />
                   <PrimaryAgentProvider>
                   <LiveUpdatesProvider>
@@ -165,6 +167,7 @@ getOrCreatePaperclipReactRoot(window, rootElement).render(
                     </TooltipProvider>
                   </LiveUpdatesProvider>
                   </PrimaryAgentProvider>
+                  </SingleCompanyRouting>
                 </ToastProvider>
               </EditorAutocompleteProvider>
             </CompanyProvider>

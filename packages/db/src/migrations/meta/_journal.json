@@ -3697,6 +3697,20 @@
       "when": 1797341019719,
       "tag": "0529_department_task_lookup",
       "breakpoints": true
+    },
+    {
+      "idx": 530,
+      "version": "7",
+      "when": 1797341019720,
+      "tag": "0530_department_projects",
+      "breakpoints": true
+    },
+    {
+      "idx": 531,
+      "version": "7",
+      "when": 1797341019721,
+      "tag": "0531_department_slugs",
+      "breakpoints": true
     }
   ]
 }
