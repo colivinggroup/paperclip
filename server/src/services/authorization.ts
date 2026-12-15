@@ -1,3 +1,4 @@
+import { externalHumanReview } from "../lib/external-human-review.js";
 import { dashboardConversationCondition, dashboardConversationReadable } from "./responsibility-privacy.js";
 import { readOncePerAuthorizationCheck, readOncePerRequest } from "./authorization-read-scope.js";
 import { and, eq, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
@@ -3204,7 +3205,18 @@ export async function executionWorkspaceReadSqlCondition(db: Db | DbTransaction,
 /** An approval may contain task-derived payload; every linked task must be readable. */
 export async function approvalReadSqlCondition(db: Db | DbTransaction, actor: AuthorizationActor): Promise<SQL<boolean>> {
   const readable = await issueReadSqlCondition(db, actor);
-  return sql<boolean>`not exists (
+  const externalViewer = actor.type === "board" && actor.userId
+    ? sql`(${approvals.requestedByUserId} = ${actor.userId} or ${approvals.payload}->>'reviewerUserId' = ${actor.userId})` : sql`false`;
+  return sql<boolean>`(
+    (${approvals.payload}->>'decisionPolicy') is distinct from ${externalHumanReview}
+    or (${externalViewer} and exists (
+      select 1 from ${issues}
+      where ${issues.id} = ${canonicalExecutionUuid(sql`${approvals.payload}->>'sourceIssueId'`)}
+        and ${issues.companyId} = ${approvals.companyId}
+        and ${issues.visibility} = 'private'
+        and ${issues.status} <> 'cancelled'
+    ))
+  ) and not exists (
     select 1 from (values (${approvals.payload}->>'issueId'), (${approvals.payload}->>'sourceIssueId')) claimed(id)
       where claimed.id is not null and not exists (
         select 1 from ${issues}

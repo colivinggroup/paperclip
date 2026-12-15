@@ -1,3 +1,4 @@
+import { requiresInteractiveDecision } from "../lib/external-human-review.js";
 import { writeApprovalChange } from "./approval-work-notifications.js";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import type { Db } from "@paperclipai/db";
@@ -42,7 +43,7 @@ export function issueApprovalService(db: Db) {
   }
 
   return {
-    listApprovalsForIssue: async (issueId: string) => {
+    listApprovalsForIssue: async (issueId: string, boardUserId?: string | null) => {
       const issue = await getIssue(issueId);
       if (!issue) throw notFound("Issue not found");
 
@@ -65,10 +66,16 @@ export function issueApprovalService(db: Db) {
         .innerJoin(approvals, eq(issueApprovals.approvalId, approvals.id))
         .where(eq(issueApprovals.issueId, issueId))
         .orderBy(desc(issueApprovals.createdAt));
-      return result.map((approval) => ({
-        ...approval,
-        payload: redactEventPayload(approval.payload) ?? {},
-      }));
+      return result.filter(approval => !requiresInteractiveDecision(approval.payload) ||
+          (issue.visibility === "private" && issue.status !== "cancelled" && approval.payload.sourceIssueId === issueId))
+        .map((approval) => {
+          if (requiresInteractiveDecision(approval.payload) && (!boardUserId ||
+              (boardUserId !== approval.requestedByUserId && boardUserId !== approval.payload.reviewerUserId))) {
+            // Internal review-path checks still see the status of external cards.
+            return { ...approval, decisionNote: null, payload: {} };
+          }
+          return { ...approval, payload: redactEventPayload(approval.payload) ?? {} };
+        });
     },
 
     listIssuesForApproval: async (approvalId: string) => {
@@ -83,6 +90,7 @@ export function issueApprovalService(db: Db) {
           goalId: issues.goalId,
           parentId: issues.parentId,
           title: issues.title,
+          visibility: issues.visibility,
           description: issues.description,
           status: issues.status,
           priority: issues.priority,
@@ -106,7 +114,11 @@ export function issueApprovalService(db: Db) {
     },
 
     link: async (issueId: string, approvalId: string, actor?: LinkActor) => {
-      const { issue } = await assertIssueAndApprovalSameCompany(issueId, approvalId);
+      const { issue, approval } = await assertIssueAndApprovalSameCompany(issueId, approvalId);
+      if (requiresInteractiveDecision(approval.payload) &&
+          (issue.visibility !== "private" || approval.payload.sourceIssueId !== issueId)) {
+        throw unprocessable("An external human review can only be linked to its original private task.");
+      }
 
       await writeApprovalChange(db, issue.companyId, tx => tx
         .insert(issueApprovals)
@@ -140,10 +152,15 @@ export function issueApprovalService(db: Db) {
       if (!approval) throw notFound("Approval not found");
 
       const uniqueIssueIds = Array.from(new Set(issueIds));
+      if (requiresInteractiveDecision(approval.payload) &&
+          (uniqueIssueIds.length !== 1 || uniqueIssueIds[0] !== approval.payload.sourceIssueId)) {
+        throw unprocessable("An external human review can only be linked to its original private task.");
+      }
       const rows = await db
         .select({
           id: issues.id,
           companyId: issues.companyId,
+          visibility: issues.visibility,
         })
         .from(issues)
         .where(inArray(issues.id, uniqueIssueIds));
@@ -155,6 +172,9 @@ export function issueApprovalService(db: Db) {
       for (const row of rows) {
         if (row.companyId !== approval.companyId) {
           throw unprocessable("Issue and approval must belong to the same company");
+        }
+        if (requiresInteractiveDecision(approval.payload) && row.visibility !== "private") {
+          throw unprocessable("An external human review requires a private task.");
         }
       }
 
