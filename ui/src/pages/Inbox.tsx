@@ -1,3 +1,4 @@
+import { TaskWorkspaceHeading, TaskWorkspaceToolbar } from "@/components/TaskWorkspaceToolbar";
 import { errorCodes, isTransientError } from "@/api/errors";
 import { useQueryView } from "@/components/QueryView";
 import { useCoordinatorPresentation } from "@/components/coordinator/CoordinatorPresentation";
@@ -95,7 +96,7 @@ import {
   useLocalInboxArchiveIssueIds,
 } from "../lib/inboxArchiveCache";
 import { EmptyState } from "../components/EmptyState";
-import { CollectionToolbar, type CollectionToolbarProps } from "../components/CollectionToolbar";
+import type { CollectionToolbarProps } from "../components/CollectionToolbar";
 import { IssueGroupHeader } from "../components/IssueGroupHeader";
 import { PageSkeleton } from "../components/PageSkeleton";
 import {
@@ -806,38 +807,26 @@ function JoinRequestInboxRow({
 }
 
 function InboxCollectionToolbar({
-  streamlined,
+  title,
   context,
   search,
   controls,
   feedback,
+  actions,
   ariaLabel,
-}: CollectionToolbarProps & { streamlined: boolean }) {
-  if (streamlined) {
-    return (
-      <CollectionToolbar
-        className={ariaLabel === "Tasks controls" ? "mobile-task-toolbar" : undefined}
-        ariaLabel={ariaLabel}
-        context={context}
-        search={search}
-        controls={controls}
-        feedback={feedback}
-      />
-    );
-  }
-
+}: CollectionToolbarProps & { title: string }) {
   return (
-    <div role="toolbar" aria-label={ariaLabel} className="space-y-2">
-      {search ? <div className="sm:hidden">{search}</div> : null}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        {context}
-        <div className="flex items-center gap-2">
-          {search ? <div className="hidden sm:block">{search}</div> : null}
-          {controls}
-        </div>
-      </div>
+    <>
+      <TaskWorkspaceToolbar
+        label={ariaLabel}
+        heading={<TaskWorkspaceHeading title={title} />}
+        actions={actions}
+        search={search}
+        views={context}
+        controls={controls}
+      />
       {feedback}
-    </div>
+    </>
   );
 }
 
@@ -2775,7 +2764,7 @@ function StreamlinedInbox({
       ? "Active statuses — open tasks, whether or not an agent is running."
       : null;
   return (
-    <div className="space-y-6">
+    <div className="task-workspace space-y-5">
       <IssueRowDetailsNotice
         error={optionalSourceError ?? rowDetailsError}
         message={optionalSourceError ? "Some inbox items couldn’t load. Showing available items." : undefined}
@@ -2783,7 +2772,10 @@ function StreamlinedInbox({
         onRetry={optionalSourceError ? retryFailedSources : () => void retryRowDetails()}
       />
       <InboxCollectionToolbar
-        streamlined={streamlinedUiEnabled}
+        title={surfaceLabel}
+        actions={!toolbarContext && <Button size="sm" onClick={() => openNewIssue()}>
+          <Plus className="size-4" aria-hidden /> Add task
+        </Button>}
         ariaLabel={`${surfaceLabel} controls`}
         context={toolbarContext ?? (
           <Tabs value={tab} onValueChange={(value) => navigate(`/inbox/${value}`)}>

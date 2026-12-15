@@ -122,7 +122,7 @@ export function Sidebar() {
   };
 
   return (
-    <aside className="w-full h-full min-h-0 border-r border-border bg-background flex flex-col">
+    <aside data-slot="workspace-sidebar" className="w-full h-full min-h-0 border-r border-border bg-background flex flex-col">
       {/* Top bar: company name, aligned with top sections and borderless.
           Search deliberately does NOT live here:
           the header's spare width goes to the workspace/organization name,

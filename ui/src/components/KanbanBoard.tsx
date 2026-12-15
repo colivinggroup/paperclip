@@ -23,12 +23,13 @@ import { PriorityIcon } from "./PriorityIcon";
 import { SHOW_TASK_PRIORITY_UI } from "../lib/ui-flags";
 import { Identity } from "./Identity";
 import type { Issue, IssueDisplayStatus, IssueStatus, Project } from "@paperclipai/shared";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Plus } from "lucide-react";
 import { isSuccessfulRunHandoffRequired } from "../lib/successful-run-handoff";
 import { collectSubtreeLiveCounts } from "../lib/liveIssueIds";
 import { cn } from "../lib/utils";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { brandChipBadge } from "@/lib/status-colors";
 import { HorizontalScrollViewport } from "./HorizontalScrollViewport";
 
@@ -135,7 +136,8 @@ export function getKanbanColumnTone(status: IssueDisplayStatus) {
 }
 
 function statusLabel(status: string): string {
-  return status.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  if (status === "todo") return "To do";
+  return status.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 }
 
 export function resolveKanbanTargetStatus(overId: string, issues: Issue[]): IssueStatus | null {
@@ -163,6 +165,7 @@ interface KanbanBoardProps {
   revealIncrement?: number;
   /** Proposed clipping indicators, with a single horizontal scroll owner. */
   showOverflowFades?: boolean;
+  onCreateIssue?: (status: IssueStatus) => void;
   onUpdateIssue: (id: string, data: Record<string, unknown>) => void;
 }
 
@@ -180,6 +183,7 @@ function KanbanColumn({
   visibleCount,
   revealIncrement,
   onShowMore,
+  onCreateIssue,
 }: {
   status: IssueDisplayStatus;
   issues: Issue[];
@@ -192,10 +196,10 @@ function KanbanColumn({
   visibleCount: number;
   revealIncrement: number;
   onShowMore: () => void;
+  onCreateIssue?: (status: IssueStatus) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: status, disabled: status === "monitoring" });
 
-  const isEmpty = issues.length === 0;
   const visibleIssues = collapsed ? [] : issues.slice(0, visibleCount);
   const hiddenCount = Math.max(issues.length - visibleIssues.length, 0);
   const nextRevealCount = Math.min(revealIncrement, hiddenCount);
@@ -224,20 +228,27 @@ function KanbanColumn({
   }
 
   return (
-    <div className="flex flex-col shrink-0 min-w-(--sz-260px) w-(--sz-260px)">
-      <div className="flex items-center gap-2 px-3 py-2 mb-1">
+    <div className="task-board-column flex flex-col shrink-0 min-w-(--sz-260px) w-(--sz-260px)">
+      <div className="task-board-column-heading mb-1 flex items-center gap-2 px-3 py-2">
         <StatusIcon status={status} />
-        <span className={cn("text-xs font-semibold uppercase tracking-wide", tone.header)}>
+        <span className={cn("task-board-column-title text-xs font-semibold uppercase tracking-wide", tone.header)}>
           {statusLabel(status)}
         </span>
         <span className={cn("ml-auto text-xs tabular-nums", tone.count)}>
           {issues.length}
         </span>
+        {onCreateIssue && status !== "monitoring" && (
+          <Button size="icon-xs" variant="ghost" aria-label={`Add task in ${statusLabel(status)}`}
+            onClick={() => onCreateIssue(status)}>
+            <Plus aria-hidden />
+          </Button>
+        )}
       </div>
       <div
         ref={setNodeRef}
+        data-drop-target={isOver}
         className={cn(
-          "flex-1 min-h-(--sz-120px) rounded-md p-2 space-y-1 transition-colors",
+          "task-board-column-body flex-1 min-h-(--sz-120px) rounded-md p-2 space-y-1 transition-colors",
           isOver ? tone.bodyOver : tone.body,
         )}
       >
@@ -259,6 +270,11 @@ function KanbanColumn({
             />
           ))}
         </SortableContext>
+        {onCreateIssue && status !== "monitoring" && issues.length === 0 && (
+          <Button size="sm" variant="default" className="w-full justify-start" onClick={() => onCreateIssue(status)}>
+            <Plus aria-hidden /> Add task
+          </Button>
+        )}
         {hiddenCount > 0 ? (
           <button
             type="button"
@@ -322,11 +338,12 @@ function KanbanCard({
     <Card
       ref={setNodeRef}
       data-issue-row-details={issue.id}
+      data-compact={compact}
       style={style}
       {...attributes}
       {...listeners}
       className={cn(
-        "block cursor-grab active:cursor-grabbing transition-shadow",
+        "task-board-card block cursor-grab active:cursor-grabbing transition-shadow",
         isDragging && !isOverlay ? "opacity-30" : "",
         isOverlay ? "shadow-lg ring-1 ring-primary/20" : "hover:shadow-sm",
         compact ? "p-2" : "p-2.5",
@@ -418,6 +435,7 @@ export function KanbanBoard({
   initialVisibleCount = KANBAN_COLUMN_INITIAL_VISIBLE_LIMIT,
   revealIncrement = KANBAN_COLUMN_REVEAL_INCREMENT,
   showOverflowFades = false,
+  onCreateIssue,
   onUpdateIssue,
 }: KanbanBoardProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -483,7 +501,10 @@ export function KanbanBoard({
     // Could be used for visual feedback; keeping simple for now
   }
 
-  const columns = boardStatuses.map((status) => (
+  const orderedStatuses: readonly IssueDisplayStatus[] = onCreateIssue
+    ? ["todo", "in_progress", "in_review", "done", "backlog", "monitoring", "blocked", "cancelled"]
+    : boardStatuses;
+  const columns = orderedStatuses.map((status) => (
     <KanbanColumn
       key={status}
       status={status}
@@ -497,6 +518,7 @@ export function KanbanBoard({
       collapsed={collapsedStatusSet.has(status) || (collapsedStatusSet.size > 0 && columnIssues[status].length === 0)}
       visibleCount={visibleCountByStatus[status] ?? initialVisibleCount}
       revealIncrement={revealIncrement}
+      onCreateIssue={onCreateIssue}
       onShowMore={() => {
         setVisibleState((current) => {
           const counts = current.paginationKey === paginationKey ? current.counts : {};
@@ -514,8 +536,8 @@ export function KanbanBoard({
       onDragEnd={handleDragEnd}
     >
       {showOverflowFades
-        ? <HorizontalScrollViewport label="Task board columns" contentClassName="flex gap-3 pb-4 px-2">{columns}</HorizontalScrollViewport>
-        : <div className="flex gap-3 overflow-x-auto pb-4 -mx-2 px-2">{columns}</div>}
+        ? <HorizontalScrollViewport label="Task board columns" contentClassName="task-board-scroll flex gap-3 pb-4 px-2">{columns}</HorizontalScrollViewport>
+        : <div className="task-board-scroll flex gap-3 overflow-x-auto pb-4 -mx-2 px-2">{columns}</div>}
       <DragOverlay>
         {activeIssue ? (
           <KanbanCard

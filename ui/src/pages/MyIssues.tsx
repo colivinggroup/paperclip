@@ -7,6 +7,7 @@ import { queryKeys } from "../lib/queryKeys";
 import { StatusIcon } from "../components/StatusIcon";
 
 import { EntityRow } from "../components/EntityRow";
+import { TaskWorkspaceHeading } from "../components/TaskWorkspaceToolbar";
 import { EmptyState } from "../components/EmptyState";
 import { PageSkeleton } from "../components/PageSkeleton";
 import { QueryErrorState, useQueryView } from "../components/QueryView";
@@ -66,13 +67,16 @@ export function MyIssues() {
   );
 
   return (
-    <div className="space-y-4">
+    <div className="task-workspace space-y-4">
+      <header className="rounded-xl border bg-card p-5 sm:p-6">
+        <TaskWorkspaceHeading title="My tasks" icon={ListTodo} />
+      </header>
       {myIssues.length === 0 && (
         <EmptyState icon={ListTodo} message="No tasks assigned to you." />
       )}
 
       {myIssues.length > 0 && (
-        <div className="border border-border">
+        <div className="overflow-hidden rounded-xl border bg-card">
           {myIssues.map((issue) => (
             <EntityRow
               key={issue.id}

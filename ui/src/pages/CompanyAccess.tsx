@@ -411,7 +411,7 @@ export function CompanyAccess() {
                       </Badge>
                     </td>
                     <td className="px-3 py-3 text-right">
-                      <div className="flex justify-end gap-2">
+                      <div className="flex flex-wrap justify-end gap-3">
                         {member.canPreview && (
                           <Button size="sm" variant="outline" asChild>
                             <Link to={`/company/settings/members/${member.id}/preview/departments`} aria-label={`Login as ${displayName}`}>

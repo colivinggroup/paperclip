@@ -1,3 +1,4 @@
+import { CircleCheck, Inbox as InboxIcon, ListTodo } from "lucide-react";
 import { useDepartments } from "../hooks/useDepartments";
 import { PERSONAL_ARCHIVE_QUERY_KEY } from "@/lib/inboxArchiveCache";
 import { companyProjectsQuery } from "@/lib/company-projects-query";
@@ -204,7 +205,9 @@ export function OrganizationIssues({
   toolbarContext,
   initialStatuses,
   archiveView,
-}: { departmentId?: string; departmentView?: "inbox" | "mine"; toolbarContext?: ReactNode; initialStatuses?: string[]; archiveView?: "archived" | "include" } = {}) {
+  workspaceTitle,
+  workspaceContext,
+}: { workspaceTitle?: string; workspaceContext?: string; departmentId?: string; departmentView?: "inbox" | "mine"; toolbarContext?: ReactNode; initialStatuses?: string[]; archiveView?: "archived" | "include" } = {}) {
   const { enabled: streamlinedUiEnabled } = useStreamlinedUiEnabled();
   const issuesPresentation = resolveIssuesPresentation(streamlinedUiEnabled);
   const { selectedCompanyId } = useCompany();
@@ -435,6 +438,11 @@ export function OrganizationIssues({
       initialWorkspaces={initialWorkspaces.length > 0 ? initialWorkspaces : undefined}
       initialStatuses={initialStatuses}
       toolbarContext={toolbarContext}
+      workspaceHeading={workspaceTitle || !departmentId ? {
+        title: workspaceTitle ?? "Tasks",
+        context: workspaceContext,
+        icon: departmentView === "inbox" ? InboxIcon : departmentView === "mine" ? CircleCheck : ListTodo,
+      } : undefined}
       initialSearch={syncedSearch}
       onSearchChange={handleSearchChange}
       enableAgentCreatedVisibilityFilter

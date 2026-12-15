@@ -1,3 +1,4 @@
+import { TaskWorkspaceHeading } from "@/components/TaskWorkspaceToolbar";
 import { companyProjectsQuery } from "@/lib/company-projects-query";
 import { describeError } from "../api/errors";
 import { useWarmTaskDetailCode } from "@/hooks/useWarmTaskDetailCode";
@@ -2301,8 +2302,12 @@ export function Inbox() {
   const activeIssueFilterCount = countActiveIssueFilters(issueFilters, true);
   const showGeneralIssueToolbarControls = tab !== "blocked";
   return (
-    <div className="space-y-6">
-      <div className="space-y-2">
+    <div className="task-workspace space-y-5">
+      <header className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-5 sm:p-6">
+        <TaskWorkspaceHeading title="Inbox" />
+        <Button size="sm" onClick={() => openNewIssue()}><Plus className="size-4" aria-hidden /> Add task</Button>
+      </header>
+      <div className="space-y-3 rounded-xl border bg-card p-4">
         {/* Search — full-width row on mobile, inline on desktop */}
         <div className="relative sm:hidden">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />

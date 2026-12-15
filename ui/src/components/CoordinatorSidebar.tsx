@@ -193,7 +193,7 @@ export function CoordinatorSidebar({ children }: { children?: ReactNode }) {
     <SquarePen aria-hidden />
     <span className="truncate">New task</span>
   </Button>;
-  return <FlyoutAppearanceProvider><TruncatedTextMarqueeProvider><aside className="coordinator-sidebar design-sidebar w-full">
+  return <FlyoutAppearanceProvider><TruncatedTextMarqueeProvider><aside data-slot="workspace-sidebar" className="coordinator-sidebar design-sidebar w-full">
     <div className="design-sidebar-brand">
       <SidebarCompanyMenu showChevron={false} />
       <Tooltip><TooltipTrigger asChild><Button variant="ghost" size="icon-sm" className="design-sidebar-search" aria-label="Global search" onClick={() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true, bubbles: true, cancelable: true }))}><Search aria-hidden /></Button></TooltipTrigger><TooltipContent side="right">Search tasks, agents, projects</TooltipContent></Tooltip>

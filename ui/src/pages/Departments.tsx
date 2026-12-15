@@ -157,17 +157,16 @@ export function Departments() {
 
   return (
     <div className="grid gap-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      {!departmentView && <header className="task-workspace flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-5">
         <div className="grid gap-1">
-          {department && departmentView && <p className="text-sm text-muted-foreground">{department.name}</p>}
-          <h1 className="text-xl font-semibold">{departmentView ? viewName : department?.name ?? "Dashboard"}</h1>
+          <h1 className="text-xl font-semibold">{department?.name ?? "Dashboard"}</h1>
         </div>
         <div className="flex flex-wrap gap-2">
           {department && !departmentView && canManage && <Button asChild variant="ghost"><Link to="/departments">Manage departments</Link></Button>}
           {canManage && !departmentView && <Button variant={department ? "outline" : "default"} onClick={() => setEditing(true)}>{department ? "Edit department" : "New department"}</Button>}
           {department && <Button onClick={() => openNewIssue({ departmentId: department.id })}><Plus className="size-4" /> New task</Button>}
         </div>
-      </header>
+      </header>}
       {department ? (
         <>
           {!departmentView && (
@@ -201,7 +200,8 @@ export function Departments() {
           <section aria-label="Department tasks" className="grid gap-3">
             {!departmentView && <h2 className="text-base font-semibold">All tasks</h2>}
             <OrganizationIssues key={`${department.id}:${departmentView ?? "overview"}`}
-              departmentId={department.id} departmentView={taskView} />
+              departmentId={department.id} departmentView={taskView}
+              workspaceTitle={departmentView ? viewName : undefined} workspaceContext={department.name} />
           </section>
         </>
       ) : departments.length > 0 ? (

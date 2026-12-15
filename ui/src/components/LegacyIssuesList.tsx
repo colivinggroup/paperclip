@@ -1,3 +1,4 @@
+import { TaskWorkspaceHeading, TaskWorkspaceToolbar, type TaskWorkspacePresentation } from "./TaskWorkspaceToolbar";
 import { QueryErrorState } from "./QueryView";
 import { ISSUE_SORT_FIELDS, sortIssues, type IssueSort, type IssueSortField } from "../lib/issue-sort";
 import { saveTaskCollectionPreferences } from "../lib/task-collection-preferences";
@@ -493,6 +494,8 @@ interface IssuesListProps {
   loadMoreIssuesError?: unknown;
   onRetryLoadMoreIssues?: () => void;
   onSearchChange?: (search: string) => void;
+  workspaceHeading?: TaskWorkspacePresentation;
+  toolbarContext?: React.ReactNode;
   onUpdateIssue: (id: string, data: Record<string, unknown>) => void;
 }
 
@@ -718,6 +721,8 @@ export function IssuesList({
   loadMoreIssuesError,
   onRetryLoadMoreIssues,
   onSearchChange,
+  workspaceHeading,
+  toolbarContext,
   onUpdateIssue,
 }: IssuesListProps) {
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -1722,10 +1727,10 @@ export function IssuesList({
   ]);
 
   const createActionLabel = createIssueLabel ? `Create ${createIssueLabel}` : "Create Task";
-  const createButtonLabel = createIssueLabel ? `New ${createIssueLabel}` : "New Task";
+  const createButtonLabel = createIssueLabel ? `New ${createIssueLabel}` : preloadTaskChats || projectId ? "Add task" : "New Task";
   const openCreateIssueDialog = useCallback((group?: { key: string; items: Issue[] }) => {
-    openNewIssue(newIssueDefaults(group));
-  }, [newIssueDefaults, openNewIssue]);
+    openNewIssue({ ...newIssueDefaults(group), ...(searchFilters?.departmentId ? { departmentId: searchFilters.departmentId } : {}) });
+  }, [newIssueDefaults, openNewIssue, searchFilters?.departmentId]);
 
   const filterToWorkspace = useCallback((workspaceId: string) => {
     updateView({ workspaces: [workspaceId] });
@@ -1756,8 +1761,239 @@ export function IssuesList({
 
   let remainingRowsToRender = viewState.viewMode === "list" ? renderedIssueRowLimit : Number.POSITIVE_INFINITY;
 
+  const renderWorkspaceToolbar = preloadTaskChats || Boolean(projectId);
+  const searchControl = (
+    <IssueSearchInput value={issueSearch} onDebouncedChange={(nextSearch) => {
+      setIssueSearch(nextSearch);
+      onSearchChange?.(nextSearch);
+    }} />
+  );
+  const createControl = (
+    <Button size="sm" variant={renderWorkspaceToolbar ? "default" : "outline"}
+      aria-label={createButtonLabel} onClick={() => openCreateIssueDialog()}>
+      <Plus className="size-4" aria-hidden />
+      <span className={renderWorkspaceToolbar ? "inline" : "hidden sm:inline"}>{createButtonLabel}</span>
+    </Button>
+  );
+  const layoutControl = (
+    <div role="group" aria-label="View mode" className={renderWorkspaceToolbar ? "task-workspace-view-switch" : "flex items-center overflow-hidden rounded-md border"}>
+      <Button type="button" size="sm" variant={viewState.viewMode === "list" ? "secondary" : "ghost"}
+        aria-label="List view" aria-pressed={viewState.viewMode === "list"} onClick={() => updateView({ viewMode: "list" })}>
+        <List className="size-4" aria-hidden />{renderWorkspaceToolbar && "List"}
+      </Button>
+      <Button type="button" size="sm" variant={viewState.viewMode === "board" ? "secondary" : "ghost"}
+        aria-label="Board view" aria-pressed={viewState.viewMode === "board"} onClick={() => updateView({ viewMode: "board" })}>
+        <SquareKanban className="size-4" aria-hidden />{renderWorkspaceToolbar && "Board"}
+      </Button>
+    </div>
+  );
+  const issueControls = (
+    <>
+    {viewState.viewMode === "list" && (
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
+        className={cn("hidden h-8 w-8 shrink-0 sm:inline-flex", viewState.nestingEnabled && "bg-accent")}
+        onClick={() => updateView({ nestingEnabled: !viewState.nestingEnabled })}
+        title={viewState.nestingEnabled ? "Disable parent-child nesting" : "Enable parent-child nesting"}
+      >
+        <ListTree className="h-3.5 w-3.5" />
+      </Button>
+    )}
+
+    {viewState.viewMode === "board" && (
+      <>
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          className={cn("h-8 w-8 shrink-0", boardCompactCards && "bg-accent")}
+          onClick={() => updateView({ boardCardDensity: boardCompactCards ? "comfortable" : "compact" })}
+          title={boardCompactCards ? "Use comfortable cards" : "Use compact cards"}
+        >
+          <ChevronsDownUp className="h-3.5 w-3.5" />
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          className={cn("h-8 w-8 shrink-0", boardCollapsedStatuses.length > 0 && "bg-accent")}
+          onClick={() => updateView({ boardColdLaneMode: boardCollapsedStatuses.length > 0 ? "expanded" : "collapsed" })}
+          title={boardCollapsedStatuses.length > 0 ? "Expand cold lanes" : "Collapse cold lanes"}
+        >
+          <PanelTopClose className="h-3.5 w-3.5" />
+        </Button>
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className={cn(
+                "h-8 shrink-0 gap-1.5 px-2",
+                viewState.boardColumnPageSize !== KANBAN_COLUMN_DEFAULT_PAGE_SIZE && "bg-accent",
+              )}
+              title="Cards per column"
+            >
+              <ListCollapse className="h-3.5 w-3.5" />
+              <span className="min-w-4 text-xs tabular-nums">{viewState.boardColumnPageSize}</span>
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="end" className="w-40 p-0">
+            <div className="p-2 space-y-0.5">
+              {KANBAN_COLUMN_PAGE_SIZE_OPTIONS.map((pageSize) => (
+                <button
+                  key={pageSize}
+                  type="button"
+                  className={cn(
+                    "flex w-full items-center justify-between rounded-sm px-2 py-1.5 text-sm",
+                    viewState.boardColumnPageSize === pageSize
+                      ? "bg-accent/50 text-foreground"
+                      : "text-muted-foreground hover:bg-accent/50",
+                  )}
+                  onClick={() => updateView({ boardColumnPageSize: pageSize })}
+                >
+                  <span>{pageSize} per column</span>
+                  {viewState.boardColumnPageSize === pageSize && <Check className="h-3.5 w-3.5" />}
+                </button>
+              ))}
+            </div>
+          </PopoverContent>
+        </Popover>
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          className="h-8 w-8 shrink-0"
+          onClick={() => updateView({
+            boardCardDensity: "auto",
+            boardColdLaneMode: "expanded",
+            boardColumnPageSize: KANBAN_COLUMN_DEFAULT_PAGE_SIZE,
+          })}
+          disabled={!boardDensityCustomized}
+          title="Reset board density"
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+        </Button>
+      </>
+    )}
+
+    <IssueColumnPicker
+      availableColumns={availableIssueColumns}
+      visibleColumnSet={visibleIssueColumnSet}
+      onToggleColumn={toggleIssueColumn}
+      onResetColumns={() => setIssueColumns(DEFAULT_INBOX_ISSUE_COLUMNS)}
+      title="Choose which task columns stay visible"
+      iconOnly={!renderWorkspaceToolbar}
+    />
+
+    <IssueFiltersPopover
+      enableRoutineTasksFilter={routineTasksOnly !== undefined}
+      presentation="legacy"
+      state={viewState}
+      onChange={updateView}
+      buttonVariant="outline"
+      activeFilterCount={activeFilterCount}
+      agents={agents}
+      creators={creatorOptions}
+      projects={projects?.map((project) => ({ id: project.id, name: project.name }))}
+      labels={labels}
+      currentUserId={currentUserId}
+      enableExternalObjectFilters={externalObjectsEnabled}
+      enableAgentCreatedVisibilityFilter={enableAgentCreatedVisibilityFilter}
+      iconOnly={!renderWorkspaceToolbar}
+    />
+
+    {/* Sort (list view only) */}
+    {viewState.viewMode === "list" && (
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button variant="outline" size={renderWorkspaceToolbar ? "sm" : "icon"} title="Sort">
+            <ArrowUpDown className="size-4" aria-hidden />{renderWorkspaceToolbar && "Sort"}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="end" className="w-48 p-0">
+          <div className="p-2 space-y-0.5">
+            {/* PAP-411: "priority" sort option hidden behind SHOW_TASK_PRIORITY_UI (comparator stays dormant). */}
+            {([
+              ["workflow", "Workflow"],
+              ["status", "Status"],
+              ["priority", "Priority"],
+              ["title", "Title"],
+              ["created", "Created"],
+              ["updated", "Updated"],
+            ] as const)
+              .filter(([field]) => SHOW_TASK_PRIORITY_UI || field !== "priority")
+              .map(([field, label]) => (
+              <button
+                key={field}
+                className={`flex items-center justify-between w-full px-2 py-1.5 text-sm rounded-sm ${
+                  viewState.sortField === field ? "bg-accent/50 text-foreground" : "hover:bg-accent/50 text-muted-foreground"
+                }`}
+                onClick={() => {
+                  if (viewState.sortField === field) {
+                    updateView({ sortDir: viewState.sortDir === "asc" ? "desc" : "asc" });
+                  } else {
+                    updateView({ sortField: field, sortDir: "asc" });
+                  }
+                }}
+              >
+                <span>{label}</span>
+                {viewState.sortField === field && (
+                  <span className="text-xs text-muted-foreground">
+                    {viewState.sortDir === "asc" ? "\u2191" : "\u2193"}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        </PopoverContent>
+      </Popover>
+    )}
+
+    {/* Group (list view only) */}
+    {viewState.viewMode === "list" && (
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button variant="outline" size={renderWorkspaceToolbar ? "sm" : "icon"} title="Group">
+            <Layers className="size-4" aria-hidden />{renderWorkspaceToolbar && "Group"}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="end" className="w-44 p-0">
+          <div className="p-2 space-y-0.5">
+            {/* PAP-411: "priority" group-by option hidden behind SHOW_TASK_PRIORITY_UI (group logic stays dormant). */}
+            {([
+              ["status", "Status"],
+              ["priority", "Priority"],
+              ["assignee", "Responsible"],
+              ["project", "Project"],
+              ["workspace", "Workspace"],
+              ["parent", "Parent Task"],
+              ["none", "None"],
+            ] as const)
+              .filter(([value]) => SHOW_TASK_PRIORITY_UI || value !== "priority")
+              .map(([value, label]) => (
+              <button
+                key={value}
+                className={`flex items-center justify-between w-full px-2 py-1.5 text-sm rounded-sm ${
+                  viewState.groupBy === value ? "bg-accent/50 text-foreground" : "hover:bg-accent/50 text-muted-foreground"
+                }`}
+                onClick={() => updateView({ groupBy: value })}
+              >
+                <span>{label}</span>
+                {viewState.groupBy === value && <Check className="h-3.5 w-3.5" />}
+              </button>
+            ))}
+          </div>
+        </PopoverContent>
+      </Popover>
+    )}
+    </>
+  );
+
   return (
-    <div ref={rootRef} className="space-y-4">
+    <div ref={rootRef} className={cn("space-y-4", renderWorkspaceToolbar && "task-workspace")}>
       {progressSummary ? (
         <SubIssueProgressSummaryStrip
           summary={progressSummary}
@@ -1766,247 +2002,23 @@ export function IssuesList({
         />
       ) : null}
 
-      {/* Toolbar */}
-      <div className="flex items-center justify-between gap-2 sm:gap-3">
-        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-          <Button size="sm" variant="outline" onClick={() => openCreateIssueDialog()}>
-            <Plus className="h-4 w-4 sm:mr-1" />
-            <span className="hidden sm:inline">{createButtonLabel}</span>
-          </Button>
-          <IssueSearchInput
-            value={issueSearch}
-            onDebouncedChange={(nextSearch) => {
-              setIssueSearch(nextSearch);
-              onSearchChange?.(nextSearch);
-            }}
-          />
-        </div>
-
-        <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
-          {/* View mode toggle */}
-          <div className="flex items-center border border-border rounded-md overflow-hidden mr-1" role="group" aria-label="View mode">
-            <button
-              className={`flex h-8 w-8 items-center justify-center transition-colors ${viewState.viewMode === "list" ? "bg-accent text-foreground" : "text-muted-foreground hover:text-foreground"}`}
-              onClick={() => updateView({ viewMode: "list" })}
-              title="List view"
-              aria-label="List view"
-              aria-pressed={viewState.viewMode === "list"}
-            >
-              <List className="h-3.5 w-3.5" />
-            </button>
-            <button
-              className={`flex h-8 w-8 items-center justify-center transition-colors ${viewState.viewMode === "board" ? "bg-accent text-foreground" : "text-muted-foreground hover:text-foreground"}`}
-              onClick={() => updateView({ viewMode: "board" })}
-              title="Board view"
-              aria-label="Board view"
-              aria-pressed={viewState.viewMode === "board"}
-            >
-              <SquareKanban className="h-3.5 w-3.5" />
-            </button>
+      {renderWorkspaceToolbar ? (
+        <TaskWorkspaceToolbar
+          heading={workspaceHeading && <TaskWorkspaceHeading {...workspaceHeading} />}
+          actions={createControl}
+          search={searchControl}
+          views={<>{toolbarContext}{layoutControl}</>}
+          controls={issueControls}
+        />
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+            {createControl}
+            {searchControl}
           </div>
-
-          {viewState.viewMode === "list" && (
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              className={cn("hidden h-8 w-8 shrink-0 sm:inline-flex", viewState.nestingEnabled && "bg-accent")}
-              onClick={() => updateView({ nestingEnabled: !viewState.nestingEnabled })}
-              title={viewState.nestingEnabled ? "Disable parent-child nesting" : "Enable parent-child nesting"}
-            >
-              <ListTree className="h-3.5 w-3.5" />
-            </Button>
-          )}
-
-          {viewState.viewMode === "board" && (
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className={cn("h-8 w-8 shrink-0", boardCompactCards && "bg-accent")}
-                onClick={() => updateView({ boardCardDensity: boardCompactCards ? "comfortable" : "compact" })}
-                title={boardCompactCards ? "Use comfortable cards" : "Use compact cards"}
-              >
-                <ChevronsDownUp className="h-3.5 w-3.5" />
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className={cn("h-8 w-8 shrink-0", boardCollapsedStatuses.length > 0 && "bg-accent")}
-                onClick={() => updateView({ boardColdLaneMode: boardCollapsedStatuses.length > 0 ? "expanded" : "collapsed" })}
-                title={boardCollapsedStatuses.length > 0 ? "Expand cold lanes" : "Collapse cold lanes"}
-              >
-                <PanelTopClose className="h-3.5 w-3.5" />
-              </Button>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className={cn(
-                      "h-8 shrink-0 gap-1.5 px-2",
-                      viewState.boardColumnPageSize !== KANBAN_COLUMN_DEFAULT_PAGE_SIZE && "bg-accent",
-                    )}
-                    title="Cards per column"
-                  >
-                    <ListCollapse className="h-3.5 w-3.5" />
-                    <span className="min-w-4 text-xs tabular-nums">{viewState.boardColumnPageSize}</span>
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent align="end" className="w-40 p-0">
-                  <div className="p-2 space-y-0.5">
-                    {KANBAN_COLUMN_PAGE_SIZE_OPTIONS.map((pageSize) => (
-                      <button
-                        key={pageSize}
-                        type="button"
-                        className={cn(
-                          "flex w-full items-center justify-between rounded-sm px-2 py-1.5 text-sm",
-                          viewState.boardColumnPageSize === pageSize
-                            ? "bg-accent/50 text-foreground"
-                            : "text-muted-foreground hover:bg-accent/50",
-                        )}
-                        onClick={() => updateView({ boardColumnPageSize: pageSize })}
-                      >
-                        <span>{pageSize} per column</span>
-                        {viewState.boardColumnPageSize === pageSize && <Check className="h-3.5 w-3.5" />}
-                      </button>
-                    ))}
-                  </div>
-                </PopoverContent>
-              </Popover>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                className="h-8 w-8 shrink-0"
-                onClick={() => updateView({
-                  boardCardDensity: "auto",
-                  boardColdLaneMode: "expanded",
-                  boardColumnPageSize: KANBAN_COLUMN_DEFAULT_PAGE_SIZE,
-                })}
-                disabled={!boardDensityCustomized}
-                title="Reset board density"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-              </Button>
-            </>
-          )}
-
-          <IssueColumnPicker
-            availableColumns={availableIssueColumns}
-            visibleColumnSet={visibleIssueColumnSet}
-            onToggleColumn={toggleIssueColumn}
-            onResetColumns={() => setIssueColumns(DEFAULT_INBOX_ISSUE_COLUMNS)}
-            title="Choose which task columns stay visible"
-            iconOnly
-          />
-
-          <IssueFiltersPopover
-            enableRoutineTasksFilter={routineTasksOnly !== undefined}
-            presentation="legacy"
-            state={viewState}
-            onChange={updateView}
-            buttonVariant="outline"
-            activeFilterCount={activeFilterCount}
-            agents={agents}
-            creators={creatorOptions}
-            projects={projects?.map((project) => ({ id: project.id, name: project.name }))}
-            labels={labels}
-            currentUserId={currentUserId}
-            enableExternalObjectFilters={externalObjectsEnabled}
-            enableAgentCreatedVisibilityFilter={enableAgentCreatedVisibilityFilter}
-            iconOnly
-          />
-
-          {/* Sort (list view only) */}
-          {viewState.viewMode === "list" && (
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" title="Sort">
-                  <ArrowUpDown className="h-3.5 w-3.5" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent align="end" className="w-48 p-0">
-                <div className="p-2 space-y-0.5">
-                  {/* PAP-411: "priority" sort option hidden behind SHOW_TASK_PRIORITY_UI (comparator stays dormant). */}
-                  {([
-                    ["workflow", "Workflow"],
-                    ["status", "Status"],
-                    ["priority", "Priority"],
-                    ["title", "Title"],
-                    ["created", "Created"],
-                    ["updated", "Updated"],
-                  ] as const)
-                    .filter(([field]) => SHOW_TASK_PRIORITY_UI || field !== "priority")
-                    .map(([field, label]) => (
-                    <button
-                      key={field}
-                      className={`flex items-center justify-between w-full px-2 py-1.5 text-sm rounded-sm ${
-                        viewState.sortField === field ? "bg-accent/50 text-foreground" : "hover:bg-accent/50 text-muted-foreground"
-                      }`}
-                      onClick={() => {
-                        if (viewState.sortField === field) {
-                          updateView({ sortDir: viewState.sortDir === "asc" ? "desc" : "asc" });
-                        } else {
-                          updateView({ sortField: field, sortDir: "asc" });
-                        }
-                      }}
-                    >
-                      <span>{label}</span>
-                      {viewState.sortField === field && (
-                        <span className="text-xs text-muted-foreground">
-                          {viewState.sortDir === "asc" ? "\u2191" : "\u2193"}
-                        </span>
-                      )}
-                    </button>
-                  ))}
-                </div>
-              </PopoverContent>
-            </Popover>
-          )}
-
-          {/* Group (list view only) */}
-          {viewState.viewMode === "list" && (
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" title="Group">
-                  <Layers className="h-3.5 w-3.5" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent align="end" className="w-44 p-0">
-                <div className="p-2 space-y-0.5">
-                  {/* PAP-411: "priority" group-by option hidden behind SHOW_TASK_PRIORITY_UI (group logic stays dormant). */}
-                  {([
-                    ["status", "Status"],
-                    ["priority", "Priority"],
-                    ["assignee", "Responsible"],
-                    ["project", "Project"],
-                    ["workspace", "Workspace"],
-                    ["parent", "Parent Task"],
-                    ["none", "None"],
-                  ] as const)
-                    .filter(([value]) => SHOW_TASK_PRIORITY_UI || value !== "priority")
-                    .map(([value, label]) => (
-                    <button
-                      key={value}
-                      className={`flex items-center justify-between w-full px-2 py-1.5 text-sm rounded-sm ${
-                        viewState.groupBy === value ? "bg-accent/50 text-foreground" : "hover:bg-accent/50 text-muted-foreground"
-                      }`}
-                      onClick={() => updateView({ groupBy: value })}
-                    >
-                      <span>{label}</span>
-                      {viewState.groupBy === value && <Check className="h-3.5 w-3.5" />}
-                    </button>
-                  ))}
-                </div>
-              </PopoverContent>
-            </Popover>
-          )}
+          <div className="flex flex-wrap items-center gap-1">{layoutControl}{issueControls}</div>
         </div>
-      </div>
+      )}
 
       {(isLoading || externalObjectFilterLoading) && <PageSkeleton variant="issues-list" />}
       {error ? <QueryErrorState error={error} action="load tasks" onRetry={onRetry} retrying={retrying} /> : null}
@@ -2042,6 +2054,7 @@ export function IssuesList({
           initialVisibleCount={viewState.boardColumnPageSize}
           revealIncrement={viewState.boardColumnPageSize}
           onUpdateIssue={onUpdateIssue}
+          onCreateIssue={renderWorkspaceToolbar ? (status) => openNewIssue({ ...newIssueDefaults(), status, ...(searchFilters?.departmentId ? { departmentId: searchFilters.departmentId } : {}) }) : undefined}
         />
       ) : (
         <>

@@ -71,6 +71,7 @@ export function SidebarNavItem({
       to={to}
       state={SIDEBAR_SCROLL_RESET_STATE}
       end={end}
+      aria-current={active === false ? false : "page"}
       {...linkHandlers}
       onClick={() => { if (isMobile) setSidebarOpen(false); }}
       className={({ isActive }) =>

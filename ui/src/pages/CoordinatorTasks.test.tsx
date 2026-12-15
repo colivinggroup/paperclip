@@ -24,7 +24,7 @@ vi.mock("@/hooks/useCoordinatorWorkspaceEnabled", () => ({
   useCoordinatorWorkspaceEnabled: () => ({ userId: scope.userId, loaded: true }),
 }));
 
-it("remembers the layout after reloading and keeps it scoped to the viewer and organization", async () => {
+it("allows task creation on an empty board and remembers the layout per viewer and organization", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("fetch", vi.fn(async () => Response.json([])));
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -50,6 +50,10 @@ it("remembers the layout after reloading and keeps it scoped to the viewer and o
     expect(pressed("List view")).toBe("true");
     await act(async () => button("Board view").click());
     expect(pressed("Board view")).toBe("true");
+    const addInProgress = button("Add task in In progress");
+    expect(addInProgress).not.toBeNull();
+    await act(async () => addInProgress.click());
+    expect(noop).toHaveBeenCalledWith({ status: "in_progress" });
     await render(1);
     expect(pressed("Board view")).toBe("true");
 
