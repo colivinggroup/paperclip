@@ -1,3 +1,7 @@
+import { useLocation } from "@/lib/router";
+import { useDepartments } from "../hooks/useDepartments";
+import { Building2 } from "lucide-react";
+import { DepartmentNavigation, departmentIdInPath } from "./DepartmentNavigation";
 import { CoordinatorSidebar } from "./CoordinatorSidebar";
 import { isWaitingToStart } from "../lib/agent-queue-wait";
 import { useCoordinatorWorkspaceEnabled } from "@/hooks/useCoordinatorWorkspaceEnabled";
@@ -69,6 +73,9 @@ function ClassicSidebar({ children }: { children?: ReactNode }) {
   const [organizationOpen, setOrganizationOpen] = useState(true);
   const { selectedCompanyId, selectedCompany } = useCompany();
   const { enabled: streamlinedUiEnabled } = useStreamlinedUiEnabled();
+  const { data: departmentDirectory } = useDepartments(selectedCompanyId);
+  const hasDepartments = Boolean(departmentDirectory?.departments.length);
+  const activeDepartmentId = departmentIdInPath(useLocation().pathname);
   const inboxBadge = useInboxBadge(selectedCompanyId);
   const { data: experimentalSettings } = useQuery({
     queryKey: queryKeys.instance.experimentalSettings,
@@ -185,7 +192,7 @@ function ClassicSidebar({ children }: { children?: ReactNode }) {
         <div className={primarySidebarStyles.group}>
           {/* New Task button aligned with nav items */}
           <button
-            onClick={() => openNewIssue()}
+            onClick={() => openNewIssue({ departmentId: activeDepartmentId })}
             data-slot="icon-button"
             className="flex items-center gap-2.5 mx-2 rounded-lg px-2 py-1.5 pointer-coarse:py-1 text-(length:--text-compact) font-medium text-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
           >
@@ -193,7 +200,7 @@ function ClassicSidebar({ children }: { children?: ReactNode }) {
             <span className="truncate">New Task</span>
           </button>
           <SidebarNavItem to="/search" label="Search" icon={Search} />
-          {responsibilitiesHome ? (
+          {hasDepartments ? <DepartmentNavigation directory={departmentDirectory!} /> : responsibilitiesHome ? (
             <>
               <SidebarNavItem to="/responsibilities" label="Dashboard" icon={Compass} />
               {agentChatEnabled ? chatItem : null}
@@ -228,12 +235,13 @@ function ClassicSidebar({ children }: { children?: ReactNode }) {
           {/* Agent Chat: Chat leads the Work group as a single row — the
               agents you talk to live in the Chat surface's own secondary rail
               (ChatContextualSidebar), not in the primary nav. */}
-          {responsibilitiesHome ? null : (
+          {responsibilitiesHome || hasDepartments ? null : (
             <>
               {chatRail ? chatItem : null}
               {tasksItem}
             </>
           )}
+          {!hasDepartments && <SidebarNavItem to="/departments" label="Departments" icon={Building2} />}
           {streamlinedUiEnabled ? (
             <>
               <SidebarNavItem to="/projects" label="Projects" icon={FolderOpen} />

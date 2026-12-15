@@ -950,6 +950,7 @@ export interface Issue {
     createdAt: Date | string; execution?: ExecutionProjection } | null;
   id: string;
   companyId: string;
+  departmentId?: string | null;
   projectId: string | null;
   channelId?: string | null;
   /** Resolved from channels when channelId is present and accessible to the caller. */
@@ -1081,6 +1082,7 @@ export type CompactIssue = Pick<
   | "externalConversationState"
   | "id"
   | "companyId"
+  | "departmentId"
   | "projectId"
   | "projectWorkspaceId"
   | "goalId"

@@ -5,6 +5,7 @@ interface NewIssueDefaults {
   status?: string;
   workMode?: IssueWorkMode;
   priority?: string;
+  departmentId?: string;
   projectId?: string;
   projectWorkspaceId?: string;
   goalId?: string;

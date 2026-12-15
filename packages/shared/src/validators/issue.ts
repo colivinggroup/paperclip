@@ -881,6 +881,7 @@ function withCreateIssueStatusDefault<T extends z.ZodRawShape>(
 }
 
 const createIssueBaseSchema = z.object({
+  departmentId: z.string().uuid().optional().nullable(),
   projectId: z.string().guid().optional().nullable(),
   projectWorkspaceId: z.string().guid().optional().nullable(),
   goalId: z.string().guid().optional().nullable(),

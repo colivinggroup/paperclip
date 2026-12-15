@@ -1,3 +1,4 @@
+import { useDepartments } from "../hooks/useDepartments";
 import { PERSONAL_ARCHIVE_QUERY_KEY } from "@/lib/inboxArchiveCache";
 import { companyProjectsQuery } from "@/lib/company-projects-query";
 import { QueryErrorState, useQueryView } from "@/components/QueryView";
@@ -7,7 +8,7 @@ import { CoordinatorTaskViews } from "./CoordinatorTaskViews";
 import { useDesignSandbox } from "../context/DesignSandboxContext";
 import { lazy, Suspense, useEffect, useMemo, useCallback, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { useLocation, useNavigate, useSearchParams } from "@/lib/router";
+import { Navigate, useLocation, useNavigate, useSearchParams } from "@/lib/router";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { prefetchInboxMineIssues } from "../hooks/useInboxMineIssues";
 
@@ -107,11 +108,19 @@ export function buildIssuesSearchUrl(currentHref: string, search: string): strin
  */
 export function Issues() {
   const designSandbox = useDesignSandbox();
+  const { selectedCompanyId } = useCompany();
+  const location = useLocation();
+  const directory = useDepartments(selectedCompanyId, !designSandbox && !location.search);
+
   const { enabled: streamlinedUiEnabled } = useStreamlinedUiEnabled();
   const { enabled: combinedInboxTasksEnabled } = useCombinedInboxTasksEnabled();
   const { enabled: coordinatorEnabled } = useCoordinatorWorkspaceEnabled();
   // The merged surface is Combined Inbox + Task List only. With the flag off, and always in
   // the legacy shell, Tasks is the plain task list and Inbox keeps its pages.
+  if (!designSandbox && !location.search && directory.isLoading) return null;
+  if (!designSandbox && !location.search && directory.data?.defaultDepartmentId) {
+    return <Navigate to={`/departments/${directory.data.defaultDepartmentId}/tasks`} replace />;
+  }
   return designSandbox ? (
     <Suspense fallback={null}><DesignSandboxTasks /></Suspense>
   ) : coordinatorEnabled ? (
@@ -189,11 +198,13 @@ function StreamlinedTasks() {
   return <OrganizationIssues toolbarContext={viewsMenu} initialStatuses={definition.statuses} archiveView={view === "archived" ? "archived" : "include"} />;
 }
 
-function OrganizationIssues({
+export function OrganizationIssues({
+  departmentId,
+  departmentView,
   toolbarContext,
   initialStatuses,
   archiveView,
-}: { toolbarContext?: ReactNode; initialStatuses?: string[]; archiveView?: "archived" | "include" } = {}) {
+}: { departmentId?: string; departmentView?: "inbox" | "mine"; toolbarContext?: ReactNode; initialStatuses?: string[]; archiveView?: "archived" | "include" } = {}) {
   const { enabled: streamlinedUiEnabled } = useStreamlinedUiEnabled();
   const issuesPresentation = resolveIssuesPresentation(streamlinedUiEnabled);
   const { selectedCompanyId } = useCompany();
@@ -201,6 +212,8 @@ function OrganizationIssues({
   const inboxArchive = userId ? archiveView : undefined;
   const archiveQueryScope = JSON.stringify([selectedCompanyId, userId, inboxArchive]);
   const getArchiveAction = useTaskArchiveAction(selectedCompanyId, userId);
+  const departmentFilters = departmentView === "mine" ? { assigneeUserId: "me" } :
+    departmentView === "inbox" ? { touchedByUserId: "me", inboxArchivedByUserId: "me" } : undefined;
   const { setBreadcrumbs } = useBreadcrumbs();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -314,14 +327,15 @@ function OrganizationIssues({
   );
 
   useEffect(() => {
-    setBreadcrumbs([{ label: "Tasks" }]);
-  }, [setBreadcrumbs]);
+    if (!departmentId) setBreadcrumbs([{ label: "Tasks" }]);
+  }, [departmentId, setBreadcrumbs]);
 
   const issuePageSize = workspaceIdFilter ? WORKSPACE_FILTER_ISSUE_LIMIT : ISSUES_PAGE_SIZE;
 
   const issuesQuery = useInfiniteQuery({
     queryKey: [
       ...queryKeys.issues.list(selectedCompanyId!),
+      ...(departmentId ? ["department", departmentId, departmentView ?? "all", departmentView ? userId : null] : []),
       "participant-agent",
       participantAgentId ?? "__all__",
       "workspace",
@@ -343,6 +357,8 @@ function OrganizationIssues({
     queryFn: ({ pageParam, signal }) => issuesApi.listCompact(selectedCompanyId!, {
       projection: streamlinedUiEnabled ? "index" : undefined,
       q: syncedSearch.trim() || undefined,
+      departmentId,
+      ...departmentFilters,
       participantAgentId,
       inboxArchive,
       workspaceId: workspaceIdFilter,
@@ -359,7 +375,7 @@ function OrganizationIssues({
     initialPageParam: 0,
     getNextPageParam: (lastPage, _allPages, lastPageParam) =>
       getNextIssuesPageOffset(lastPage.length, lastPageParam, issuePageSize),
-    enabled: !!selectedCompanyId && (archiveView !== "archived" || !!userId),
+    enabled: !!selectedCompanyId && (archiveView !== "archived" || !!userId) && (!departmentView || !!userId),
     placeholderData: (previousData, previousQuery) =>
       previousQuery?.queryKey.at(-1) === archiveQueryScope ? previousData : undefined,
   });
@@ -411,7 +427,7 @@ function OrganizationIssues({
       agents={agents}
       projects={projects}
       liveIssueIds={liveIssueIds}
-      viewStateKey="paperclip:issues-view"
+      viewStateKey={departmentId ? `paperclip:department-issues:${departmentId}` : "paperclip:issues-view"}
       rowPresentation={issuesPresentation.rowPresentation}
       toolbarPresentation={issuesPresentation.toolbarPresentation}
       issueLinkState={issueLinkState}
@@ -434,8 +450,8 @@ function OrganizationIssues({
       loadMoreIssuesError={issuesQuery.isFetchNextPageError ? issuesQuery.error : null}
       onRetryLoadMoreIssues={loadMoreServerIssues}
       onUpdateIssue={(id, data) => updateIssue.mutate({ id, data })}
-      searchFilters={participantAgentId || workspaceIdFilter || originKind || includeBlockedBy || inboxArchive || updatedBefore ? {
-        participantAgentId, workspaceId: workspaceIdFilter, originKind, inboxArchive, updatedBefore,
+      searchFilters={departmentId || participantAgentId || workspaceIdFilter || originKind || includeBlockedBy || inboxArchive || updatedBefore ? {
+        departmentId, ...departmentFilters, participantAgentId, workspaceId: workspaceIdFilter, originKind, inboxArchive, updatedBefore,
         ...(includeBlockedBy ? { includeBlockedBy: true } : {}),
       } : undefined}
     />

@@ -7,3 +7,11 @@ Run `node scripts/laravel-cloud/apply-paperclip-approval.mjs` in the Laravel Clo
 After deployment, check `GET /api/companies/{companyId}/approvals/external-human-review` with an authorized board credential. The response must contain `external_human_review_v1`. To remove the backport, remove the installer step and rebuild the pinned package. Disable the OS approval bridge before reverting to a runtime without this capability.
 
 The backport was compiled from the original release source at `89c6e38ad182962d6deb99f58580b822131316f2` with the approval changes from `31041d2989d030fdee1109b9ad17365de86d071f`. The approval source-issue lookup uses the December 7 release's UUID comparison.
+
+## Departments
+
+The same build command now applies the department overlay after approvals. It verifies the exact package versions, checksums, and archive contents before copying the overlay to the installed server, database package, shared package, and browser UI.
+
+The department overlay was built from the same December 7 source revision. The accompanying source patch adapts the department changes to that release and retains the private approval behavior in the task route. It includes the production migration journal for the pinned baseline. To rebuild, apply the source patch with `git apply --unidiff-zero` to a clean checkout of that revision, install workspace dependencies from its lockfile, compile the shared and DB packages, and build the UI with Vite. Use the server TypeScript emit-only build for the overlay. The generated task route expects the approval service already installed by the approval backport. The archive contains the changed runtime files and browser assets. The manifest records the hashes before and after applying the overlay.
+
+Startup applies the department migrations through Paperclip's migration runner. Verify that the department table, nullable task reference, and concurrent lookup index are installed. Then check the department settings form and the approval capability endpoint. A rollback to the approval-only release can leave the additive department schema in place.

@@ -1,3 +1,4 @@
+import { assertDepartmentPlacement } from "./department-placement.js";
 import { recordMcpAttachmentCleanup, type McpAttachmentCleanup } from "./public-mcp/upload-cleanup.js";
 import { assertAgentInteraction } from "./agent-interaction-policy.js";
 import { instancePublicOrigin, mayContainInventedHostLink, relativizeInventedHostLinks } from "./agent-invented-host-links.js";
@@ -1979,6 +1980,7 @@ export interface IssueFilters {
   unreadForUserId?: string;
   /** Read projection only; never filters the result set by participation. */
   readStateForUserId?: string;
+  departmentId?: string;
   projectId?: string;
   workspaceId?: string;
   executionWorkspaceId?: string;
@@ -4944,6 +4946,7 @@ const issueListSelect = {
   conversationBoundaryCommentId: issues.conversationBoundaryCommentId,
   id: issues.id,
   companyId: issues.companyId,
+  departmentId: issues.departmentId,
   projectId: issues.projectId,
   channelId: issues.channelId,
   projectWorkspaceId: issues.projectWorkspaceId,
@@ -6479,6 +6482,7 @@ async function blockedInboxIssueConditions(
     );
   if (unreadForUserId)
     conditions.push(unreadForUserCondition(companyId, unreadForUserId));
+  if (filters?.departmentId) conditions.push(eq(issues.departmentId, filters.departmentId));
   if (filters?.projectId)
     conditions.push(eq(issues.projectId, filters.projectId));
   if (filters?.workspaceId) {
@@ -8611,6 +8615,7 @@ export function issueService(db: Db) {
       if (unreadForUserId) {
         conditions.push(unreadForUserCondition(companyId, unreadForUserId));
       }
+      if (filters?.departmentId) conditions.push(eq(issues.departmentId, filters.departmentId));
       if (filters?.projectId)
         conditions.push(eq(issues.projectId, filters.projectId));
       if (filters?.workspaceId) {
@@ -9107,6 +9112,7 @@ export function issueService(db: Db) {
       }
       if (filters?.assigneeUserId)
         conditions.push(eq(issues.assigneeUserId, filters.assigneeUserId));
+      if (filters?.departmentId) conditions.push(eq(issues.departmentId, filters.departmentId));
       if (filters?.projectId)
         conditions.push(eq(issues.projectId, filters.projectId));
       if (filters?.workspaceId) {
@@ -10797,6 +10803,12 @@ export function issueService(db: Db) {
         }
         await assertParentInCompany(tx, companyId, issueData.parentId);
         await assertExecutionTaskParent(tx as unknown as Db, companyId, issueData.parentId);
+        if (issueData.departmentId === undefined && requestedParentId) {
+          const [parent] = await tx.select({ departmentId: issues.departmentId }).from(issues)
+            .where(and(eq(issues.companyId, companyId), eq(issues.id, requestedParentId)));
+          issueData.departmentId = parent?.departmentId;
+        }
+        await assertDepartmentPlacement(tx as unknown as Db, companyId, issueData.departmentId);
         if (issueData.conversationAgentId && issueData.conversationUserId) {
           const identity = `conversation:${companyId}:${issueData.conversationAgentId}:${issueData.conversationUserId}`;
           await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${identity}, 0))`);
@@ -10814,7 +10826,7 @@ export function issueService(db: Db) {
           // A task placed beside its requester dedupes within that requester's
           // follow-ups, not across every requester under the same root.
           const titleScope = parentAdjustment?.applied ? `origin:${requestedParentId}` : (issueData.parentId ?? "root");
-          const titleGuardKey = `issue-create:title:${companyId}:${titleScope}:${normalizedTitle}`;
+          const titleGuardKey = `issue-create:title:${companyId}:${titleScope}:${issueData.departmentId ?? "unassigned"}:${normalizedTitle}`;
           await tx.execute(
             sql`select pg_advisory_xact_lock(hashtextextended(${titleGuardKey}, 0))`,
           );
@@ -10869,6 +10881,7 @@ export function issueService(db: Db) {
             .where(
               and(
                 eq(issues.companyId, companyId),
+                issueData.departmentId ? eq(issues.departmentId, issueData.departmentId) : isNull(issues.departmentId),
                 issueData.parentId
                   ? eq(issues.parentId, issueData.parentId)
                   : isNull(issues.parentId),
@@ -11865,6 +11878,7 @@ export function issueService(db: Db) {
         .where(idPredicate)
         .then((rows: Array<typeof issues.$inferSelect>) => rows[0] ?? null);
       if (!existing) return null;
+      await assertDepartmentPlacement(dbOrTx, existing.companyId, data.departmentId);
       let parentAdjustment: IssueParentAdjustment | null = null;
       // A move placed beside its requested parent still inherits that parent's privacy.
       let privacySourceParentId: string | null = null;
