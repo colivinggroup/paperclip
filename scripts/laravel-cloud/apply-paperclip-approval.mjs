@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { departmentsIssueRouteDigest, installDepartments } from "./apply-paperclip-departments.mjs";
 
 // Laravel Cloud starts the published server, so ship this backport inside
 // that installation while the deployment is pinned to the December 7 release.
@@ -23,7 +24,11 @@ function digest(filename) {
 
 const files = Object.entries(manifest);
 const original = files.every(([name, hashes]) => digest(path.join(root, name)) === hashes.original);
-const patched = files.every(([name, hashes]) => digest(path.join(root, name)) === hashes.patched);
+const patched = files.every(([name, hashes]) => {
+  const installed = digest(path.join(root, name));
+  return installed === hashes.patched
+    || (name === "dist/routes/issues.js" && installed === departmentsIssueRouteDigest());
+});
 if (patched) {
   console.log("The Paperclip approval backport is already installed.");
 } else if (original) {
@@ -49,3 +54,5 @@ if (patched) {
 } else {
   throw new Error("The installed Paperclip server differs from the pinned release and backport.");
 }
+
+installDepartments(root);
