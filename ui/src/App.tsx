@@ -1,3 +1,4 @@
+import { departmentHomePath, useDepartments } from "./hooks/useDepartments";
 import { AnnouncementVisitProvider } from "./context/AnnouncementVisitContext";
 import { useCoordinatorWorkspaceEnabled } from "./hooks/useCoordinatorWorkspaceEnabled";
 import { AgentChats } from "./pages/AgentChats";
@@ -85,6 +86,7 @@ const DashboardLive = lazy(() => import("./pages/DashboardLive").then((module) =
 const Timeline = lazy(() => import("./pages/Timeline").then((module) => ({ default: module.Timeline })));
 const Companies = lazy(() => import("./pages/Companies").then((module) => ({ default: module.Companies })));
 const AgentDetail = lazy(() => import("./pages/AgentDetailPage").then((module) => ({ default: module.AgentDetailPage })));
+const Departments = lazy(() => import("./pages/Departments").then((m) => ({ default: m.Departments })));
 const Projects = lazy(() => import("./pages/Projects").then((module) => ({ default: module.Projects })));
 const ProjectDetail = lazy(() => import("./pages/ProjectDetail").then((module) => ({ default: module.ProjectDetail })));
 const ProjectWorkspaceDetail = lazy(() => import("./pages/ProjectWorkspaceDetail").then((module) => ({ default: module.ProjectWorkspaceDetail })));
@@ -322,6 +324,9 @@ function boardRoutes(streamlinedUiEnabled: boolean, combinedInboxTasksEnabled: b
       <Route path="agents/:agentId" element={<AgentDetail />} />
       <Route path="agents/:agentId/:tab" element={<AgentDetail />} />
       <Route path="agents/:agentId/runs/:runId" element={<AgentDetail />} />
+      <Route path="departments" element={<Departments />} />
+      <Route path="departments/:departmentId" element={<Departments />} />
+      <Route path="departments/:departmentId/:departmentView" element={<Departments />} />
       <Route path="projects" element={<Projects />} />
       <Route path="projects/:projectId" element={<ProjectDetail />} />
       <Route path="projects/:projectId/overview" element={<ProjectDetail />} />
@@ -681,11 +686,12 @@ function CompanyRootRedirect() {
   const { companies, selectedCompany, loading } = useCompany();
   const location = useLocation();
   const home = useCompanyHomePath();
+  const directory = useDepartments(selectedCompany?.id ?? companies[0]?.id);
 
   if (!loading && home.error) {
     return <QueryErrorState error={home.error} size="page" action="load your settings" onRetry={home.retry} />;
   }
-  if (loading || !home.loaded) {
+  if (loading || !home.loaded || directory.isLoading) {
     return <PaperclipLoading />;
   }
 
@@ -702,7 +708,7 @@ function CompanyRootRedirect() {
     return <NoCompaniesStartPage />;
   }
 
-  return <Navigate to={`/${targetCompany.issuePrefix}${home.path}`} replace />;
+  return <Navigate to={`/${targetCompany.issuePrefix}${departmentHomePath(directory.data) ?? home.path}`} replace />;
 }
 
 function StatusCardsLegacyRedirect() {
@@ -899,6 +905,7 @@ export function App() {
           <Route path="agents/:agentId" element={<UnprefixedBoardRedirect />} />
           <Route path="agents/:agentId/:tab" element={<UnprefixedBoardRedirect />} />
           <Route path="agents/:agentId/runs/:runId" element={<UnprefixedBoardRedirect />} />
+          <Route path="departments/*" element={<UnprefixedBoardRedirect />} />
           <Route path="projects" element={<UnprefixedBoardRedirect />} />
           <Route path="projects/:projectId" element={<UnprefixedBoardRedirect />} />
           <Route path="projects/:projectId/overview" element={<UnprefixedBoardRedirect />} />

@@ -1846,7 +1846,7 @@ function StreamlinedIssuesList({
   const createActionLabel = createIssueLabel ? `Create ${createIssueLabel}` : "Create Task";
   const createButtonLabel = createIssueLabel ? `New ${createIssueLabel}` : "New Task";
   const openCreateIssueDialog = useCallback((group?: { key: string; items: Issue[] }) => {
-    openNewIssue(newIssueDefaults(group));
+    openNewIssue({ ...newIssueDefaults(group), departmentId: searchFilters?.departmentId });
   }, [newIssueDefaults, openNewIssue]);
 
   const filterToWorkspace = useCallback((workspaceId: string) => {

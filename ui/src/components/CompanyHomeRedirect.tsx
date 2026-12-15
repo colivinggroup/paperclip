@@ -1,3 +1,5 @@
+import { useCompany } from "../context/CompanyContext";
+import { departmentHomePath, useDepartments } from "../hooks/useDepartments";
 import { Navigate } from "@/lib/router";
 import { QueryErrorState } from "@/components/QueryView";
 import { useCompanyHomePath } from "@/hooks/useCompanyHomePath";
@@ -11,7 +13,9 @@ import { useCompanyHomePath } from "@/hooks/useCompanyHomePath";
  */
 export function CompanyHomeRedirect() {
   const { path, loaded, error, retry } = useCompanyHomePath();
+  const { selectedCompanyId } = useCompany();
+  const directory = useDepartments(selectedCompanyId);
   if (error) return <QueryErrorState error={error} size="page" action="load your settings" onRetry={retry} />;
-  if (!loaded) return null;
-  return <Navigate to={path} replace />;
+  if (!loaded || directory.isLoading) return null;
+  return <Navigate to={departmentHomePath(directory.data) ?? path} replace />;
 }

@@ -1,3 +1,4 @@
+import { useDepartments } from "../hooks/useDepartments";
 import { companyProjectsQuery } from "@/lib/company-projects-query";
 import { usePrimaryAgentPresentation } from "./primary-agent/PrimaryAgentPresentation";
 import { useWorkspaceIsolationControls } from "@/hooks/useWorkspaceIsolationControls";
@@ -185,6 +186,7 @@ function useVisualViewportLayout(enabled: boolean) {
 
 interface IssueDraft {
   pendingCreateKey?: string;
+  departmentId?: string;
   isPrivate?: boolean;
   title: string;
   description: string;
@@ -478,6 +480,9 @@ function AccountNewIssueDialog({ ignoreDefaults }: { ignoreDefaults: boolean }) 
   const [watchdogAgentId, setWatchdogAgentId] = useState("");
   const [watchdogInstructions, setWatchdogInstructions] = useState("");
   const [projectId, setProjectId] = useState("");
+  const [departmentOverride, setDepartmentOverride] = useState<string>();
+  const { data: departmentDirectory } = useDepartments(effectiveCompanyId, newIssueOpen);
+  const departmentId = departmentOverride ?? newIssueDefaults.departmentId ?? (newIssueDefaults.parentId ? "" : departmentDirectory?.defaultDepartmentId ?? "");
   const [projectWorkspaceId, setProjectWorkspaceId] = useState("");
   const [assigneeModelLane, setAssigneeModelLane] = useState<IssueModelLane>("primary");
   const [assigneeModelOverride, setAssigneeModelOverride] = useState("");
@@ -716,7 +721,7 @@ function AccountNewIssueDialog({ ignoreDefaults }: { ignoreDefaults: boolean }) 
     // persisted text and launch defaults as well as the mounted field refs.
     const savedDraft = loadDraft(draftOwner);
     const sameDraft = savedDraft?.pendingCreateKey === pending.idempotencyKey;
-    const differentLaunch = (["title", "description", "parentId", "goalId", "projectId"] as const).some(key =>
+    const differentLaunch = (["title", "description", "parentId", "goalId", "projectId", "departmentId"] as const).some(key =>
       newIssueDefaults[key] !== undefined && (key === "title" || key === "description"
         ? newIssueDefaults[key]?.trim() !== String(pending.payload.data[key] ?? "").trim()
         : newIssueDefaults[key] !== pending.payload.data[key]));
@@ -862,6 +867,7 @@ function AccountNewIssueDialog({ ignoreDefaults }: { ignoreDefaults: boolean }) 
       const nextDescription = overrides.description ?? descriptionRef.current;
       scheduleSave({
         pendingCreateKey: visibleRequestKey.current ?? undefined,
+        departmentId: departmentOverride ?? newIssueDefaults.departmentId,
         title: nextTitle,
         description: nextDescription,
         status,
@@ -887,6 +893,8 @@ function AccountNewIssueDialog({ ignoreDefaults }: { ignoreDefaults: boolean }) 
     [
       newIssueOpen,
       scheduleSave,
+      departmentOverride,
+      newIssueDefaults.departmentId,
       status,
       priority,
       assigneeValue,
@@ -969,6 +977,7 @@ function AccountNewIssueDialog({ ignoreDefaults }: { ignoreDefaults: boolean }) 
     setWatchdogInstructions(draft.watchdogInstructions ?? "");
 
     setProjectId(restoredProjectId);
+    setDepartmentOverride(defaults.departmentId ?? draft.departmentId);
     setProjectWorkspaceId(
       hasExplicitProjectWorkspaceId
         ? (defaults.projectWorkspaceId ?? "")
@@ -1033,6 +1042,7 @@ function AccountNewIssueDialog({ ignoreDefaults }: { ignoreDefaults: boolean }) 
       return;
     }
     const draft = loadDraft(draftOwner);
+    setDepartmentOverride(undefined);
     defaultProjectPendingRef.current = newIssueDefaults.projectId === undefined && !newIssueDefaults.parentId;
     defaultAssigneePendingRef.current = !newIssueDefaults.assigneeAgentId && !newIssueDefaults.assigneeUserId;
     setComposerSettings(null);
@@ -1222,6 +1232,7 @@ function AccountNewIssueDialog({ ignoreDefaults }: { ignoreDefaults: boolean }) 
       ...(selectedAssigneeUserId ? { assigneeUserId: selectedAssigneeUserId } : {}),
       ...(parentId ? { parentId } : {}),
       ...(goalId ? { goalId } : {}),
+      ...(departmentId ? { departmentId } : departmentOverride === "" ? { departmentId: null } : {}),
       ...(projectId ? { projectId } : {}),
       ...(requestedProjectWorkspaceId ? { projectWorkspaceId: requestedProjectWorkspaceId } : {}),
       ...(assigneeAdapterOverrides ? { assigneeAdapterOverrides } : {}),
@@ -1256,7 +1267,7 @@ function AccountNewIssueDialog({ ignoreDefaults }: { ignoreDefaults: boolean }) 
     let createPayload: PendingCreate = {
       fingerprint, data: { ...createData, allowDuplicate: true, navigateOnCreate: newIssueDefaults.navigateOnCreate === true },
       draft: { title: currentTitle, description: currentDescription, status, priority, assigneeValue,
-        reviewerValue, approverValue, watchdogAgentId, watchdogInstructions, projectId, projectWorkspaceId,
+        reviewerValue, approverValue, watchdogAgentId, watchdogInstructions, departmentId: departmentOverride ?? (departmentId || undefined), projectId, projectWorkspaceId,
         assigneeModelLane, assigneeModelOverride, assigneeThinkingEffort, assigneeChrome,
         executionWorkspaceMode, selectedExecutionWorkspaceId, workMode: mode, isPrivate: effectivePrivate, composerSettings: settings },
       ...(stagedFiles.length ? { stagedFileNames: stagedFiles.map(file => file.file.name) } : {}),
@@ -1798,6 +1809,13 @@ function AccountNewIssueDialog({ ignoreDefaults }: { ignoreDefaults: boolean }) 
                 readOnly: filesRestoring || Boolean(visiblePending),
                 contextBar: (
                   <>
+                    {!!departmentDirectory?.departments.length && !departmentDirectory.defaultDepartmentId && (
+                      <select aria-label="Department" className="h-8 rounded-md bg-transparent px-2 text-xs"
+                        value={departmentId} disabled={submittingRecoveredCreate} onChange={(event) => setDepartmentOverride(event.target.value)}>
+                        <option value="">No department</option>
+                        {departmentDirectory.departments.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+                      </select>
+                    )}
                     <InlineEntitySelector
                       value={projectId}
                       options={projectOptions}

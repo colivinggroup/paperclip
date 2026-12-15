@@ -1,3 +1,4 @@
+import { defaultDepartmentPlacement } from "../services/department-placement.js";
 import { assertAgentInteraction } from "../services/agent-interaction-policy.js";
 import { isAppQuestionCardKey } from "../services/mcp-elicitation.js";
 import { listStalledDependencies } from "../services/recovery/blocker-stall-wakeups.js";
@@ -3106,6 +3107,7 @@ function toCompactIssue(issue: any): CompactIssue {
     externalConversationState: issue.externalConversationState ?? null,
     id: issue.id,
     companyId: issue.companyId,
+    ...(issue.departmentId ? { departmentId: issue.departmentId } : {}),
     projectId: issue.projectId,
     projectWorkspaceId: issue.projectWorkspaceId,
     goalId: issue.goalId,
@@ -3484,6 +3486,7 @@ function decrementIssueListActorClientInflight(actorClientKey: string) {
 
 const ISSUE_LIST_UUID_QUERY_PARAMS = [
   "participantAgentId",
+  "departmentId",
   "projectId",
   "workspaceId",
   "executionWorkspaceId",
@@ -9498,6 +9501,7 @@ export function issueRoutes(
         : undefined,
       unreadForUserId,
       readStateForUserId: includeReadState ? getActorInfo(req).actorId : undefined,
+      departmentId: uuidFilters.departmentId,
       projectId: uuidFilters.projectId,
       workspaceId: uuidFilters.workspaceId,
       executionWorkspaceId: uuidFilters.executionWorkspaceId,
@@ -9693,6 +9697,7 @@ export function issueRoutes(
       assigneeAgentId: req.query.assigneeAgentId as string | undefined,
       participantAgentId: countUuidFilters.participantAgentId,
       assigneeUserId: req.query.assigneeUserId as string | undefined,
+      departmentId: countUuidFilters.departmentId,
       projectId: countUuidFilters.projectId,
       workspaceId: countUuidFilters.workspaceId,
       executionWorkspaceId: countUuidFilters.executionWorkspaceId,
@@ -14025,6 +14030,10 @@ export function issueRoutes(
         createBody.assigneeAgentId ?? null,
         Boolean(executionPolicy?.monitor),
       );
+      const departmentId = createBody.departmentId === undefined && !createBody.parentId &&
+        (createBody.scope === undefined || createBody.scope === "board") && req.actor.type === "board" && req.actor.userId
+        ? await defaultDepartmentPlacement(db, companyId, req.actor.userId)
+        : createBody.departmentId;
       const issueId = randomUUID();
       const sourceTrust = await sourceTrustForActorWrite(
         {
@@ -14050,6 +14059,7 @@ export function issueRoutes(
       });
       const createInput = {
         ...createBody,
+        departmentId,
         ...structuredCreatePatch,
         workspaceSelectionActor: req.actor,
         projectId: createAssignmentScope.projectId,
@@ -15508,7 +15518,7 @@ export function issueRoutes(
       assertActorMayWriteIssueScope(req, req.body.scope, existing.scope);
       // MCP task changes cannot stop a run or implicitly decide a pending review.
       const mcpParticipationChange = req.actor.source === "mcp_oauth" &&
-        ["status", "assigneeAgentId", "assigneeUserId", "blockedByIssueIds", "parentId", "projectId"].some(key => req.body[key] !== undefined);
+        ["status", "assigneeAgentId", "assigneeUserId", "blockedByIssueIds", "parentId", "projectId", "departmentId"].some(key => req.body[key] !== undefined);
       if (mcpParticipationChange) await assertMcpTaskParticipation(db, existing);
 
       assertNoAgentHostWorkspaceCommandMutation(

@@ -1,3 +1,6 @@
+import { useDepartments } from "../hooks/useDepartments";
+import { Building2 } from "lucide-react";
+import { DepartmentNavigation, departmentIdInPath } from "./DepartmentNavigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Inbox, Boxes, CircleCheck, Compass, Folder, History, LayoutDashboard, MessageCircle, MoreHorizontal, Network, Plus, Repeat, Search, Settings, SquarePen, Unplug, type LucideIcon } from "lucide-react";
@@ -128,6 +131,9 @@ function RecentNavigationList({ children }: { children: ReactNode }) {
  * or task just because someone visits or switches agents. */
 export function CoordinatorSidebar({ children }: { children?: ReactNode }) {
   const { companyId, userId, agents, chats, session } = useAgentChatNavigation();
+  const { data: departmentDirectory } = useDepartments(companyId);
+  const hasDepartments = Boolean(departmentDirectory?.departments.length);
+  const activeDepartmentId = departmentIdInPath(useLocation().pathname);
   const unreadChatCount = chats.data?.filter(chat => chat.isUnreadForMe).length ?? 0;
   const pinnedNavigation = usePinnedNavigation(userId);
   const pinnedTaskIds = useMemo(() => {
@@ -143,8 +149,8 @@ export function CoordinatorSidebar({ children }: { children?: ReactNode }) {
   // Tasks and Inbox. The classic dashboard leaves More: one Dashboard at a time.
   const { enabled: responsibilitiesHome } = useResponsibilitiesEnabled();
   const destinations = useMemo(
-    () => (responsibilitiesHome ? moreDestinations.filter((item) => item.to !== "/dashboard") : moreDestinations),
-    [responsibilitiesHome],
+    () => (responsibilitiesHome || hasDepartments ? moreDestinations.filter((item) => item.to !== "/dashboard") : moreDestinations),
+    [hasDepartments, responsibilitiesHome],
   );
   const [moreOpen, setMoreOpen] = useState(false);
   const [recentsOpen, setRecentsOpen] = useState(true);
@@ -181,7 +187,7 @@ export function CoordinatorSidebar({ children }: { children?: ReactNode }) {
     projectVisits,
     scope,
   }), [agentList, chatList, recentTasks, projectList, projectVisits, scope]);
-  const newTaskButton = <Button type="button" variant="ghost" className="design-sidebar-new-task rounded-lg" aria-label="New task" onClick={() => openNewIssue()}>
+  const newTaskButton = <Button type="button" variant="ghost" className="design-sidebar-new-task rounded-lg" aria-label="New task" onClick={() => openNewIssue({ departmentId: activeDepartmentId })}>
     <SquarePen aria-hidden />
     <span className="truncate">New task</span>
   </Button>;
@@ -194,14 +200,16 @@ export function CoordinatorSidebar({ children }: { children?: ReactNode }) {
       <div className="design-sidebar-primary">
         {newTaskButton}
         <div className="design-sidebar-primary my-2">
-          {responsibilitiesHome && <SidebarNavItem className="design-sidebar-item" to="/responsibilities" label="Dashboard" icon={Compass} />}
+          {!hasDepartments && responsibilitiesHome && <SidebarNavItem className="design-sidebar-item" to="/responsibilities" label="Dashboard" icon={Compass} />}
+          {hasDepartments ? <DepartmentNavigation directory={departmentDirectory!} itemClassName="design-sidebar-item" />
+            : <SidebarNavItem className="design-sidebar-item" to="/departments" label="Departments" icon={Building2} />}
           <SidebarNavItem className="design-sidebar-item" to="/chats" label="Chat" icon={MessageCircle} badge={unreadChatCount} badgeLabel="unread chats" />
-          <div className="group/coordinator-new relative">
+          {!hasDepartments && <div className="group/coordinator-new relative">
             <SidebarNavItem to="/issues" label="Tasks" icon={CircleCheck} className="design-sidebar-item pr-9" linkHandlers={tasksPrefetchHandlers} />
-            <button type="button" aria-label="New task" title="New task" onClick={() => openNewIssue()}
+            <button type="button" aria-label="New task" title="New task" onClick={() => openNewIssue({ departmentId: activeDepartmentId })}
               className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground opacity-0 transition-opacity group-hover/coordinator-new:opacity-100 group-focus-within/coordinator-new:opacity-100 pointer-coarse:opacity-100 hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring"><Plus className="size-4" /></button>
-          </div>
-          <SidebarNavItem className="design-sidebar-item" to="/decisions" label="Inbox" icon={Inbox} badge={attentionCount} badgeLabel="decisions" />
+          </div>}
+          <SidebarNavItem className="design-sidebar-item" to="/decisions" label={hasDepartments ? "Decisions" : "Inbox"} icon={Inbox} badge={attentionCount} badgeLabel="decisions" />
           {orderedPins.length > 0 && <PinnedNavigationList key={`${companyId}:${userId}`} items={orderedPins} userId={userId} onReorder={pinnedNavigation.reorder} onUnpin={pinnedNavigation.toggle} />}
         </div>
         <Flyout open={moreOpen} onOpenChange={setMoreOpen}>

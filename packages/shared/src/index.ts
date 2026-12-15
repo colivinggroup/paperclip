@@ -3258,3 +3258,5 @@ export * from "./oauth-code-input.js";
 export * from "./types/records.js";
 export * from "./validators/records.js";
 export * from "./records-schema.js";
+
+export * from "./departments.js";

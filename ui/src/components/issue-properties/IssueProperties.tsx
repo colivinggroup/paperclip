@@ -1,3 +1,4 @@
+import { useDepartments } from "../../hooks/useDepartments";
 import { companyProjectsQuery } from "@/lib/company-projects-query";
 import { isLockedIssueStub } from "@/components/LockedIssueChip";
 import { IssuePullRequestLinks } from "../IssuePullRequestLinks";
@@ -554,6 +555,7 @@ export function IssueProperties({
     const project = orderedProjects.find((p) => p.id === id);
     return project?.name ?? id.slice(0, 8);
   };
+  const { data: departmentDirectory } = useDepartments(companyId);
   const currentProject = issue.projectId
     ? orderedProjects.find((project) => project.id === issue.projectId) ?? null
     : null;
@@ -2361,6 +2363,20 @@ export function IssueProperties({
         >
           {projectContent}
         </PropertyPicker>
+
+        {!!departmentDirectory?.departments.length && (
+          <PropertyRow label="Department">
+            {departmentDirectory.defaultDepartmentId && !departmentDirectory.canManage ? (
+              departmentDirectory.departments.find(({ id }) => id === issue.departmentId)?.name ?? (issue.departmentId ? "Other department" : "Unassigned")
+            ) : (
+              <select aria-label="Department" className="max-w-full rounded-md bg-transparent text-sm"
+                value={issue.departmentId ?? ""} onChange={(event) => onUpdate({ departmentId: event.target.value || null })}>
+                <option value="">No department</option>
+                {departmentDirectory.departments.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+              </select>
+            )}
+          </PropertyRow>
+        )}
 
         <IssueUnifiedLabelsRow
           issue={issue}

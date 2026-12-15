@@ -1,3 +1,7 @@
+import { useLocation } from "@/lib/router";
+import { useDepartments } from "../hooks/useDepartments";
+import { Building2 } from "lucide-react";
+import { DepartmentNavigation, departmentIdInPath } from "./DepartmentNavigation";
 import { isWaitingToStart } from "../lib/agent-queue-wait";
 import {
   Inbox,
@@ -49,6 +53,9 @@ export function Sidebar() {
   const [workOpen, setWorkOpen] = useState(true);
   const [companyOpen, setCompanyOpen] = useState(true);
   const { selectedCompanyId, selectedCompany } = useCompany();
+  const { data: departmentDirectory } = useDepartments(selectedCompanyId);
+  const hasDepartments = Boolean(departmentDirectory?.departments.length);
+  const activeDepartmentId = departmentIdInPath(useLocation().pathname);
   const inboxBadge = useInboxBadge(selectedCompanyId);
   const { data: experimentalSettings } = useQuery({
     queryKey: queryKeys.instance.experimentalSettings,
@@ -127,7 +134,7 @@ export function Sidebar() {
         <div className="flex flex-col gap-0.5">
           {/* New Task button aligned with nav items */}
           <button
-            onClick={() => openNewIssue()}
+            onClick={() => openNewIssue({ departmentId: activeDepartmentId })}
             data-slot="icon-button"
             className="flex items-center gap-2.5 mx-2 rounded-lg px-2 py-1.5 pointer-coarse:py-1 text-(length:--text-compact) font-medium text-foreground/80 hover:bg-accent/50 hover:text-foreground transition-colors"
           >
@@ -135,13 +142,13 @@ export function Sidebar() {
             <span className="truncate">New Task</span>
           </button>
           <SidebarNavItem to="/search" label="Search" icon={Search} />
-          {responsibilitiesHome ? (
+          {hasDepartments ? <DepartmentNavigation directory={departmentDirectory!} item={SidebarNavItem} /> : responsibilitiesHome ? (
             <>
               <SidebarNavItem to="/responsibilities" label="Dashboard" icon={Compass} />
               {tasksItem}
             </>
           ) : dashboardItem}
-          <SidebarNavItem
+          {!hasDepartments && <SidebarNavItem
             to="/inbox"
             label="Inbox"
             icon={Inbox}
@@ -149,7 +156,7 @@ export function Sidebar() {
             badgeLabel="unread"
             badgeTone={inboxBadge.failedRuns > 0 ? "danger" : "default"}
             alert={inboxBadge.failedRuns > 0}
-          />
+          />}
           {showDecisions ? (
             <SidebarNavItem
               to="/decisions"
@@ -168,7 +175,7 @@ export function Sidebar() {
         </div>
 
         <SidebarSection label="Work" collapsible={{ open: workOpen, onOpenChange: setWorkOpen }}>
-          {responsibilitiesHome ? null : tasksItem}
+          {responsibilitiesHome || hasDepartments ? null : tasksItem}
           <SidebarNavItem to="/routines" label="Routines" icon={Repeat} />
           {showGoalsLink ? (
             <SidebarNavItem to="/goals" label="Goals" icon={Target} />
@@ -184,6 +191,7 @@ export function Sidebar() {
           {showWorkspacesLink ? (
             <SidebarNavItem to="/workspaces" label="Workspaces" icon={GitBranch} />
           ) : null}
+          {!hasDepartments && <SidebarNavItem to="/departments" label="Departments" icon={Building2} />}
           {streamlined ? (
             <>
               <SidebarNavItem to="/projects" label="Projects" icon={FolderOpen} />

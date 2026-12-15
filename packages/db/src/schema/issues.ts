@@ -15,6 +15,7 @@ import {
   check,
 } from "drizzle-orm/pg-core";
 import { agents } from "./agents.js";
+import { departments } from "./departments.js";
 import { projects } from "./projects.js";
 import { goals } from "./goals.js";
 import { companies } from "./companies.js";
@@ -35,6 +36,7 @@ export const issues = pgTable(
     conversationState: text("conversation_state").$type<"active" | "waiting">(),
     conversationSessionGeneration: integer("conversation_session_generation").notNull().default(0),
     conversationBoundaryCommentId: uuid("conversation_boundary_comment_id"),
+    departmentId: uuid("department_id").references(() => departments.id, { onDelete: "set null" }),
     projectId: uuid("project_id").references(() => projects.id),
     channelId: uuid("channel_id").references(() => channels.id, { onDelete: "set null" }),
     projectWorkspaceId: uuid("project_workspace_id").references(() => projectWorkspaces.id, { onDelete: "set null" }),
@@ -147,6 +149,7 @@ export const issues = pgTable(
     parentIdx: index("issues_company_parent_idx").on(table.companyId, table.parentId),
     privacyParentIdx: index("issues_company_privacy_parent_idx").on(table.companyId, table.privacyParentIssueId),
     privacyRootIdx: index("issues_company_privacy_root_idx").on(table.companyId, table.privacyRootIssueId),
+    departmentIdx: index("issues_company_department_idx").on(table.companyId, table.departmentId),
     projectIdx: index("issues_company_project_idx").on(table.companyId, table.projectId),
     originIdx: index("issues_company_origin_idx").on(table.companyId, table.originKind, table.originId),
     originIssueIdx: index("issues_company_origin_issue_idx").on(table.companyId, table.originIssueId),
