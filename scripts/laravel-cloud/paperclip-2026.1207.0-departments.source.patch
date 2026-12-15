@@ -4236,7 +4236,7 @@ index 000000000..df1e39eeb
 +  return directory.defaultDepartmentId ? `/departments/${directory.defaultDepartmentId}` : "/departments";
 +}
 diff --git a/ui/src/index.css b/ui/src/index.css
-index 08d30c29c..b83e65275 100644
+index 08d30c29c..acb3b3d29 100644
 --- a/ui/src/index.css
 +++ b/ui/src/index.css
 @@ -157 +157 @@
@@ -4247,7 +4247,7 @@ index 08d30c29c..b83e65275 100644
 +  --font-heading: Manrope, var(--font-sans);
 @@ -228 +228 @@
 -  --background: oklch(1 0 0);
-+  --background: #f4f6f3;
++  --background: var(--color-white);
 @@ -230,7 +230,7 @@
 -  --foreground: oklch(0.145 0 0);
 -  --card: oklch(1 0 0);
