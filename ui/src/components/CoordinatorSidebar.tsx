@@ -1,6 +1,7 @@
 import { useDepartments } from "../hooks/useDepartments";
 import { Building2 } from "lucide-react";
 import { DepartmentNavigation, departmentIdInPath } from "./DepartmentNavigation";
+import { DepartmentSidebarTeam } from "./DepartmentSidebarTeam";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Inbox, Boxes, CircleCheck, Compass, Folder, History, LayoutDashboard, MessageCircle, MoreHorizontal, Network, Plus, Repeat, Search, Settings, SquarePen, Unplug, type LucideIcon } from "lucide-react";
@@ -134,6 +135,7 @@ export function CoordinatorSidebar({ children }: { children?: ReactNode }) {
   const { data: departmentDirectory } = useDepartments(companyId);
   const hasDepartments = Boolean(departmentDirectory?.departments.length);
   const activeDepartmentId = departmentIdInPath(useLocation().pathname);
+  const activeDepartment = departmentDirectory?.departments.find(({ id }) => id === activeDepartmentId);
   const unreadChatCount = chats.data?.filter(chat => chat.isUnreadForMe).length ?? 0;
   const pinnedNavigation = usePinnedNavigation(userId);
   const pinnedTaskIds = useMemo(() => {
@@ -159,7 +161,7 @@ export function CoordinatorSidebar({ children }: { children?: ReactNode }) {
   const { isMobile, setSidebarOpen } = useSidebar();
   // Warm opens only while the Recents list is on screen.
   const location = useLocation();
-  useRecentTaskOpenWarmup({ companyId, userId, tasks: session.isSuccess ? recentTasks : NO_RECENT_TASKS, navigationKey: location.pathname });
+  useRecentTaskOpenWarmup({ companyId, userId, tasks: session.isSuccess && !activeDepartmentId ? recentTasks : NO_RECENT_TASKS, navigationKey: location.pathname });
   const { openNewIssue } = useDialogActions();
   const tasksPrefetchHandlers = useInboxMinePrefetchHandlers(companyId, { userId, target: "issues" });
   const attentionCount = useCoordinatorAttentionCount(companyId);
@@ -210,7 +212,7 @@ export function CoordinatorSidebar({ children }: { children?: ReactNode }) {
               className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground opacity-0 transition-opacity group-hover/coordinator-new:opacity-100 group-focus-within/coordinator-new:opacity-100 pointer-coarse:opacity-100 hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring"><Plus className="size-4" /></button>
           </div>}
           <SidebarNavItem className="design-sidebar-item" to="/decisions" label={hasDepartments ? "Decisions" : "Inbox"} icon={Inbox} badge={attentionCount} badgeLabel="decisions" />
-          {orderedPins.length > 0 && <PinnedNavigationList key={`${companyId}:${userId}`} items={orderedPins} userId={userId} onReorder={pinnedNavigation.reorder} onUnpin={pinnedNavigation.toggle} />}
+          {!activeDepartmentId && orderedPins.length > 0 && <PinnedNavigationList key={`${companyId}:${userId}`} items={orderedPins} userId={userId} onReorder={pinnedNavigation.reorder} onUnpin={pinnedNavigation.toggle} />}
         </div>
         <Flyout open={moreOpen} onOpenChange={setMoreOpen}>
           <FlyoutTrigger asChild><button type="button" aria-label="More workspace pages" className="design-sidebar-item flex w-auto items-center gap-2.5 rounded-lg py-1.5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring"><MoreHorizontal className="size-4 shrink-0" /><span>More</span></button></FlyoutTrigger>
@@ -227,8 +229,11 @@ export function CoordinatorSidebar({ children }: { children?: ReactNode }) {
           </FlyoutContent>
         </Flyout>
       </div>
-      {pinnedNavigation.error && <p role="alert" className="px-4 py-2 text-xs text-destructive">{pinnedNavigation.error}</p>}
-      {session.isSuccess && recents.length > 0 && <div className="design-sidebar-recents"><SidebarSection label="Recents" collapsible={{ open: recentsOpen, onOpenChange: setRecentsOpen }}>
+      {activeDepartment && (
+        <DepartmentSidebarTeam department={activeDepartment} itemClassName="design-sidebar-item" agentDestination="chats" />
+      )}
+      {!activeDepartmentId && pinnedNavigation.error && <p role="alert" className="px-4 py-2 text-xs text-destructive">{pinnedNavigation.error}</p>}
+      {!activeDepartmentId && session.isSuccess && recents.length > 0 && <div className="design-sidebar-recents"><SidebarSection label="Recents" collapsible={{ open: recentsOpen, onOpenChange: setRecentsOpen }}>
         <RecentNavigationList>
         {recents.map(item => item.kind === "task"
           ? <RecentTaskPinRow key={`${scope}:${item.id}`} task={item.task} pins={pinnedNavigation} />

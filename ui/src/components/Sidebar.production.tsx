@@ -2,6 +2,7 @@ import { useLocation } from "@/lib/router";
 import { useDepartments } from "../hooks/useDepartments";
 import { Building2 } from "lucide-react";
 import { DepartmentNavigation, departmentIdInPath } from "./DepartmentNavigation";
+import { DepartmentSidebarTeam } from "./DepartmentSidebarTeam";
 import { isWaitingToStart } from "../lib/agent-queue-wait";
 import {
   Inbox,
@@ -56,6 +57,7 @@ export function Sidebar() {
   const { data: departmentDirectory } = useDepartments(selectedCompanyId);
   const hasDepartments = Boolean(departmentDirectory?.departments.length);
   const activeDepartmentId = departmentIdInPath(useLocation().pathname);
+  const activeDepartment = departmentDirectory?.departments.find(({ id }) => id === activeDepartmentId);
   const inboxBadge = useInboxBadge(selectedCompanyId);
   const { data: experimentalSettings } = useQuery({
     queryKey: queryKeys.instance.experimentalSettings,
@@ -216,7 +218,8 @@ export function Sidebar() {
         {/* Classic mode restores the per-project collapsible below Work. */}
         {streamlined ? null : <SidebarProjects />}
 
-        <SidebarAgents streamlined={streamlined} />
+        {activeDepartment ? <DepartmentSidebarTeam department={activeDepartment} item={SidebarNavItem} />
+          : !activeDepartmentId && <SidebarAgents streamlined={streamlined} />}
 
         <SidebarSection label="Company" collapsible={{ open: companyOpen, onOpenChange: setCompanyOpen }}>
           <SidebarNavItem to="/org" label="Org" icon={Network} />

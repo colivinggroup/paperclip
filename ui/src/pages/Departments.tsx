@@ -1,9 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, Building2, CircleCheck, Inbox, Plus } from "lucide-react";
 import type { Department, DepartmentInput } from "@paperclipai/shared";
-import { accessApi } from "../api/access";
-import { agentsApi } from "../api/agents";
 import { departmentsApi } from "../api/departments";
 import { EmptyState } from "../components/EmptyState";
 import { QueryErrorState } from "../components/QueryView";
@@ -14,7 +12,7 @@ import { useBreadcrumbs } from "../context/BreadcrumbContext";
 import { useCompany } from "../context/CompanyContext";
 import { useDialogActions } from "../context/DialogContext";
 import { departmentDirectoryKey, useDepartments } from "../hooks/useDepartments";
-import { queryKeys } from "../lib/queryKeys";
+import { departmentMemberName, useDepartmentRoster } from "../hooks/useDepartmentRoster";
 import { Link, Navigate, useNavigate, useParams } from "../lib/router";
 import { OrganizationIssues } from "./Issues";
 
@@ -133,16 +131,7 @@ export function Departments() {
   const [editing, setEditing] = useState(false);
   useEffect(() => setEditing(false), [selectedCompanyId, departmentId]);
   const needsRoster = Boolean(department || editing);
-  const userQuery = useQuery({
-    queryKey: queryKeys.access.companyUserDirectory(selectedCompanyId!),
-    queryFn: () => accessApi.listUserDirectory(selectedCompanyId!),
-    enabled: Boolean(selectedCompanyId && needsRoster),
-  });
-  const agentQuery = useQuery({
-    queryKey: queryKeys.agents.list(selectedCompanyId!),
-    queryFn: () => agentsApi.list(selectedCompanyId!),
-    enabled: Boolean(selectedCompanyId && needsRoster),
-  });
+  const { users: userQuery, agents: agentQuery } = useDepartmentRoster(selectedCompanyId, needsRoster);
   useEffect(() => {
     setBreadcrumbs(department
       ? [{ label: "Dashboard", href: "/departments" }, { label: department.name, href: `/departments/${department.id}` },
@@ -156,7 +145,7 @@ export function Departments() {
   if (!departmentId && defaultDepartmentId && !canManage) return <Navigate to={`/departments/${defaultDepartmentId}`} replace />;
   if (departmentId && (!department || (departmentView && !taskView && departmentView !== "tasks"))) return <EmptyState icon={Building2} message="This department is unavailable." />;
   const humans = (userQuery.data?.users ?? []).map(({ principalId, user }) => ({
-    id: principalId, name: user?.name || user?.email || "Company member",
+    id: principalId, name: departmentMemberName(user),
   })).sort(byName);
   const agents = (agentQuery.data ?? []).filter(({ status }) => status !== "terminated").map(({ id, name }) => ({ id, name })).sort(byName);
   const manager = humans.find(({ id }) => id === department?.managerUserId);
