@@ -2,6 +2,7 @@ import { useLocation } from "@/lib/router";
 import { useDepartments } from "../hooks/useDepartments";
 import { Building2 } from "lucide-react";
 import { DepartmentNavigation, departmentIdInPath } from "./DepartmentNavigation";
+import { DepartmentSidebarTeam } from "./DepartmentSidebarTeam";
 import { CoordinatorSidebar } from "./CoordinatorSidebar";
 import { isWaitingToStart } from "../lib/agent-queue-wait";
 import { useCoordinatorWorkspaceEnabled } from "@/hooks/useCoordinatorWorkspaceEnabled";
@@ -76,6 +77,7 @@ function ClassicSidebar({ children }: { children?: ReactNode }) {
   const { data: departmentDirectory } = useDepartments(selectedCompanyId);
   const hasDepartments = Boolean(departmentDirectory?.departments.length);
   const activeDepartmentId = departmentIdInPath(useLocation().pathname);
+  const activeDepartment = departmentDirectory?.departments.find(({ id }) => id === activeDepartmentId);
   const inboxBadge = useInboxBadge(selectedCompanyId);
   const { data: experimentalSettings } = useQuery({
     queryKey: queryKeys.instance.experimentalSettings,
@@ -289,14 +291,15 @@ function ClassicSidebar({ children }: { children?: ReactNode }) {
           </SidebarSection>
         ) : null}
 
-        {children ?? (streamlinedUiEnabled ? <SidebarAgents streamlined /> : null)}
+        {activeDepartment && <DepartmentSidebarTeam department={activeDepartment} />}
+        {!activeDepartmentId && (children ?? (streamlinedUiEnabled ? <SidebarAgents streamlined /> : null))}
 
         {streamlinedUiEnabled ? (
-          <SidebarRecentTasks companyId={selectedCompanyId} liveIssueIds={liveIssueIds} />
+          !activeDepartmentId && <SidebarRecentTasks companyId={selectedCompanyId} liveIssueIds={liveIssueIds} />
         ) : (
           <>
             <SidebarProjects />
-            <SidebarAgents />
+            {!activeDepartmentId && <SidebarAgents />}
             <SidebarSection
               label="Organization"
               collapsible={{ open: organizationOpen, onOpenChange: setOrganizationOpen }}
