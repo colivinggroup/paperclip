@@ -1,11 +1,11 @@
 import { agents, companyMemberships, departments, type Db } from "@paperclipai/db";
 import { departmentInputSchema, departmentUpdateSchema, isUuidLike, type DepartmentInput } from "@paperclipai/shared";
-import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { Router, type Request } from "express";
 import { conflict, forbidden, notFound, unprocessable } from "../errors.js";
 import { validate } from "../middleware/validate.js";
 import { persistActivity, publishActivity } from "../services/activity-log.js";
-import { departmentMembership } from "../services/department-placement.js";
+import { loadDepartmentDirectory } from "../services/department-placement.js";
 import { assertBoard, assertCompanyAccess, getActorInfo } from "./authz.js";
 
 async function canManageDepartments(db: Db, req: Request, companyId: string) {
@@ -60,24 +60,7 @@ export function departmentRoutes(db: Db) {
     assertCompanyAccess(req, companyId);
     const canManage = await canManageDepartments(db, req, companyId);
     const userId = req.actor.type === "board" ? req.actor.userId : undefined;
-    const membership = userId ? departmentMembership(userId) : sql`false`;
-    const rows = await db.select({
-      id: departments.id,
-      name: departments.name,
-      managerUserId: departments.managerUserId,
-      leadAgentId: departments.leadAgentId,
-      memberUserIds: departments.memberUserIds,
-      botAgentIds: departments.botAgentIds,
-      revision: departments.revision,
-      member: sql<boolean>`coalesce(${membership}, false)`,
-    }).from(departments).where(and(eq(departments.companyId, companyId), canManage ? undefined : membership))
-      .orderBy(asc(sql`lower(${departments.name})`), asc(departments.id));
-    const own = rows.filter(({ member }) => member);
-    res.json({
-      departments: rows.map(({ member: _member, ...row }) => row),
-      canManage,
-      defaultDepartmentId: own.length === 1 ? own[0]!.id : null,
-    });
+    res.json(await loadDepartmentDirectory(db, companyId, userId, canManage));
   });
 
   router.post("/companies/:companyId/departments", validate(departmentInputSchema), async (req, res) => {

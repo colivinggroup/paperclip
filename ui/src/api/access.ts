@@ -1,4 +1,4 @@
-import type { AgentAdapterType, JoinRequest, PermissionKey } from "@paperclipai/shared";
+import type { AgentAdapterType, DepartmentDirectory, JoinRequest, PermissionKey } from "@paperclipai/shared";
 import { api, type RequestOptions } from "./client";
 
 export type HumanCompanyRole = "owner" | "admin" | "operator" | "viewer";
@@ -125,6 +125,7 @@ export type CompanyMember = {
   updatedAt: string;
   user: { id: string; email: string | null; name: string | null; image: string | null } | null;
   grants: CompanyMemberGrant[];
+  canPreview?: boolean;
   removal?: {
     canArchive: boolean;
     reason: string | null;
@@ -134,6 +135,18 @@ export type CompanyMember = {
 export type ArchiveCompanyMemberResponse = {
   member: CompanyMember;
   reassignedIssueCount: number;
+};
+
+export type MemberPreviewView = "all" | "inbox" | "mine";
+
+export type MemberPreview = {
+  member: { name: string; role: HumanCompanyRole | null };
+  directory: DepartmentDirectory;
+  selectedDepartmentId: string | null;
+  people: { id: string; name: string; image: string | null }[];
+  agents: { id: string; name: string }[];
+  tasks: { id: string; identifier: string | null; title: string; status: string }[];
+  hasMoreTasks: boolean;
 };
 
 export type CompanyMembersResponse = {
@@ -320,6 +333,12 @@ export const accessApi = {
 
   listMembers: (companyId: string) =>
     api.get<CompanyMembersResponse>(`/companies/${companyId}/members`),
+
+  previewMember: (companyId: string, memberId: string, view: MemberPreviewView, departmentId?: string, options?: RequestOptions) => {
+    const params = new URLSearchParams({ view });
+    if (departmentId) params.set("departmentId", departmentId);
+    return api.get<MemberPreview>(`/companies/${companyId}/members/${memberId}/preview?${params}`, options);
+  },
 
   listUserDirectory: (companyId: string, options?: RequestOptions) =>
     api.get<CompanyUserDirectoryResponse>(`/companies/${companyId}/user-directory`, options),

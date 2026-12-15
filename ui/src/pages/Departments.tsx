@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, Building2, CircleCheck, Inbox, Plus } from "lucide-react";
 import type { Department, DepartmentInput } from "@paperclipai/shared";
 import { departmentsApi } from "../api/departments";
+import { DepartmentCards } from "../components/DepartmentCards";
 import { EmptyState } from "../components/EmptyState";
 import { QueryErrorState } from "../components/QueryView";
 import { Button } from "../components/ui/button";
@@ -204,26 +205,7 @@ export function Departments() {
           </section>
         </>
       ) : departments.length > 0 ? (
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label="Departments">
-          {departments.map(({ id, name, memberUserIds, managerUserId, leadAgentId, botAgentIds }) => {
-            const peopleCount = memberUserIds.length + Number(Boolean(managerUserId));
-            const agentCount = botAgentIds.length + Number(Boolean(leadAgentId));
-            return (
-              <li key={id}>
-                <Link to={`/departments/${id}/inbox`} className="flex h-full flex-col gap-3 rounded-lg border bg-card p-5 text-card-foreground hover:bg-accent">
-                  <span className="flex items-center justify-between">
-                    <Building2 className="size-5" aria-hidden />
-                    <ArrowUpRight className="size-4 text-muted-foreground" aria-hidden />
-                  </span>
-                  <strong className="text-base">{name}</strong>
-                  <span className="text-sm text-muted-foreground">
-                    {peopleCount} {peopleCount === 1 ? "person" : "people"} · {agentCount} {agentCount === 1 ? "agent" : "agents"}
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+        <DepartmentCards departments={departments} />
       ) : <EmptyState icon={Building2} message={canManage ? "Create a department to organize your team and tasks." : "You have no department assignments."} />}
       {editing && !userQuery.isError && !agentQuery.isError && (!userQuery.isSuccess || !agentQuery.isSuccess) && (
         <p role="status" className="text-sm text-muted-foreground">Loading people and agents…</p>

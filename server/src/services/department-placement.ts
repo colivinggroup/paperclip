@@ -1,5 +1,6 @@
 import { departments, type Db } from "@paperclipai/db";
-import { and, eq, or, sql } from "drizzle-orm";
+import type { DepartmentDirectory } from "@paperclipai/shared";
+import { and, asc, eq, or, sql } from "drizzle-orm";
 import { unprocessable } from "../errors.js";
 
 /** Department placement does not confer visibility or permission to mutate a task. */
@@ -20,4 +21,25 @@ export async function defaultDepartmentPlacement(db: Db, companyId: string, user
   const rows = await db.select({ id: departments.id }).from(departments)
     .where(and(eq(departments.companyId, companyId), departmentMembership(userId))).limit(2);
   return rows.length === 1 ? rows[0]!.id : undefined;
+}
+
+export async function loadDepartmentDirectory(db: Db, companyId: string, userId: string | undefined, canManage: boolean): Promise<DepartmentDirectory> {
+  const membership = userId ? departmentMembership(userId) : sql`false`;
+  const rows = await db.select({
+    id: departments.id,
+    name: departments.name,
+    managerUserId: departments.managerUserId,
+    leadAgentId: departments.leadAgentId,
+    memberUserIds: departments.memberUserIds,
+    botAgentIds: departments.botAgentIds,
+    revision: departments.revision,
+    member: sql<boolean>`coalesce(${membership}, false)`,
+  }).from(departments).where(and(eq(departments.companyId, companyId), canManage ? undefined : membership))
+    .orderBy(asc(sql`lower(${departments.name})`), asc(departments.id));
+  const own = rows.filter(({ member }) => member);
+  return {
+    departments: rows.map(({ member: _member, ...row }) => row),
+    canManage,
+    defaultDepartmentId: own.length === 1 ? own[0]!.id : null,
+  };
 }

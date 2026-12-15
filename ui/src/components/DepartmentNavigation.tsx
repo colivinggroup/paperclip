@@ -18,10 +18,12 @@ export function DepartmentNavigation({
   directory,
   item: Item = SidebarNavItem,
   itemClassName,
+  basePath = "/departments",
 }: {
   directory: DepartmentDirectory;
   item?: NavItem;
   itemClassName?: string;
+  basePath?: string;
 }) {
   const { pathname } = useLocation();
   const activeId = departmentIdInPath(pathname);
@@ -36,9 +38,9 @@ export function DepartmentNavigation({
 
   return (
     <div aria-label="Department navigation" className="flex flex-col gap-1">
-      <Item to={singleId ? `/departments/${singleId}` : "/departments"} label="Dashboard" icon={LayoutDashboard} end className={itemClassName} />
-      {singleId ? taskLinks(`/departments/${singleId}`) : directory.departments.map(({ id, name }) => {
-        const base = `/departments/${id}`;
+      <Item to={singleId ? `${basePath}/${singleId}` : basePath} label="Dashboard" icon={LayoutDashboard} end className={itemClassName} />
+      {singleId ? taskLinks(`${basePath}/${singleId}`) : directory.departments.map(({ id, name }) => {
+        const base = `${basePath}/${id}`;
         const active = activeId === id;
         return (
           <div key={id}>
