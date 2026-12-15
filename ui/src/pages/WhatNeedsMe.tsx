@@ -52,6 +52,7 @@ import { hasBlockingShortcutDialog, resolveAttentionQueueKeyAction } from "../li
 import { PageSkeleton } from "../components/PageSkeleton";
 import { QueryErrorState, useQueryView } from "../components/QueryView";
 import { AttentionQueueRow } from "../components/AttentionQueueRow";
+import { WorkspacePageHeader } from "../components/TaskWorkspaceToolbar";
 import { DecisionsToolbar } from "../components/DecisionsToolbar";
 import { Curtain, AgingItemRow } from "../components/DecisionShelf";
 import { DecisionQueueRail } from "../components/DecisionQueueRail";
@@ -613,13 +614,12 @@ function ClassicWhatNeedsMe() {
         </SheetContent>
       </Sheet>
       <div className="space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="text-xl font-bold">Decisions</h1>
-          <Button variant="ghost" size="sm" onClick={() => setHistoryOpen(true)}>
+        <WorkspacePageHeader title="Decisions" icon={Inbox} actions={
+          <Button variant="outline" size="sm" onClick={() => setHistoryOpen(true)}>
             <History className="h-4 w-4" />
             Decision history
           </Button>
-        </div>
+        } />
         <AttentionViewSwitch value={view} counts={viewCounts} onChange={setView} everyone={everyone} />
         {view === "mine" ? <AttentionUnassignedBanner count={viewCounts.unassigned} onOpen={() => setView("unassigned")} /> : null}
         <DecisionsToolbar

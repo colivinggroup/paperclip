@@ -154,7 +154,7 @@
 }
 
 @theme inline {
-  --font-sans: "InterVariable", "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "DM Sans", "InterVariable", "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -197,7 +197,7 @@
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) * 1.4);
-  --font-heading: var(--font-sans);
+  --font-heading: Manrope, var(--font-sans);
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
@@ -225,30 +225,30 @@
   --composer-effort-press-scale: 1.16;
   --composer-effort-halo: 0 0 0 calc(var(--spacing) * 1.5) color-mix(in oklab, var(--tc-mode-ask) 14%, transparent);
   --radius: 0.5rem;
-  --background: oklch(1 0 0);
+  --background: #f4f6f3;
   --background-alt: var(--muted);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
+  --foreground: #2e303a;
+  --card: var(--color-white);
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--card-foreground);
+  --primary: #284e3b;
+  --primary-foreground: var(--color-white);
   --collection-filter-active: var(--color-blue-600);
   --collection-filter-badge: var(--color-blue-600);
   --collection-filter-badge-foreground: var(--color-white);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-highlight: var(--muted);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --secondary: #edf2fe;
+  --secondary-foreground: #2e5da9;
+  --muted: #eaf0e9;
+  --muted-highlight: var(--sidebar-accent);
+  --muted-foreground: #626773;
+  --accent: #eef3ed;
+  --accent-foreground: #294b30;
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --border: #dce3d9;
+  --input: var(--border);
+  --ring: #376b50;
   --focus-ring-stroke-width: 1px;
   --focus-ring-halo-width: 3px;
   --focus-ring-halo: color-mix(in srgb, var(--ring) 20%, transparent);
@@ -263,15 +263,15 @@
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.985 0 0);
-  --primary-sidebar-background: color-mix(in srgb, var(--border) 50%, var(--background));
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.88 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar: var(--card);
+  --primary-sidebar-background: var(--sidebar);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: #edf3e3;
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
   --chip-match-title-bg: oklch(0.97 0.02 265);
   --chip-match-title-fg: oklch(0.4 0.13 265);
   --chip-match-title-border: oklch(0.85 0.05 265);
@@ -678,11 +678,13 @@
   --skill-mention-icon-offset: -0.125em;
   --skill-mention-foreground: var(--color-violet-700);
   --skill-mention-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M2.97%2012.92A2%202%200%200%200%202%2014.63v3.24a2%202%200%200%200%20.97%201.71l3%201.8a2%202%200%200%200%202.06%200L12%2019v-5.5l-5-3-4.03%202.42Z%22%2F%3E%3Cpath%20d%3D%22m7%2016.5-4.74-2.85%22%2F%3E%3Cpath%20d%3D%22m7%2016.5%205-3%22%2F%3E%3Cpath%20d%3D%22M7%2016.5v5.17%22%2F%3E%3Cpath%20d%3D%22M12%2013.5V19l3.97%202.38a2%202%200%200%200%202.06%200l3-1.8a2%202%200%200%200%20.97-1.71v-3.24a2%202%200%200%200-.97-1.71L17%2010.5l-5%203Z%22%2F%3E%3Cpath%20d%3D%22m17%2016.5-5-3%22%2F%3E%3Cpath%20d%3D%22m17%2016.5%204.74-2.85%22%2F%3E%3Cpath%20d%3D%22M17%2016.5v5.17%22%2F%3E%3Cpath%20d%3D%22M7.97%204.42A2%202%200%200%200%207%206.13v4.37l5%203%205-3V6.13a2%202%200%200%200-.97-1.71l-3-1.8a2%202%200%200%200-2.06%200l-3%201.8Z%22%2F%3E%3Cpath%20d%3D%22M12%208%207.26%205.15%22%2F%3E%3Cpath%20d%3D%22m12%208%204.74-2.85%22%2F%3E%3Cpath%20d%3D%22M12%2013.5V8%22%2F%3E%3C%2Fsvg%3E");
+  --workspace-heading-icon-bg: #f4dddd;
+  --workspace-heading-icon-fg: #a34947;
 }
 
 .dark {
-  --background: oklch(0.205 0 0);
-  --foreground: oklch(0.985 0 0);
+  --background: #1a211e;
+  --foreground: #e9eeeb;
   --artifact-shadow-sheet: drop-shadow(0 3.406px 10px rgba(26, 26, 26, 0.18));
   --artifact-shadow-print: 0 3.406px 20px rgba(26, 26, 26, 0.18);
   --artifact-tile-hover: #202020;
@@ -691,31 +693,26 @@
   --artifact-row: #262626;
   --artifact-row-hover: #2c2c2c;
   --side-panel-bg: var(--background);
-  --side-panel-fg: oklch(0.985 0 0);
+  --side-panel-fg: var(--foreground);
   --streamlined-task-detail-bg: var(--background);
   --side-panel-streamlined-tab-hover-bg: var(--side-panel-tab-hover-bg);
   --side-panel-streamlined-tab-active-bg: color-mix(in oklab, color-mix(in oklab, var(--accent) 92%, var(--background)) 97%, var(--foreground) 3%);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
+  --card: #222c27;
+  --primary: #b6dfc4;
+  --primary-foreground: #192b22;
   --collection-filter-active: var(--color-blue-400);
   --bubble-agent: oklch(0.185 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-highlight: #333333; /* Paper: --dark-color-muted-highlight. */
-  --background-alt: oklch(0.145 0 0); /* Paper: --dark-color-background-alt. */
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  --secondary: #25354c;
+  --secondary-foreground: #c5d8fb;
+  --muted: #26312b;
+  --background-alt: #151c18;
+  --muted-foreground: #b8c4bd;
+  --accent: #293b31;
+  --accent-foreground: #d3ecd9;
   --destructive: oklch(0.637 0.237 25.331); /* Gallery feedback round 1: user preferred master's original dark destructive red over the preset's softer 0.704 0.191 22.216. */
   --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --border: #3d5045;
+  --ring: #8fc9a4;
   --scrollbar-thumb: oklch(0.4 0 0);
   --scrollbar-thumb-hover: oklch(0.5 0 0);
   --chart-1: oklch(0.87 0 0);
@@ -723,15 +720,7 @@
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --primary-sidebar-background: var(--muted);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.32 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --sidebar-accent: #30483a;
   --chip-match-title-bg: oklch(0.27 0.04 265 / 0.5);
   --chip-match-title-fg: oklch(0.78 0.10 265);
   --chip-match-title-border: oklch(0.4 0.06 265);
@@ -756,6 +745,8 @@
   --status-task-icon-done: #34d06f;
   --status-task-icon-cancelled: #9a958a;
   --skill-mention-foreground: var(--color-violet-300);
+  --workspace-heading-icon-bg: #4b3032;
+  --workspace-heading-icon-fg: #f5b3af;
 }
 
 .streamlined-task-detail-surface {
@@ -853,6 +844,7 @@
   h1,
   h2,
   h3 {
+    font-family: var(--font-heading);
     text-wrap: balance;
   }
   /* Prevent double-tap-to-zoom on interactive elements for mobile */
@@ -4551,12 +4543,15 @@ html:has(.design-proposal-theme) [data-conversation-typography] :is(
   }
 }
 
-/* Paper color foundation, scoped to proposed stories. The other six semantic
-   colors already match Paper's dark tokens in .dark above. Scope at html so
-   Radix portals inherit the same values; removing the story marker restores
-   the existing production theme. Source: Paper Dark mode frame 3LXU-2. */
+/* Keep the dark Paper reference palette local to proposal stories and their portals. */
 html.dark:has(.design-proposal-theme) {
   --background: #1a1a1a;
+  --foreground: oklch(0.985 0 0);
+  --background-alt: oklch(0.145 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-highlight: #333333;
+  --muted-foreground: oklch(0.708 0 0);
+  --border: oklch(1 0 0 / 10%);
   --muted-alt: #202020;
   --card: var(--background);
   --card-foreground: var(--muted-foreground);
@@ -5251,12 +5246,12 @@ html:has(.design-proposal-theme) .design-navigation-group-label {
 }
 [data-canonical-tabs] .canonical-tab::after { display: none; }
 [data-canonical-tabs] .canonical-tab:is([data-state="active"], [aria-checked="true"]) {
-  background: var(--muted-highlight);
-  color: var(--foreground);
+  background: var(--secondary);
+  color: var(--secondary-foreground);
   box-shadow: none;
 }
-[data-canonical-tabs] .canonical-tab:hover:not(:disabled) {
-  background: var(--muted-highlight);
+[data-canonical-tabs] .canonical-tab:hover:not(:disabled, [data-state="active"], [aria-checked="true"]) {
+  background: var(--accent);
   color: var(--foreground);
 }
 [data-canonical-tabs] .canonical-tab:focus-visible {
@@ -5334,8 +5329,7 @@ html:has(.design-proposal-theme) .design-navigation-group-label {
   }
 }
 
-/* Coordinator workspace: the approved Precision palette with Editorial
-   reading rhythm. This scope leaves the classic interface and its tokens intact. */
+/* Coordinator-specific conversation and layout tokens. */
 .coordinator-workspace {
   --coordinator-body-size: var(--text-sm);
   --coordinator-body-leading: var(--text-sm--line-height);
@@ -5343,20 +5337,8 @@ html:has(.design-proposal-theme) .design-navigation-group-label {
   --coordinator-card-inset: calc(var(--spacing) * 7);
   --coordinator-card-shadow: 0 5px 22px #00000008;
   --coordinator-composer-shadow: 0 8px 30px #0000000a;
-  --background: #fafafa;
   --task-list-surface: var(--background);
   --task-list-edge-fade-surface: var(--task-list-surface);
-  --foreground: #262626;
-  --card: #ffffff;
-  --card-foreground: var(--foreground);
-  --sidebar: #f1f1f1;
-  --sidebar-accent: #e3e3e3;
-  --sidebar-accent-foreground: #202020;
-  --border: #dedede;
-  --muted: #eeeeee;
-  --muted-foreground: #6d6d6d;
-  --accent: #ebebeb;
-  --accent-foreground: var(--foreground);
   --bubble-human-bg: var(--liveness-blue);
   --bubble-human-fg: var(--color-white);
   --streamlined-task-detail-bg: var(--background);
@@ -5366,16 +5348,6 @@ html:has(.design-proposal-theme) .design-navigation-group-label {
   font-family: var(--font-sans);
 }
 .dark .coordinator-workspace {
-  --background: #191919;
-  --foreground: #ecece8;
-  --card: #222222;
-  --sidebar: #202020;
-  --sidebar-accent: #343432;
-  --sidebar-accent-foreground: #f1f1ed;
-  --border: #3a3a38;
-  --muted: #2a2a28;
-  --muted-foreground: #a5a5a0;
-  --accent: #30302e;
   --bubble-human-bg: var(--liveness-blue);
   --coordinator-card-shadow: 0 5px 22px #00000020;
   --coordinator-composer-shadow: 0 8px 30px #00000026;
@@ -5396,7 +5368,7 @@ html.dark .coordinator-workspace [data-sidebar-connect-apps] { background: var(-
   --font-weight-medium: var(--font-weight-normal);
   --font-mono: var(--font-paper-mono);
 }
-html:not(.dark) .coordinator-sidebar {
+.coordinator-sidebar {
   --design-sidebar-surface: var(--primary-sidebar-background);
   --design-sidebar-item-foreground: color-mix(in oklab, var(--foreground) 80%, transparent);
   --design-sidebar-item-highlight: var(--sidebar-accent);
@@ -6659,82 +6631,22 @@ html:has(.design-proposal-theme) .agent-markdown-name-field [data-slot="input"],
   background-color: var(--ul-dot);
 }
 
-/* Coliving-inspired palette for the read-only workspace and department links. */
-.department-navigation,
-.member-preview,
-.task-workspace,
-html:has(.task-workspace) [data-slot="workspace-sidebar"] {
-  --task-sidebar-surface: #ffffff;
-  --department-nav-selected: #edf3e3;
-  --department-nav-text: #294b30;
-  --department-nav-muted: #53675e;
-  --department-nav-hover: #f3f6f1;
-}
-
-.member-preview,
-.task-workspace {
-  --background: #ffffff;
-  --foreground: #2e303a;
-  --card: #ffffff;
-  --card-foreground: var(--foreground);
-  --muted: #f4f6f3;
-  --muted-foreground: #626773;
-  --accent: var(--department-nav-hover);
-  --accent-foreground: var(--department-nav-text);
-  --secondary: #edf2fe;
-  --secondary-foreground: #2e5da9;
-  --primary: #284e3b;
-  --primary-foreground: #ffffff;
-  --border: #dce3d9;
-  --input: var(--border);
-  --ring: #376b50;
-  --sidebar: var(--card);
-  --sidebar-foreground: var(--foreground);
-  --member-preview-header-icon: #f4dddd;
-  --member-preview-header-foreground: #a34947;
-}
-
-.dark :is(.department-navigation, .member-preview, .task-workspace),
-html.dark:has(.task-workspace) [data-slot="workspace-sidebar"] {
-  --task-sidebar-surface: #222c27;
-  --department-nav-selected: #263e31;
-  --department-nav-text: #d3ecd9;
-  --department-nav-muted: #b0c6b9;
-  --department-nav-hover: #202f27;
-}
-
-.dark :is(.member-preview, .task-workspace) {
-  --background: #1a211e;
-  --foreground: #e9eeeb;
-  --card: #222c27;
-  --muted: #1f2823;
-  --muted-foreground: #b8c4bd;
-  --secondary: #25354c;
-  --secondary-foreground: #c5d8fb;
-  --primary: #b6dfc4;
-  --primary-foreground: #192b22;
-  --border: #3d5045;
-  --ring: #8fc9a4;
-  --member-preview-header-icon: #4b3032;
-  --member-preview-header-foreground: #f5b3af;
-}
-
 .department-navigation a,
 .member-preview-fallback-nav a {
-  color: var(--department-nav-muted);
+  color: var(--muted-foreground);
   min-height: 2.5rem;
 }
 
 .department-navigation a:hover,
 .member-preview-fallback-nav a:hover {
-  background-color: var(--department-nav-hover);
-  color: var(--department-nav-text);
+  background-color: var(--accent);
+  color: var(--sidebar-accent-foreground);
 }
 
 .department-navigation a[aria-current="page"],
 .member-preview-fallback-nav a[aria-current="page"] {
-  background-color: var(--department-nav-selected);
-  color: var(--department-nav-text);
+  background-color: var(--sidebar-accent);
+  color: var(--sidebar-accent-foreground);
 }
 
 .department-navigation [data-department-expanded] > a:not([aria-current="page"]) {
@@ -6742,35 +6654,29 @@ html.dark:has(.task-workspace) [data-slot="workspace-sidebar"] {
 }
 
 .department-navigation [data-department-expanded="true"] > a {
-  color: var(--department-nav-text);
+  color: var(--sidebar-accent-foreground);
   font-weight: 600;
 }
 
 .department-navigation [data-department-expanded] > a:not([aria-current="page"]):hover {
-  background-color: var(--department-nav-hover);
+  background-color: var(--accent);
 }
 
 .member-preview-header-icon,
 .task-workspace-heading-icon {
-  background-color: var(--member-preview-header-icon);
-  color: var(--member-preview-header-foreground);
+  background-color: var(--workspace-heading-icon-bg);
+  color: var(--workspace-heading-icon-fg);
 }
 
 /* The Tasks surfaces share the workspace palette while preserving task status cues. */
 .task-workspace {
-  --task-workspace-lane: #f1f1f1;
-  --task-workspace-lane-over: #edf3e3;
-  --task-workspace-hairline: #e6e7eb;
+  --task-workspace-lane: var(--muted);
+  --task-workspace-lane-over: var(--sidebar-accent);
+  --task-workspace-hairline: var(--border);
   --task-list-surface: var(--card);
   --task-list-header-height: calc(var(--spacing) * 11);
   --task-row-height-comfortable: calc(var(--spacing) * 11);
   color: var(--foreground);
-}
-
-.dark .task-workspace {
-  --task-workspace-lane: #252f2a;
-  --task-workspace-lane-over: #34483c;
-  --task-workspace-hairline: #35433c;
 }
 
 .task-workspace-view-switch {
@@ -6795,11 +6701,6 @@ html.dark:has(.task-workspace) [data-slot="workspace-sidebar"] {
 .task-workspace button:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
-}
-
-.task-workspace [data-slot="tabs-trigger"][data-state="active"] {
-  color: var(--secondary-foreground);
-  background: var(--secondary);
 }
 
 .task-workspace .task-list-column-header {
@@ -6863,20 +6764,11 @@ html:has(.task-workspace-heading) [data-slot="workspace-compact-title"] > h1 {
   display: none;
 }
 
-html:has(.task-workspace) [data-slot="workspace-sidebar"] {
-  background-color: var(--task-sidebar-surface);
-  --sidebar-accent: var(--department-nav-selected);
-  --sidebar-accent-foreground: var(--department-nav-text);
-  --design-sidebar-item-highlight: var(--department-nav-selected);
-  --design-sidebar-item-active-foreground: var(--department-nav-text);
+[data-slot="workspace-sidebar"] {
+  background-color: var(--sidebar);
 }
 
-html:has(.task-workspace) [data-slot="workspace-sidebar"] a[aria-current="page"] {
-  background-color: var(--department-nav-selected);
-  color: var(--department-nav-text);
-}
-
-html:has(.task-workspace) [data-slot="workspace-sidebar"] nav a {
+[data-slot="workspace-sidebar"] nav a {
   min-height: calc(var(--spacing) * 9);
 }
 
@@ -6896,20 +6788,6 @@ html:has(.task-workspace) [data-slot="workspace-sidebar"] nav a {
   font-display: swap;
 }
 
-:root {
-  --task-workspace-body-font: "DM Sans", var(--font-sans);
-  --task-workspace-heading-font: Manrope, var(--task-workspace-body-font);
-}
-
-.task-workspace,
-.member-preview,
-html:has(.task-workspace) [data-slot="workspace-sidebar"] {
-  font-family: var(--task-workspace-body-font);
-}
-
-.task-workspace-heading h1,
-.task-workspace h2,
-.task-board-column-title,
-.member-preview h1 {
-  font-family: var(--task-workspace-heading-font);
+.task-board-column-title {
+  font-family: var(--font-heading);
 }

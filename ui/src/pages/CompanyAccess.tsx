@@ -31,6 +31,7 @@ import { cloudStackInviteUrl } from "@/lib/cloudLinks";
 import { usePluginSlots } from "@/plugins/slots";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { PageTabBar } from "@/components/PageTabBar";
+import { WorkspacePageHeader } from "@/components/TaskWorkspaceToolbar";
 import { useHiddenSettings } from "@/hooks/useHiddenSettings";
 import { useCloudInstance } from "@/hooks/useCloudInstance";
 import { InvitesSection } from "@/components/access/InvitesSection";
@@ -287,17 +288,11 @@ export function CompanyAccess() {
 
   return (
     <div className="min-w-0 max-w-6xl space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <ShieldCheck className="h-5 w-5 text-muted-foreground" />
-          <h1 className="text-lg font-semibold">Organization Members</h1>
-        </div>
-        {cloudInviteUrl && (
-          <Button asChild>
-            <a href={cloudInviteUrl}><UserPlus />Invite people</a>
-          </Button>
-        )}
-      </div>
+      <WorkspacePageHeader title="Organization Members" icon={ShieldCheck} actions={cloudInviteUrl && (
+        <Button asChild>
+          <a href={cloudInviteUrl}><UserPlus />Invite people</a>
+        </Button>
+      )} />
 
       <Tabs value={activeTab} onValueChange={handleTabChange} className="flex min-w-0 max-w-full flex-col gap-4">
         {!hideInvitesTab && (

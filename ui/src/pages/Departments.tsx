@@ -6,7 +6,7 @@ import { departmentsApi } from "../api/departments";
 import { DepartmentCards } from "../components/DepartmentCards";
 import { EmptyState } from "../components/EmptyState";
 import { QueryErrorState } from "../components/QueryView";
-import { TaskWorkspaceHeading } from "../components/TaskWorkspaceToolbar";
+import { WorkspacePageHeader } from "../components/TaskWorkspaceToolbar";
 import { Button } from "../components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "../components/ui/dialog";
 import { Input } from "../components/ui/input";
@@ -157,28 +157,29 @@ export function Departments() {
   const base = department ? `/departments/${department.id}` : "";
 
   return (
-    <div className="grid gap-5">
-      {!departmentView && <header className="task-workspace flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-5">
-        <TaskWorkspaceHeading title={department?.name ?? "Dashboard"} icon={department ? House : LayoutDashboard} />
-        <div className="flex flex-wrap gap-2">
-          {department && !departmentView && canManage && <Button asChild variant="ghost"><Link to="/departments">Manage departments</Link></Button>}
-          {canManage && !departmentView && <Button variant={department ? "outline" : "default"} onClick={() => setEditing(true)}>{department ? "Edit department" : "New department"}</Button>}
+    <div className="grid grid-cols-1 gap-5">
+      {!departmentView && <WorkspacePageHeader
+        title={department?.name ?? "Dashboard"}
+        icon={department ? House : LayoutDashboard}
+        actions={(canManage || department) && <>
+          {department && canManage && <Button asChild variant="ghost"><Link to="/departments">Manage departments</Link></Button>}
+          {canManage && <Button variant={department ? "outline" : "default"} onClick={() => setEditing(true)}>{department ? "Edit department" : "New department"}</Button>}
           {department && <Button onClick={() => openNewIssue({ departmentId: department.id })}><Plus className="size-4" /> New task</Button>}
-        </div>
-      </header>}
+        </>}
+      />}
       {department ? (
         <>
           {!departmentView && (
             <div className="grid gap-3 sm:grid-cols-2">
-              <Link to={`${base}/inbox`} className="flex items-center gap-2 rounded-lg border p-4 font-medium hover:bg-accent">
+              <Link to={`${base}/inbox`} className="flex items-center gap-2 rounded-xl border bg-card p-4 font-medium hover:bg-accent">
                 <Inbox className="size-4" aria-hidden /> Inbox <ArrowUpRight className="ml-auto size-4 text-muted-foreground" aria-hidden />
               </Link>
-              <Link to={`${base}/mine`} className="flex items-center gap-2 rounded-lg border p-4 font-medium hover:bg-accent">
+              <Link to={`${base}/mine`} className="flex items-center gap-2 rounded-xl border bg-card p-4 font-medium hover:bg-accent">
                 <CircleCheck className="size-4" aria-hidden /> My tasks <ArrowUpRight className="ml-auto size-4 text-muted-foreground" aria-hidden />
               </Link>
             </div>
           )}
-          {!departmentView && <section aria-label="Department team" className="grid gap-4 rounded-lg border p-4 sm:grid-cols-2">
+          {!departmentView && <section aria-label="Department team" className="grid gap-4 rounded-xl border bg-card p-4 sm:grid-cols-2">
             <div className="grid content-start gap-2">
               <h2 className="text-sm font-medium">Manager</h2>
               <p className="text-sm text-muted-foreground">{manager?.name ?? (department.managerUserId ? "Unavailable" : "Unassigned")}</p>
@@ -196,7 +197,7 @@ export function Departments() {
               ))}</ul> : <p className="text-sm text-muted-foreground">No bots assigned.</p>}
             </div>
           </section>}
-          <section aria-label="Department tasks" className="grid gap-3">
+          <section aria-label="Department tasks" className="grid grid-cols-1 gap-3">
             {!departmentView && <h2 className="text-base font-semibold">All tasks</h2>}
             <OrganizationIssues key={`${department.id}:${departmentView ?? "overview"}`}
               departmentId={department.id} departmentView={taskView}
