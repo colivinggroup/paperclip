@@ -28,3 +28,11 @@ The bundled WOFF2 files are included unmodified from the upstream v4.1 release.
 The refreshed task-row specimen uses this variable webfont for task identifiers.
 It supports upright weights 100–800. Existing uses of the system monospace stack
 remain unchanged until their design is reviewed.
+
+## DM Sans and Manrope
+
+The Tasks workspace uses DM Sans for navigation and body text and Manrope for headings.
+
+- Source for DM Sans is [Fontsource 5.3.1](https://www.npmjs.com/package/@fontsource-variable/dm-sans/v/5.3.1).
+- Source for Manrope is [Fontsource 5.3.2](https://www.npmjs.com/package/@fontsource-variable/manrope/v/5.3.2).
+- The Latin variable WOFF2 files are included without modification. Both fonts use the SIL Open Font License 1.1. See `DM-Sans-OFL.txt` and `Manrope-OFL.txt`.

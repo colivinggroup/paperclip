@@ -240,7 +240,10 @@ export function BreadcrumbBar({ taskDetailLayout = false, showPropertiesToggle =
     return (
       <div className="h-(--sz-60px) shrink-0 flex items-center border-b border-border px-4 md:px-6">
         {menuButton}
-        <div className="min-w-0 overflow-hidden flex-1">
+        <div
+          data-slot={breadcrumbs[0].control ? undefined : "workspace-compact-title"}
+          className="min-w-0 overflow-hidden flex-1"
+        >
           {breadcrumbs[0].control ? (
             <h1 className="min-w-0 text-sm font-semibold uppercase tracking-wider">{breadcrumbs[0].control}</h1>
           ) : breadcrumbs[0].leading || breadcrumbs[0].identifier ? (

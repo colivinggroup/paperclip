@@ -174,6 +174,7 @@ function ClassicSidebar({ children }: { children?: ReactNode }) {
 
   return (
     <aside
+      data-slot="workspace-sidebar"
       className={cn(
         "w-full h-full min-h-0 flex flex-col",
         streamlinedUiEnabled

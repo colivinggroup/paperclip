@@ -30,24 +30,24 @@ export function DepartmentNavigation({
   const singleId = directory.defaultDepartmentId;
   const taskLinks = (base: string) => (
     <>
-      <Item to={`${base}/inbox`} label="Inbox" icon={Inbox} className={itemClassName} />
-      <Item to={`${base}/tasks`} label="All tasks" icon={List} className={itemClassName} />
-      <Item to={`${base}/mine`} label="My tasks" icon={CircleCheck} className={itemClassName} />
+      <Item to={`${base}/inbox`} label="Inbox" icon={Inbox} end className={itemClassName} />
+      <Item to={`${base}/tasks`} label="All tasks" icon={List} end className={itemClassName} />
+      <Item to={`${base}/mine`} label="My tasks" icon={CircleCheck} end className={itemClassName} />
     </>
   );
 
   return (
-    <div aria-label="Department navigation" className="flex flex-col gap-1">
+    <nav aria-label="Department navigation" className="department-navigation flex flex-col gap-1.5">
       <Item to={singleId ? `${basePath}/${singleId}` : basePath} label="Dashboard" icon={LayoutDashboard} end className={itemClassName} />
       {singleId ? taskLinks(`${basePath}/${singleId}`) : directory.departments.map(({ id, name }) => {
         const base = `${basePath}/${id}`;
         const active = activeId === id;
         return (
-          <div key={id}>
-            <Item to={`${base}/inbox`} label={name} icon={Building2} active={active} className={itemClassName}
+          <div key={id} className="grid gap-1.5" data-department-expanded={active}>
+            <Item to={`${base}/inbox`} label={name} icon={Building2} active={false} className={itemClassName} end
               trailing={active ? <ChevronDown className="size-4" aria-hidden /> : <ChevronRight className="size-4" aria-hidden />} />
             {active && (
-              <div className="ml-4 border-l pl-1">
+              <div className="ml-5 grid gap-1.5 border-l pl-1">
                 {taskLinks(base)}
                 <Item to={base} label="Overview" icon={LayoutDashboard} end className={itemClassName} />
               </div>
@@ -55,7 +55,7 @@ export function DepartmentNavigation({
           </div>
         );
       })}
-    </div>
+    </nav>
   );
 }
 

@@ -4,13 +4,14 @@ import { ArrowLeft, Building2, CircleCheck, Inbox, LayoutDashboard, List } from 
 import { HUMAN_COMPANY_MEMBERSHIP_ROLE_LABELS } from "@paperclipai/shared";
 import { accessApi, type MemberPreviewView } from "@/api/access";
 import { useAccountIdentity } from "@/api/companies-query";
+import { CompanyPatternIcon } from "@/components/CompanyPatternIcon";
 import { DepartmentCards } from "@/components/DepartmentCards";
 import { DepartmentNavigation } from "@/components/DepartmentNavigation";
 import { EmptyState } from "@/components/EmptyState";
 import { Identity } from "@/components/Identity";
 import { QueryErrorState } from "@/components/QueryView";
 import { SidebarNavItem } from "@/components/SidebarNavItem";
-import { IssueStatusBadge } from "@/components/StatusBadge";
+import { MemberPreviewTasks } from "@/components/MemberPreviewTasks";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useCompany } from "@/context/CompanyContext";
@@ -38,6 +39,9 @@ export function MemberPreview() {
   const department = data?.directory.departments.find(({ id }) => id === data.selectedDepartmentId);
   const dashboard = requestedView == null;
   const viewLabel = view === "inbox" ? "Inbox" : view === "mine" ? "My tasks" : "All tasks";
+  const ViewIcon = dashboard ? LayoutDashboard : view === "inbox" ? Inbox : view === "mine" ? CircleCheck : List;
+  const manager = data?.people.find(({ id }) => id === department?.managerUserId);
+  const agent = data?.agents.find(({ id }) => id === department?.leadAgentId);
   const heading = useRef<HTMLHeadingElement>(null);
   const hasPreview = Boolean(data);
   useEffect(() => {
@@ -52,14 +56,14 @@ export function MemberPreview() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background text-foreground">
-      <header className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b bg-background px-4 py-3 sm:px-6">
+    <div className="member-preview flex min-h-dvh flex-col bg-background text-foreground">
+      <header className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b bg-secondary px-4 py-3 text-secondary-foreground sm:px-6">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-semibold">{data ? `Viewing as ${data.member.name}` : "Member preview"}</span>
-          <Badge variant="secondary">Read-only</Badge>
+          <Badge variant="outline" className="bg-card text-secondary-foreground">Read-only</Badge>
           {roleLabel && <span className="text-sm text-muted-foreground">{roleLabel}</span>}
         </div>
-        <Button variant="outline" size="sm" asChild>
+        <Button size="sm" asChild>
           <Link to={membersPath}><ArrowLeft className="size-4" aria-hidden /> Return to members</Link>
         </Button>
       </header>
@@ -68,20 +72,23 @@ export function MemberPreview() {
       {!loading && !error && !company && <EmptyState icon={Building2} message="This organization is unavailable." />}
       {preview.isError && <QueryErrorState error={preview.error} action="load member view" onRetry={() => void preview.refetch()} />}
       {data && (
-        <div className="grid flex-1 md:grid-cols-5">
-          <aside className="flex flex-col gap-4 border-b bg-sidebar p-3 md:border-b-0 md:border-r">
-            <p className="px-2 text-sm font-semibold">{company?.name}</p>
+        <div className="flex flex-1 flex-col md:flex-row">
+          <aside className="flex flex-col gap-5 border-b bg-sidebar px-4 py-5 md:w-60 md:shrink-0 md:border-r md:border-b-0 xl:w-64">
+            <div className="flex min-w-0 items-center gap-3 px-2">
+              {company && <CompanyPatternIcon companyName={company.name} logoUrl={company.logoUrl} className="size-8" />}
+              <span className="truncate text-lg font-semibold">{company?.name}</span>
+            </div>
             {data.directory.departments.length > 0
               ? <DepartmentNavigation directory={data.directory} basePath={basePath} />
-              : <nav aria-label="Member navigation" className="grid gap-1">
+              : <nav aria-label="Member navigation" className="member-preview-fallback-nav grid gap-1.5">
                 <SidebarNavItem to={basePath} end label="Dashboard" icon={LayoutDashboard} active={dashboard} />
                 <SidebarNavItem to={`${basePath}?view=inbox`} end label="Inbox" icon={Inbox} active={view === "inbox"} />
                 <SidebarNavItem to={`${basePath}?view=tasks`} end label="All tasks" icon={List} active={!dashboard && view === "all"} />
                 <SidebarNavItem to={`${basePath}?view=mine`} end label="My tasks" icon={CircleCheck} active={view === "mine"} />
               </nav>}
             {department && (
-              <section aria-label={`${department.name} team`} className="grid gap-2 px-2">
-                <h2 className="text-sm font-medium">Team</h2>
+              <section aria-label={`${department.name} team`} className="grid gap-3 border-t px-2 pt-4">
+                <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Team</h2>
                 {data.people.map(({ id, name, image }) => (
                   <div key={id} className="flex flex-wrap items-center justify-between gap-2">
                     <Identity name={name} avatarUrl={image} size="xs" />
@@ -98,34 +105,45 @@ export function MemberPreview() {
               </section>
             )}
           </aside>
-          <main className="grid min-w-0 content-start gap-5 p-4 sm:p-6 md:col-span-4">
-            <div className="grid gap-1">
-              {department && !dashboard && <p className="text-sm text-muted-foreground">{department.name}</p>}
-              <h1 ref={heading} tabIndex={-1} className="text-xl font-semibold focus:outline-none">{dashboard ? department?.name ?? "Dashboard" : viewLabel}</h1>
+          <main className="flex min-w-0 flex-1 flex-col bg-muted">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b bg-card px-4 py-5 sm:px-8 sm:py-7">
+              <div className="flex min-w-0 items-center gap-4">
+                <span className="member-preview-header-icon grid size-12 shrink-0 place-items-center rounded-xl" aria-hidden>
+                  <ViewIcon className="size-5" />
+                </span>
+                <div className="grid min-w-0 gap-1">
+                  {department && !dashboard && <p className="text-sm text-muted-foreground">{department.name}</p>}
+                  <h1 ref={heading} tabIndex={-1} className="break-words text-2xl font-semibold tracking-tight focus:outline-none">
+                    {dashboard ? department?.name ?? "Dashboard" : viewLabel}
+                  </h1>
+                </div>
+              </div>
+              {dashboard && (manager || agent) && (
+                <div aria-label="Department leadership" className="flex flex-wrap gap-3">
+                  {manager && <div className="grid gap-1 rounded-xl border px-3 py-2">
+                    <Identity name={manager.name} avatarUrl={manager.image} size="sm" />
+                    <span className="text-xs text-muted-foreground">Department manager</span>
+                  </div>}
+                  {agent && <div className="grid gap-1 rounded-xl border px-3 py-2">
+                    <Identity name={agent.name} size="sm" />
+                    <span className="text-xs text-muted-foreground">Department agent</span>
+                  </div>}
+                </div>
+              )}
             </div>
-            {!department && data.directory.departments.length > 0 ? (
-              <DepartmentCards departments={data.directory.departments} basePath={basePath} />
-            ) : (
-              <>
-                {!department && dashboard && <p className="text-sm text-muted-foreground">This member has no department assignments.</p>}
-                <section aria-label="Shared tasks" className="grid gap-3">
-                  {dashboard && <h2 className="text-base font-semibold">All tasks</h2>}
-                  <p className="text-sm text-muted-foreground">This preview includes shared tasks only.</p>
-                  {data.tasks.length ? (
-                    <ul className="divide-y overflow-hidden rounded-lg border">
-                      {data.tasks.map(({ id, identifier, title, status }) => (
-                        <li key={id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 text-sm">
-                          {identifier && <span className="font-mono text-muted-foreground">{identifier}</span>}
-                          <span className="min-w-0 flex-1 break-words">{title}</span>
-                          <IssueStatusBadge status={status} />
-                        </li>
-                      ))}
-                    </ul>
-                  ) : <EmptyState icon={view === "inbox" ? Inbox : CircleCheck} message="No shared tasks to show." />}
-                  {data.hasMoreTasks && <p className="text-sm text-muted-foreground">Showing the 100 most recently updated tasks.</p>}
-                </section>
-              </>
-            )}
+            <div className="grid min-w-0 gap-4 p-4 sm:p-8">
+              {!department && data.directory.departments.length > 0 ? (
+                <DepartmentCards departments={data.directory.departments} basePath={basePath} />
+              ) : (
+                <>
+                  <p className="text-sm text-muted-foreground">
+                    {!department && dashboard && "This member has no department assignments. "}
+                    This preview includes shared tasks only.
+                  </p>
+                  <MemberPreviewTasks key={departmentId ?? "company"} tasks={data.tasks} view={view} hasMoreTasks={data.hasMoreTasks} />
+                </>
+              )}
+            </div>
           </main>
         </div>
       )}

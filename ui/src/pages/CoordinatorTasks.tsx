@@ -330,6 +330,8 @@ export function CoordinatorTasks({ viewControl }: { viewControl?: ReactNode } = 
   );
   const enrichItem = (item: TaskListItem): TaskListItem => ({ ...item, issue: enrichIssueRow(item.issue) });
   const narrowed = query || collection.activeFilterCount || view === "inbox" || view === "unread";
+  const canCreateInLane = !archivedView && !needsAttention;
+  const hasMatchingTasks = collection.matchingItems.length > 0;
   const empty = <EmptyState icon={narrowed ? SearchX : ListChecks}
     message={narrowed ? "No tasks match this view" : archivedView ? "No archived tasks" : needsAttention ? "No tasks need a decision." : "No tasks in this organization"}
     action={narrowed ? "Clear filters" : needsAttention || archivedView ? undefined : "New Task"}
@@ -346,8 +348,8 @@ export function CoordinatorTasks({ viewControl }: { viewControl?: ReactNode } = 
 
   if (!companyId) return <EmptyState icon={ListChecks} message="Select an organization to view tasks." />;
   if (archivedView && identitySettled && !userId) return <EmptyState icon={ListChecks} message="Sign in to view archived tasks." />;
-  return <FlyoutAppearanceProvider><TruncatedTextMarqueeProvider><section ref={listRef} className="coordinator-task-list task-row-design-preview flex min-w-0 flex-col gap-8" aria-label="Tasks">
-    <TaskListToolbar view={view} onViewChange={setView} viewControl={viewControl}
+  return <FlyoutAppearanceProvider><TruncatedTextMarqueeProvider><section ref={listRef} className="task-workspace coordinator-task-list task-row-design-preview flex min-w-0 flex-col gap-5" aria-label="Tasks">
+    <TaskListToolbar workspace view={view} onViewChange={setView} viewControl={viewControl}
       query={collection.query} onQueryChange={collection.setQuery} layout={collection.layout} onLayoutChange={collection.setLayout}
       allExpanded={collection.allExpanded} onToggleExpanded={collection.toggleExpanded} onNewTask={() => openNewIssue()}
       filters={{ enableRoutineTasksFilter: true, state: collection.filters, onChange: updateFilters, activeFilterCount: collection.activeFilterCount,
@@ -355,14 +357,22 @@ export function CoordinatorTasks({ viewControl }: { viewControl?: ReactNode } = 
     {error ? <div role="alert" className="flex items-center gap-2 text-sm text-destructive"><span>{error instanceof Error ? error.message : "Could not load tasks"}</span><Button variant="outline" size="sm" onClick={retry}>Retry</Button></div> : null}
     {rowDetailsError ? <div role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><span>Task details couldn’t load.</span><Button variant="ghost" size="sm" onClick={() => void retryRowDetails()}>Retry</Button></div> : null}
     {pending ? <p role="status" className="text-sm text-muted-foreground">Loading tasks…</p> : !error && <>
-      <div hidden={collection.layout !== "list"} className="design-task-list-panel">{collection.matchingItems.length ? <TaskList key={companyId}
+      <div hidden={collection.layout !== "list"} className="design-task-list-panel">{hasMatchingTasks ? <TaskList key={companyId}
         items={(needsAttention ? collection.matchingItems : collection.visibleItems).map(enrichItem)} allItems={collection.companyItems.map(enrichItem)}
         preferenceLocation={userId ? { companyId, collectionKey: `coordinator-tasks:${userId}` } : undefined}
         collectionKey={JSON.stringify([companyId, userId, needsAttention, deferredQuery, participantAgentId, workspaceIds, collection.view, archivedView, collection.filters])}
         sort={sort} onSortChange={setSort} preloadCompanyId={collection.layout === "list" ? companyId : null}
         getArchiveAction={getArchiveAction} issueLinkState={issueLinkState} collapsedIds={collection.collapsedIds} onCollapsedIdsChange={collection.setCollapsedIds} /> : empty}</div>
-      {collection.layout === "board" ? collection.matchingItems.length
-        ? <KanbanBoard showOverflowFades issues={collection.matchingItems.map(item => enrichIssueRow(item.issue))} agents={agents.data} onUpdateIssue={(id, data) => update.mutate({ id, data })} /> : empty : null}
+      {collection.layout === "board" && <>
+        {!hasMatchingTasks && (narrowed || !canCreateInLane) ? empty : null}
+        {(hasMatchingTasks || canCreateInLane) && <KanbanBoard
+          showOverflowFades
+          onCreateIssue={canCreateInLane ? (status) => openNewIssue({ status }) : undefined}
+          issues={collection.matchingItems.map(item => enrichIssueRow(item.issue))}
+          agents={agents.data}
+          onUpdateIssue={(id, data) => update.mutate({ id, data })}
+        />}
+      </>}
       <TaskListPagination hasMore={needsAttention ? attentionLimit < allAttentionIds.length : tasks.hasNextPage}
         isLoadingMore={isLoadingMore} error={loadMoreError} loadMore={loadMore}
         autoLoad={!deferredQuery && collection.activeFilterCount === 0} />

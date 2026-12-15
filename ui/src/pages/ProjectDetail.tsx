@@ -767,7 +767,7 @@ export function ProjectDetail() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className={cn("space-y-6", activeTab === "list" && "task-workspace")}>
       {showLeftProjectNotice ? (
         <div className="flex flex-wrap items-center gap-3 border border-yellow-300/35 bg-yellow-300/10 px-3 py-2 text-sm text-yellow-900 dark:text-yellow-100">
           <p className="min-w-0 flex-1">
@@ -802,7 +802,7 @@ export function ProjectDetail() {
           </button>
         </div>
       ) : null}
-      <div className="flex items-start gap-3">
+      <div className={cn("flex items-start gap-3", activeTab === "list" && "rounded-xl border bg-card p-5 sm:p-6")}>
         <div className="h-7 flex items-center">
           <ProjectTilePicker
             color={project.color ?? null}
@@ -816,7 +816,7 @@ export function ProjectDetail() {
             value={project.name}
             onSave={(name) => updateProject.mutate({ name })}
             as="h2"
-            className="text-xl font-bold"
+            className={activeTab === "list" ? "text-2xl font-semibold tracking-tight" : "text-xl font-bold"}
           />
           {project.pauseReason === "budget" ? (
             <div className="inline-flex items-center gap-2 rounded-full border border-red-500/30 bg-red-500/10 px-3 py-1 text-(length:--text-micro) font-medium uppercase tracking-(--tracking-caps) text-red-800 dark:text-red-200">
