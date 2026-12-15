@@ -225,7 +225,7 @@
   --composer-effort-press-scale: 1.16;
   --composer-effort-halo: 0 0 0 calc(var(--spacing) * 1.5) color-mix(in oklab, var(--tc-mode-ask) 14%, transparent);
   --radius: 0.5rem;
-  --background: #f4f6f3;
+  --background: var(--color-white);
   --background-alt: var(--muted);
   --foreground: #2e303a;
   --card: var(--color-white);

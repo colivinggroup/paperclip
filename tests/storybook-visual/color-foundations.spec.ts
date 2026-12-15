@@ -102,6 +102,6 @@ test("light proposals inherit the production palette, including portaled menus",
   await expect(page.getByLabel("Task name")).toHaveCSS("outline-style", "solid");
   await page.goto("/iframe.html?id=design-foundations-colors--text-and-interaction&viewMode=story&globals=theme:light");
   await page.getByRole("button", { name: "Columns", exact: true }).click();
-  await expect(page.getByRole("menu", { name: "Columns", exact: true })).toHaveCSS("background-color", "rgb(244, 246, 243)");
+  await expect(page.getByRole("menu", { name: "Columns", exact: true })).toHaveCSS("background-color", "rgb(255, 255, 255)");
   expect(await palette()).toEqual(production);
 });
