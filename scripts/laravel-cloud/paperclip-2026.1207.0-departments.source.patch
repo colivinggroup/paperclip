@@ -2495,7 +2495,7 @@ index 000000000..3fef8cc46
 +  );
 +}
 diff --git a/ui/src/components/IssuesList.tsx b/ui/src/components/IssuesList.tsx
-index fd04ee7f2..cee89469c 100644
+index fd04ee7f2..470f05628 100644
 --- a/ui/src/components/IssuesList.tsx
 +++ b/ui/src/components/IssuesList.tsx
 @@ -12 +12 @@ import { AgentIdentity } from "@/components/AgentIdentity";
@@ -3080,7 +3080,7 @@ index fd04ee7f2..cee89469c 100644
 +  );
 +
 +  return (
-+    <div ref={rootRef} className={cn("space-y-4", renderWorkspaceToolbar && "task-workspace")}>
++    <div ref={rootRef} className={cn("min-w-0 space-y-4", renderWorkspaceToolbar && "task-workspace")}>
 +      <IssueRowDetailsNotice error={rowDetailsError} onRetry={() => void retryRowDetails()} />
 +      {progressSummary ? (
 +        <SubIssueProgressSummaryStrip
@@ -3113,7 +3113,7 @@ index fd04ee7f2..cee89469c 100644
 +            ? (status) => openNewIssue({ ...newIssueDefaults(), status, ...(searchFilters?.departmentId ? { departmentId: searchFilters.departmentId } : {}) })
 +            : undefined}
 diff --git a/ui/src/components/KanbanBoard.tsx b/ui/src/components/KanbanBoard.tsx
-index 1407ad679..a408e8033 100644
+index 1407ad679..00ac19dde 100644
 --- a/ui/src/components/KanbanBoard.tsx
 +++ b/ui/src/components/KanbanBoard.tsx
 @@ -26 +26 @@ import type { Issue, IssueDisplayStatus, IssueStatus } from "@paperclipai/shared
@@ -3174,11 +3174,18 @@ index 1407ad679..a408e8033 100644
 +  const columns = orderedStatuses.map((status) => (
 @@ -478,0 +500 @@ export function KanbanBoard({
 +      onCreateIssue={onCreateIssue}
-@@ -496,2 +518,2 @@ export function KanbanBoard({
+@@ -496,2 +518,9 @@ export function KanbanBoard({
 -        ? <HorizontalScrollViewport label="Task board columns" contentClassName="flex gap-3 pb-4 px-2">{columns}</HorizontalScrollViewport>
 -        : <div className="flex gap-3 overflow-x-auto pb-4 -mx-2 px-2">{columns}</div>}
 +        ? <HorizontalScrollViewport label="Task board columns" contentClassName="task-board-scroll flex gap-3 pb-4 px-2">{columns}</HorizontalScrollViewport>
-+        : <div className="task-board-scroll flex gap-3 overflow-x-auto pb-4 -mx-2 px-2">{columns}</div>}
++        : <div
++            className="task-board-scroll -mx-2 flex min-w-0 gap-3 overflow-x-auto px-2 pb-4"
++            role="region"
++            aria-label="Task board columns"
++            tabIndex={0}
++          >
++            {columns}
++          </div>}
 diff --git a/ui/src/components/LegacyIssuesList.tsx b/ui/src/components/LegacyIssuesList.tsx
 index 14dbb3e48..eb2fbb31d 100644
 --- a/ui/src/components/LegacyIssuesList.tsx
@@ -4044,10 +4051,10 @@ index e7d336bca..4b0769866 100644
 +      <div className="design-toolbar-actions">{controls}{addTask}</div>
 diff --git a/ui/src/components/TaskWorkspaceToolbar.tsx b/ui/src/components/TaskWorkspaceToolbar.tsx
 new file mode 100644
-index 000000000..09150e998
+index 000000000..d9d334c60
 --- /dev/null
 +++ b/ui/src/components/TaskWorkspaceToolbar.tsx
-@@ -0,0 +1,47 @@
+@@ -0,0 +1,56 @@
 +import { ListTodo, type LucideIcon } from "lucide-react";
 +import type { ReactNode } from "react";
 +
@@ -4068,6 +4075,15 @@ index 000000000..09150e998
 +        <h1 className="break-words text-2xl font-semibold tracking-tight">{title}</h1>
 +      </div>
 +    </div>
++  );
++}
++
++export function WorkspacePageHeader({ actions, ...heading }: TaskWorkspacePresentation & { actions?: ReactNode }) {
++  return (
++    <header className="flex min-w-0 flex-wrap items-center justify-between gap-4 rounded-xl border bg-card px-4 py-4 sm:px-6 sm:py-5">
++      <TaskWorkspaceHeading {...heading} />
++      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
++    </header>
 +  );
 +}
 +
@@ -4095,6 +4111,36 @@ index 000000000..09150e998
 +    </div>
 +  );
 +}
+diff --git a/ui/src/components/access/InvitesSection.tsx b/ui/src/components/access/InvitesSection.tsx
+index 12846a865..9a78a6b6b 100644
+--- a/ui/src/components/access/InvitesSection.tsx
++++ b/ui/src/components/access/InvitesSection.tsx
+@@ -185 +185 @@ export function InvitesSection() {
+-      <section className="space-y-4 rounded-xl border border-border p-5">
++      <section className="space-y-4 rounded-xl border bg-card p-4 sm:p-5">
+@@ -286 +286 @@ export function InvitesSection() {
+-      <section className="rounded-xl border border-border">
++      <section className="rounded-xl border bg-card">
+diff --git a/ui/src/components/coordinator/CoordinatorNeedsYou.tsx b/ui/src/components/coordinator/CoordinatorNeedsYou.tsx
+index d95ea82fa..2a4554d11 100644
+--- a/ui/src/components/coordinator/CoordinatorNeedsYou.tsx
++++ b/ui/src/components/coordinator/CoordinatorNeedsYou.tsx
+@@ -6 +6 @@ import { useQuery } from "@tanstack/react-query";
+-import { ArrowLeft, ArrowUpRight, ChevronDown, FileText, Image as ImageIcon, Loader2, X } from "lucide-react";
++import { ArrowLeft, ArrowUpRight, ChevronDown, FileText, History, Image as ImageIcon, Inbox, Loader2, X } from "lucide-react";
+@@ -36,0 +37 @@ import { InboxFilter } from "@/components/InboxFilter";
++import { WorkspacePageHeader } from "@/components/TaskWorkspaceToolbar";
+@@ -443,0 +445 @@ export function CoordinatorNeedsYou() {
++    <WorkspacePageHeader title="Decision history" icon={History} />
+@@ -448 +449,0 @@ export function CoordinatorNeedsYou() {
+-      <h1 className="text-2xl font-medium">Decision history</h1>
+@@ -470 +471,5 @@ export function CoordinatorNeedsYou() {
+-    {archivedView ? <div className="flex items-center gap-2"><Button variant="ghost" size="icon-sm" aria-label="Back to Needs You" onClick={() => setView(null)}><ArrowLeft className="size-4" /></Button><h1 className="text-2xl font-medium">Archived</h1></div> : null}
++    <WorkspacePageHeader title={archivedView ? "Archived" : "Decisions"} icon={Inbox} actions={archivedView && (
++      <Button variant="outline" size="sm" aria-label="Back to Needs You" onClick={() => setView(null)}>
++        <ArrowLeft className="size-4" /> Back to Needs You
++      </Button>
++    )} />
 diff --git a/ui/src/components/issue-properties/IssueProperties.tsx b/ui/src/components/issue-properties/IssueProperties.tsx
 index a69b23282..55d21d40e 100644
 --- a/ui/src/components/issue-properties/IssueProperties.tsx
@@ -4118,6 +4164,15 @@ index a69b23282..55d21d40e 100644
 +          </PropertyRow>
 +        )}
 +
+diff --git a/ui/src/components/ui/tabs.tsx b/ui/src/components/ui/tabs.tsx
+index 03067ae16..463caa457 100644
+--- a/ui/src/components/ui/tabs.tsx
++++ b/ui/src/components/ui/tabs.tsx
+@@ -67,2 +67,2 @@ function TabsTrigger({
+-        "data-[state=active]:bg-background dark:data-[state=active]:text-foreground dark:data-[state=active]:border-input dark:data-[state=active]:bg-input/30 data-[state=active]:text-foreground",
+-        "after:bg-foreground after:absolute after:opacity-0 after:transition-opacity group-data-[orientation=horizontal]/tabs:after:inset-x-0 group-data-[orientation=horizontal]/tabs:after:bottom-(--sz-neg-5px) group-data-[orientation=horizontal]/tabs:after:h-0.5 group-data-[orientation=vertical]/tabs:after:inset-y-0 group-data-[orientation=vertical]/tabs:after:-right-1 group-data-[orientation=vertical]/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:data-[state=active]:after:opacity-100",
++        "data-[state=active]:bg-secondary data-[state=active]:text-secondary-foreground",
++        "after:bg-secondary-foreground after:absolute after:opacity-0 after:transition-opacity group-data-[orientation=horizontal]/tabs:after:inset-x-0 group-data-[orientation=horizontal]/tabs:after:bottom-(--sz-neg-5px) group-data-[orientation=horizontal]/tabs:after:h-0.5 group-data-[orientation=vertical]/tabs:after:inset-y-0 group-data-[orientation=vertical]/tabs:after:-right-1 group-data-[orientation=vertical]/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:data-[state=active]:after:opacity-100",
 diff --git a/ui/src/context/DialogContext.tsx b/ui/src/context/DialogContext.tsx
 index 0cd608db4..c6a06781c 100644
 --- a/ui/src/context/DialogContext.tsx
@@ -4181,90 +4236,209 @@ index 000000000..df1e39eeb
 +  return directory.defaultDepartmentId ? `/departments/${directory.defaultDepartmentId}` : "/departments";
 +}
 diff --git a/ui/src/index.css b/ui/src/index.css
-index 08d30c29c..d5198ec66 100644
+index 08d30c29c..b83e65275 100644
 --- a/ui/src/index.css
 +++ b/ui/src/index.css
-@@ -5617 +5617 @@ html:not(.dark) .coordinator-sidebar {
--:is(a, button).agent-identity-chip:focus-visible { outline: var(--sz-2px) solid var(--ring); outline-offset: var(--sz-2px); }
-+:is(a, button).agent-identity-chip:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-@@ -5972,0 +5973,255 @@ html:has(.design-proposal-theme) .agent-markdown-name-field [data-slot="input"],
-+
-+/* Coliving-inspired palette for the read-only workspace and department links. */
-+.department-navigation,
-+.member-preview,
-+.task-workspace,
-+html:has(.task-workspace) [data-slot="workspace-sidebar"] {
-+  --task-sidebar-surface: #ffffff;
-+  --department-nav-selected: #edf3e3;
-+  --department-nav-text: #294b30;
-+  --department-nav-muted: #53675e;
-+  --department-nav-hover: #f3f6f1;
-+}
-+
-+.member-preview,
-+.task-workspace {
-+  --background: #ffffff;
+@@ -157 +157 @@
+-  --font-sans: "InterVariable", "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
++  --font-sans: "DM Sans", "InterVariable", "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+@@ -200 +200 @@
+-  --font-heading: var(--font-sans);
++  --font-heading: Manrope, var(--font-sans);
+@@ -228 +228 @@
+-  --background: oklch(1 0 0);
++  --background: #f4f6f3;
+@@ -230,7 +230,7 @@
+-  --foreground: oklch(0.145 0 0);
+-  --card: oklch(1 0 0);
+-  --card-foreground: oklch(0.145 0 0);
+-  --popover: oklch(1 0 0);
+-  --popover-foreground: oklch(0.145 0 0);
+-  --primary: oklch(0.205 0 0);
+-  --primary-foreground: oklch(0.985 0 0);
 +  --foreground: #2e303a;
-+  --card: #ffffff;
++  --card: var(--color-white);
 +  --card-foreground: var(--foreground);
-+  --muted: #f4f6f3;
-+  --muted-foreground: #626773;
-+  --accent: var(--department-nav-hover);
-+  --accent-foreground: var(--department-nav-text);
++  --popover: var(--card);
++  --popover-foreground: var(--card-foreground);
++  --primary: #284e3b;
++  --primary-foreground: var(--color-white);
+@@ -240,7 +240,7 @@
+-  --secondary: oklch(0.97 0 0);
+-  --secondary-foreground: oklch(0.205 0 0);
+-  --muted: oklch(0.97 0 0);
+-  --muted-highlight: var(--muted);
+-  --muted-foreground: oklch(0.556 0 0);
+-  --accent: oklch(0.97 0 0);
+-  --accent-foreground: oklch(0.205 0 0);
 +  --secondary: #edf2fe;
 +  --secondary-foreground: #2e5da9;
-+  --primary: #284e3b;
-+  --primary-foreground: #ffffff;
++  --muted: #eaf0e9;
++  --muted-highlight: var(--sidebar-accent);
++  --muted-foreground: #626773;
++  --accent: #eef3ed;
++  --accent-foreground: #294b30;
+@@ -249,3 +249,3 @@
+-  --border: oklch(0.922 0 0);
+-  --input: oklch(0.922 0 0);
+-  --ring: oklch(0.708 0 0);
 +  --border: #dce3d9;
 +  --input: var(--border);
 +  --ring: #376b50;
+@@ -265,9 +265,9 @@
+-  --sidebar: oklch(0.985 0 0);
+-  --primary-sidebar-background: color-mix(in srgb, var(--border) 50%, var(--background));
+-  --sidebar-foreground: oklch(0.145 0 0);
+-  --sidebar-primary: oklch(0.205 0 0);
+-  --sidebar-primary-foreground: oklch(0.985 0 0);
+-  --sidebar-accent: oklch(0.88 0 0);
+-  --sidebar-accent-foreground: oklch(0.205 0 0);
+-  --sidebar-border: oklch(0.922 0 0);
+-  --sidebar-ring: oklch(0.708 0 0);
 +  --sidebar: var(--card);
++  --primary-sidebar-background: var(--sidebar);
 +  --sidebar-foreground: var(--foreground);
-+  --member-preview-header-icon: #f4dddd;
-+  --member-preview-header-foreground: #a34947;
-+}
-+
-+.dark :is(.department-navigation, .member-preview, .task-workspace),
-+html.dark:has(.task-workspace) [data-slot="workspace-sidebar"] {
-+  --task-sidebar-surface: #222c27;
-+  --department-nav-selected: #263e31;
-+  --department-nav-text: #d3ecd9;
-+  --department-nav-muted: #b0c6b9;
-+  --department-nav-hover: #202f27;
-+}
-+
-+.dark :is(.member-preview, .task-workspace) {
++  --sidebar-primary: var(--primary);
++  --sidebar-primary-foreground: var(--primary-foreground);
++  --sidebar-accent: #edf3e3;
++  --sidebar-accent-foreground: var(--accent-foreground);
++  --sidebar-border: var(--border);
++  --sidebar-ring: var(--ring);
+@@ -678,0 +679,2 @@
++  --workspace-heading-icon-bg: #f4dddd;
++  --workspace-heading-icon-fg: #a34947;
+@@ -682,2 +684,2 @@
+-  --background: oklch(0.205 0 0);
+-  --foreground: oklch(0.985 0 0);
 +  --background: #1a211e;
 +  --foreground: #e9eeeb;
+@@ -692 +694 @@
+-  --side-panel-fg: oklch(0.985 0 0);
++  --side-panel-fg: var(--foreground);
+@@ -696,6 +698,3 @@
+-  --card: oklch(0.205 0 0);
+-  --card-foreground: oklch(0.985 0 0);
+-  --popover: oklch(0.205 0 0);
+-  --popover-foreground: oklch(0.985 0 0);
+-  --primary: oklch(0.922 0 0);
+-  --primary-foreground: oklch(0.205 0 0);
 +  --card: #222c27;
-+  --muted: #1f2823;
-+  --muted-foreground: #b8c4bd;
-+  --secondary: #25354c;
-+  --secondary-foreground: #c5d8fb;
 +  --primary: #b6dfc4;
 +  --primary-foreground: #192b22;
+@@ -704,8 +703,7 @@
+-  --secondary: oklch(0.269 0 0);
+-  --secondary-foreground: oklch(0.985 0 0);
+-  --muted: oklch(0.269 0 0);
+-  --muted-highlight: #333333; /* Paper: --dark-color-muted-highlight. */
+-  --background-alt: oklch(0.145 0 0); /* Paper: --dark-color-background-alt. */
+-  --muted-foreground: oklch(0.708 0 0);
+-  --accent: oklch(0.269 0 0);
+-  --accent-foreground: oklch(0.985 0 0);
++  --secondary: #25354c;
++  --secondary-foreground: #c5d8fb;
++  --muted: #26312b;
++  --background-alt: #151c18;
++  --muted-foreground: #b8c4bd;
++  --accent: #293b31;
++  --accent-foreground: #d3ecd9;
+@@ -714,3 +712,2 @@
+-  --border: oklch(1 0 0 / 10%);
+-  --input: oklch(1 0 0 / 15%);
+-  --ring: oklch(0.556 0 0);
 +  --border: #3d5045;
 +  --ring: #8fc9a4;
-+  --member-preview-header-icon: #4b3032;
-+  --member-preview-header-foreground: #f5b3af;
-+}
+@@ -724,9 +721 @@
+-  --sidebar: oklch(0.205 0 0);
+-  --primary-sidebar-background: var(--muted);
+-  --sidebar-foreground: oklch(0.985 0 0);
+-  --sidebar-primary: oklch(0.488 0.243 264.376);
+-  --sidebar-primary-foreground: oklch(0.985 0 0);
+-  --sidebar-accent: oklch(0.32 0 0);
+-  --sidebar-accent-foreground: oklch(0.985 0 0);
+-  --sidebar-border: oklch(1 0 0 / 10%);
+-  --sidebar-ring: oklch(0.556 0 0);
++  --sidebar-accent: #30483a;
+@@ -756,0 +746,2 @@
++  --workspace-heading-icon-bg: #4b3032;
++  --workspace-heading-icon-fg: #f5b3af;
+@@ -853,0 +845 @@
++    font-family: var(--font-heading);
+@@ -4467,4 +4459 @@ html:has(.design-proposal-theme) [data-conversation-typography] .conversation-st
+-/* Paper color foundation, scoped to proposed stories. The other six semantic
+-   colors already match Paper's dark tokens in .dark above. Scope at html so
+-   Radix portals inherit the same values; removing the story marker restores
+-   the existing production theme. Source: Paper Dark mode frame 3LXU-2. */
++/* Keep the dark Paper reference palette local to proposal stories and their portals. */
+@@ -4472,0 +4462,6 @@ html.dark:has(.design-proposal-theme) {
++  --foreground: oklch(0.985 0 0);
++  --background-alt: oklch(0.145 0 0);
++  --muted: oklch(0.269 0 0);
++  --muted-highlight: #333333;
++  --muted-foreground: oklch(0.708 0 0);
++  --border: oklch(1 0 0 / 10%);
+@@ -5167,2 +5162,2 @@ html:has(.design-proposal-theme) .design-navigation-group-label {
+-  background: var(--muted-highlight);
+-  color: var(--foreground);
++  background: var(--secondary);
++  color: var(--secondary-foreground);
+@@ -5171,2 +5166,2 @@ html:has(.design-proposal-theme) .design-navigation-group-label {
+-[data-canonical-tabs] .canonical-tab:hover:not(:disabled) {
+-  background: var(--muted-highlight);
++[data-canonical-tabs] .canonical-tab:hover:not(:disabled, [data-state="active"], [aria-checked="true"]) {
++  background: var(--accent);
+@@ -5240,2 +5235 @@ html:has(.design-proposal-theme) .design-navigation-group-label {
+-/* Coordinator workspace: the approved Precision palette with Editorial
+-   reading rhythm. This scope leaves the classic interface and its tokens intact. */
++/* Coordinator-specific conversation and layout tokens. */
+@@ -5249 +5242,0 @@ html:has(.design-proposal-theme) .design-navigation-group-label {
+-  --background: #fafafa;
+@@ -5252,11 +5244,0 @@ html:has(.design-proposal-theme) .design-navigation-group-label {
+-  --foreground: #262626;
+-  --card: #ffffff;
+-  --card-foreground: var(--foreground);
+-  --sidebar: #f1f1f1;
+-  --sidebar-accent: #e3e3e3;
+-  --sidebar-accent-foreground: #202020;
+-  --border: #dedede;
+-  --muted: #eeeeee;
+-  --muted-foreground: #6d6d6d;
+-  --accent: #ebebeb;
+-  --accent-foreground: var(--foreground);
+@@ -5272,10 +5253,0 @@ html:has(.design-proposal-theme) .design-navigation-group-label {
+-  --background: #191919;
+-  --foreground: #ecece8;
+-  --card: #222222;
+-  --sidebar: #202020;
+-  --sidebar-accent: #343432;
+-  --sidebar-accent-foreground: #f1f1ed;
+-  --border: #3a3a38;
+-  --muted: #2a2a28;
+-  --muted-foreground: #a5a5a0;
+-  --accent: #30302e;
+@@ -5300 +5272 @@ html.dark .coordinator-workspace [data-sidebar-account] { background: var(--prim
+-html:not(.dark) .coordinator-sidebar {
++.coordinator-sidebar {
+@@ -5617 +5589 @@ html:not(.dark) .coordinator-sidebar {
+-:is(a, button).agent-identity-chip:focus-visible { outline: var(--sz-2px) solid var(--ring); outline-offset: var(--sz-2px); }
++:is(a, button).agent-identity-chip:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+@@ -5972,0 +5945,161 @@ html:has(.design-proposal-theme) .agent-markdown-name-field [data-slot="input"],
 +
 +.department-navigation a,
 +.member-preview-fallback-nav a {
-+  color: var(--department-nav-muted);
++  color: var(--muted-foreground);
 +  min-height: 2.5rem;
 +}
 +
 +.department-navigation a:hover,
 +.member-preview-fallback-nav a:hover {
-+  background-color: var(--department-nav-hover);
-+  color: var(--department-nav-text);
++  background-color: var(--accent);
++  color: var(--sidebar-accent-foreground);
 +}
 +
 +.department-navigation a[aria-current="page"],
 +.member-preview-fallback-nav a[aria-current="page"] {
-+  background-color: var(--department-nav-selected);
-+  color: var(--department-nav-text);
++  background-color: var(--sidebar-accent);
++  color: var(--sidebar-accent-foreground);
 +}
 +
 +.department-navigation [data-department-expanded] > a:not([aria-current="page"]) {
@@ -4272,35 +4446,29 @@ index 08d30c29c..d5198ec66 100644
 +}
 +
 +.department-navigation [data-department-expanded="true"] > a {
-+  color: var(--department-nav-text);
++  color: var(--sidebar-accent-foreground);
 +  font-weight: 600;
 +}
 +
 +.department-navigation [data-department-expanded] > a:not([aria-current="page"]):hover {
-+  background-color: var(--department-nav-hover);
++  background-color: var(--accent);
 +}
 +
 +.member-preview-header-icon,
 +.task-workspace-heading-icon {
-+  background-color: var(--member-preview-header-icon);
-+  color: var(--member-preview-header-foreground);
++  background-color: var(--workspace-heading-icon-bg);
++  color: var(--workspace-heading-icon-fg);
 +}
 +
 +/* The Tasks surfaces share the workspace palette while preserving task status cues. */
 +.task-workspace {
-+  --task-workspace-lane: #f1f1f1;
-+  --task-workspace-lane-over: #edf3e3;
-+  --task-workspace-hairline: #e6e7eb;
++  --task-workspace-lane: var(--muted);
++  --task-workspace-lane-over: var(--sidebar-accent);
++  --task-workspace-hairline: var(--border);
 +  --task-list-surface: var(--card);
 +  --task-list-header-height: calc(var(--spacing) * 11);
 +  --task-row-height-comfortable: calc(var(--spacing) * 11);
 +  color: var(--foreground);
-+}
-+
-+.dark .task-workspace {
-+  --task-workspace-lane: #252f2a;
-+  --task-workspace-lane-over: #34483c;
-+  --task-workspace-hairline: #35433c;
 +}
 +
 +.task-workspace-view-switch {
@@ -4325,11 +4493,6 @@ index 08d30c29c..d5198ec66 100644
 +.task-workspace button:focus-visible {
 +  outline: 2px solid var(--ring);
 +  outline-offset: 2px;
-+}
-+
-+.task-workspace [data-slot="tabs-trigger"][data-state="active"] {
-+  color: var(--secondary-foreground);
-+  background: var(--secondary);
 +}
 +
 +.task-workspace .task-list-column-header {
@@ -4393,20 +4556,11 @@ index 08d30c29c..d5198ec66 100644
 +  display: none;
 +}
 +
-+html:has(.task-workspace) [data-slot="workspace-sidebar"] {
-+  background-color: var(--task-sidebar-surface);
-+  --sidebar-accent: var(--department-nav-selected);
-+  --sidebar-accent-foreground: var(--department-nav-text);
-+  --design-sidebar-item-highlight: var(--department-nav-selected);
-+  --design-sidebar-item-active-foreground: var(--department-nav-text);
++[data-slot="workspace-sidebar"] {
++  background-color: var(--sidebar);
 +}
 +
-+html:has(.task-workspace) [data-slot="workspace-sidebar"] a[aria-current="page"] {
-+  background-color: var(--department-nav-selected);
-+  color: var(--department-nav-text);
-+}
-+
-+html:has(.task-workspace) [data-slot="workspace-sidebar"] nav a {
++[data-slot="workspace-sidebar"] nav a {
 +  min-height: calc(var(--spacing) * 9);
 +}
 +
@@ -4426,22 +4580,8 @@ index 08d30c29c..d5198ec66 100644
 +  font-display: swap;
 +}
 +
-+:root {
-+  --task-workspace-body-font: "DM Sans", var(--font-sans);
-+  --task-workspace-heading-font: Manrope, var(--task-workspace-body-font);
-+}
-+
-+.task-workspace,
-+.member-preview,
-+html:has(.task-workspace) [data-slot="workspace-sidebar"] {
-+  font-family: var(--task-workspace-body-font);
-+}
-+
-+.task-workspace-heading h1,
-+.task-workspace h2,
-+.task-board-column-title,
-+.member-preview h1 {
-+  font-family: var(--task-workspace-heading-font);
++.task-board-column-title {
++  font-family: var(--font-heading);
 +}
 diff --git a/ui/src/lib/company-routes.ts b/ui/src/lib/company-routes.ts
 index a4935c7a1..6ace9aca8 100644
@@ -4450,13 +4590,32 @@ index a4935c7a1..6ace9aca8 100644
 @@ -2,0 +3 @@ const BOARD_ROUTE_ROOTS = new Set([
 +  "departments",
 diff --git a/ui/src/pages/CompanyAccess.tsx b/ui/src/pages/CompanyAccess.tsx
-index a1ef955ad..1733ef2ba 100644
+index a1ef955ad..186286b61 100644
 --- a/ui/src/pages/CompanyAccess.tsx
 +++ b/ui/src/pages/CompanyAccess.tsx
 @@ -8 +8 @@ import {
 -import { Shield, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 +import { LogIn, Shield, ShieldCheck, Trash2, UserPlus } from "lucide-react";
-@@ -414 +414,8 @@ export function CompanyAccess() {
+@@ -33,0 +34 @@ import { PageTabBar } from "@/components/PageTabBar";
++import { WorkspacePageHeader } from "@/components/TaskWorkspaceToolbar";
+@@ -290,11 +291,5 @@ export function CompanyAccess() {
+-      <div className="flex flex-wrap items-center justify-between gap-3">
+-        <div className="flex items-center gap-2">
+-          <ShieldCheck className="h-5 w-5 text-muted-foreground" />
+-          <h1 className="text-lg font-semibold">Organization Members</h1>
+-        </div>
+-        {cloudInviteUrl && (
+-          <Button asChild>
+-            <a href={cloudInviteUrl}><UserPlus />Invite people</a>
+-          </Button>
+-        )}
+-      </div>
++      <WorkspacePageHeader title="Organization Members" icon={ShieldCheck} actions={cloudInviteUrl && (
++        <Button asChild>
++          <a href={cloudInviteUrl}><UserPlus />Invite people</a>
++        </Button>
++      )} />
+@@ -414 +409,8 @@ export function CompanyAccess() {
 -                      <div className="flex justify-end gap-2">
 +                      <div className="flex flex-wrap justify-end gap-3">
 +                        {member.canPreview && (
@@ -4496,10 +4655,10 @@ index b9fe6aa25..3244536f6 100644
 +      </>}
 diff --git a/ui/src/pages/Departments.tsx b/ui/src/pages/Departments.tsx
 new file mode 100644
-index 000000000..cb68c49a9
+index 000000000..cd1854c86
 --- /dev/null
 +++ b/ui/src/pages/Departments.tsx
-@@ -0,0 +1,222 @@
+@@ -0,0 +1,223 @@
 +import { useEffect, useState, type FormEvent } from "react";
 +import { useMutation, useQueryClient } from "@tanstack/react-query";
 +import { ArrowUpRight, Building2, CircleCheck, House, Inbox, LayoutDashboard, Plus } from "lucide-react";
@@ -4508,7 +4667,7 @@ index 000000000..cb68c49a9
 +import { DepartmentCards } from "../components/DepartmentCards";
 +import { EmptyState } from "../components/EmptyState";
 +import { QueryErrorState } from "../components/QueryView";
-+import { TaskWorkspaceHeading } from "../components/TaskWorkspaceToolbar";
++import { WorkspacePageHeader } from "../components/TaskWorkspaceToolbar";
 +import { Button } from "../components/ui/button";
 +import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "../components/ui/dialog";
 +import { Input } from "../components/ui/input";
@@ -4659,28 +4818,29 @@ index 000000000..cb68c49a9
 +  const base = department ? `/departments/${department.id}` : "";
 +
 +  return (
-+    <div className="grid gap-5">
-+      {!departmentView && <header className="task-workspace flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-5">
-+        <TaskWorkspaceHeading title={department?.name ?? "Dashboard"} icon={department ? House : LayoutDashboard} />
-+        <div className="flex flex-wrap gap-2">
-+          {department && !departmentView && canManage && <Button asChild variant="ghost"><Link to="/departments">Manage departments</Link></Button>}
-+          {canManage && !departmentView && <Button variant={department ? "outline" : "default"} onClick={() => setEditing(true)}>{department ? "Edit department" : "New department"}</Button>}
++    <div className="grid grid-cols-1 gap-5">
++      {!departmentView && <WorkspacePageHeader
++        title={department?.name ?? "Dashboard"}
++        icon={department ? House : LayoutDashboard}
++        actions={(canManage || department) && <>
++          {department && canManage && <Button asChild variant="ghost"><Link to="/departments">Manage departments</Link></Button>}
++          {canManage && <Button variant={department ? "outline" : "default"} onClick={() => setEditing(true)}>{department ? "Edit department" : "New department"}</Button>}
 +          {department && <Button onClick={() => openNewIssue({ departmentId: department.id })}><Plus className="size-4" /> New task</Button>}
-+        </div>
-+      </header>}
++        </>}
++      />}
 +      {department ? (
 +        <>
 +          {!departmentView && (
 +            <div className="grid gap-3 sm:grid-cols-2">
-+              <Link to={`${base}/inbox`} className="flex items-center gap-2 rounded-lg border p-4 font-medium hover:bg-accent">
++              <Link to={`${base}/inbox`} className="flex items-center gap-2 rounded-xl border bg-card p-4 font-medium hover:bg-accent">
 +                <Inbox className="size-4" aria-hidden /> Inbox <ArrowUpRight className="ml-auto size-4 text-muted-foreground" aria-hidden />
 +              </Link>
-+              <Link to={`${base}/mine`} className="flex items-center gap-2 rounded-lg border p-4 font-medium hover:bg-accent">
++              <Link to={`${base}/mine`} className="flex items-center gap-2 rounded-xl border bg-card p-4 font-medium hover:bg-accent">
 +                <CircleCheck className="size-4" aria-hidden /> My tasks <ArrowUpRight className="ml-auto size-4 text-muted-foreground" aria-hidden />
 +              </Link>
 +            </div>
 +          )}
-+          {!departmentView && <section aria-label="Department team" className="grid gap-4 rounded-lg border p-4 sm:grid-cols-2">
++          {!departmentView && <section aria-label="Department team" className="grid gap-4 rounded-xl border bg-card p-4 sm:grid-cols-2">
 +            <div className="grid content-start gap-2">
 +              <h2 className="text-sm font-medium">Manager</h2>
 +              <p className="text-sm text-muted-foreground">{manager?.name ?? (department.managerUserId ? "Unavailable" : "Unassigned")}</p>
@@ -4698,7 +4858,7 @@ index 000000000..cb68c49a9
 +              ))}</ul> : <p className="text-sm text-muted-foreground">No bots assigned.</p>}
 +            </div>
 +          </section>}
-+          <section aria-label="Department tasks" className="grid gap-3">
++          <section aria-label="Department tasks" className="grid grid-cols-1 gap-3">
 +            {!departmentView && <h2 className="text-base font-semibold">All tasks</h2>}
 +            <OrganizationIssues key={`${department.id}:${departmentView ?? "overview"}`}
 +              departmentId={department.id} departmentView={taskView}
@@ -5041,3 +5201,18 @@ index 706823afc..23fa68542 100644
 @@ -803 +803 @@ export function ProjectDetail() {
 -            className="text-xl font-bold"
 +            className={activeTab === "list" ? "text-2xl font-semibold tracking-tight" : "text-xl font-bold"}
+diff --git a/ui/src/pages/WhatNeedsMe.tsx b/ui/src/pages/WhatNeedsMe.tsx
+index edbd1e751..a3195c5a0 100644
+--- a/ui/src/pages/WhatNeedsMe.tsx
++++ b/ui/src/pages/WhatNeedsMe.tsx
+@@ -54,0 +55 @@ import { AttentionQueueRow } from "../components/AttentionQueueRow";
++import { WorkspacePageHeader } from "../components/TaskWorkspaceToolbar";
+@@ -616,3 +617,2 @@ function ClassicWhatNeedsMe() {
+-        <div className="flex items-center justify-between gap-3">
+-          <h1 className="text-xl font-bold">Decisions</h1>
+-          <Button variant="ghost" size="sm" onClick={() => setHistoryOpen(true)}>
++        <WorkspacePageHeader title="Decisions" icon={Inbox} actions={
++          <Button variant="outline" size="sm" onClick={() => setHistoryOpen(true)}>
+@@ -622 +622 @@ function ClassicWhatNeedsMe() {
+-        </div>
++        } />

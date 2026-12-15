@@ -73,13 +73,13 @@ test("task hover and portaled menus share the palette; production stories restor
 
   // The CSS scope must disappear with its marker, even within the same document.
   await page.locator(".design-proposal-theme").evaluate(element => element.classList.remove("design-proposal-theme"));
-  await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--background").trim())).toBe("oklch(0.205 0 0)");
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--background").trim())).toBe("#1a211e");
   await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--muted-alt").trim())).toBe("");
-  await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--ring").trim())).toBe("oklch(0.556 0 0)");
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--ring").trim())).toBe("#8fc9a4");
   await page.goto("/iframe.html?id=foundations-primitive-matrix--all-primitives&viewMode=story&globals=theme:dark");
   await expect(page.getByRole("heading", { name: "Primitives and interaction states", exact: true })).toBeVisible();
   await expect(page.locator(".design-proposal-theme")).toHaveCount(0);
-  await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--background").trim())).toBe("oklch(0.205 0 0)");
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--background").trim())).toBe("#1a211e");
 });
 
 test("light proposals inherit the production palette, including portaled menus", async ({ page }) => {
@@ -97,11 +97,11 @@ test("light proposals inherit the production palette, including portaled menus",
   await expect(page.locator('tr[data-token="background"] [data-token-value]')).toHaveText(production.background);
   await page.goto("/iframe.html?id=design-foundations-colors--surfaces-and-elevation&viewMode=story&globals=theme:light");
   await expect(page.getByLabel("Task name")).toBeVisible();
-  await expect(page.locator('[data-slot="card"][data-elevation="middle"]')).toHaveCSS("background-color", "oklch(0.97 0 0)");
+  await expect(page.locator('[data-slot="card"][data-elevation="middle"]')).toHaveCSS("background-color", "rgb(237, 242, 254)");
   await page.getByLabel("Task name").focus();
   await expect(page.getByLabel("Task name")).toHaveCSS("outline-style", "solid");
   await page.goto("/iframe.html?id=design-foundations-colors--text-and-interaction&viewMode=story&globals=theme:light");
   await page.getByRole("button", { name: "Columns", exact: true }).click();
-  await expect(page.getByRole("menu", { name: "Columns", exact: true })).toHaveCSS("background-color", "oklch(1 0 0)");
+  await expect(page.getByRole("menu", { name: "Columns", exact: true })).toHaveCSS("background-color", "rgb(244, 246, 243)");
   expect(await palette()).toEqual(production);
 });

@@ -17,3 +17,5 @@ The department overlay was built from the same December 7 source revision. The a
 Startup applies the department migrations through Paperclip's migration runner. Verify that the department table, nullable task reference, and concurrent lookup index are installed. Then check the department settings form and the approval capability endpoint. A rollback to the approval-only release can leave the additive department schema in place.
 
 The Tasks redesign updates the overlay's browser build and bundled fonts. It carries forward the existing server, shared, and database files without changes. After deployment, verify that Tasks loads the new stylesheet and fonts, and check the department task list, project board, and read-only member preview.
+
+The unified theme and board scrolling update only the browser assets. Verify the palette on Members and Invites and on Decisions. On the department dashboard, switch All tasks to Board and confirm that the columns scroll while the toolbar stays in place.

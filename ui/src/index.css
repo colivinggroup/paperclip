@@ -4543,12 +4543,15 @@ html:has(.design-proposal-theme) [data-conversation-typography] :is(
   }
 }
 
-/* Paper color foundation, scoped to proposed stories. The other six semantic
-   colors already match Paper's dark tokens in .dark above. Scope at html so
-   Radix portals inherit the same values; removing the story marker restores
-   the existing production theme. Source: Paper Dark mode frame 3LXU-2. */
+/* Keep the dark Paper reference palette local to proposal stories and their portals. */
 html.dark:has(.design-proposal-theme) {
   --background: #1a1a1a;
+  --foreground: oklch(0.985 0 0);
+  --background-alt: oklch(0.145 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-highlight: #333333;
+  --muted-foreground: oklch(0.708 0 0);
+  --border: oklch(1 0 0 / 10%);
   --muted-alt: #202020;
   --card: var(--background);
   --card-foreground: var(--muted-foreground);

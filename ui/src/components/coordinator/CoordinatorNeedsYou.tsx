@@ -473,7 +473,7 @@ export function CoordinatorNeedsYou() {
 
   return <LayoutGroup id="coordinator-decisions"><section className="coordinator-needs-you w-full space-y-6" aria-label="Inbox">
     <WorkspacePageHeader title={archivedView ? "Archived" : "Decisions"} icon={Inbox} actions={archivedView && (
-      <Button variant="outline" size="sm" onClick={() => setView(null)}>
+      <Button variant="outline" size="sm" aria-label="Back to Needs You" onClick={() => setView(null)}>
         <ArrowLeft className="size-4" /> Back to Needs You
       </Button>
     )} />
