@@ -24,17 +24,17 @@ vi.mock("@/hooks/useCoordinatorWorkspaceEnabled", () => ({
   useCoordinatorWorkspaceEnabled: () => ({ userId: scope.userId, loaded: true }),
 }));
 
-it("allows task creation on an empty board and remembers the layout per viewer and organization", async () => {
+it("remembers the board layout per viewer and organization and gates lane creation by view", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("fetch", vi.fn(async () => Response.json([])));
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
-  const render = (navigation: number) => act(async () => {
+  const render = (navigation: number, view = "all") => act(async () => {
     root.render(
       <QueryClientProvider client={client}>
-        <MemoryRouter key={navigation} initialEntries={["/issues?view=all"]}>
+        <MemoryRouter key={navigation} initialEntries={[`/issues?view=${view}`]}>
           <TooltipProvider>
             <CoordinatorTasks />
           </TooltipProvider>
@@ -54,6 +54,16 @@ it("allows task creation on an empty board and remembers the layout per viewer a
     expect(addInProgress).not.toBeNull();
     await act(async () => addInProgress.click());
     expect(noop).toHaveBeenCalledWith({ status: "in_progress" });
+
+    await render(3, "archived");
+    expect(pressed("Board view")).toBe("true");
+    await vi.waitFor(() => expect(container.textContent).toContain("No archived tasks"));
+    expect(button("Add task in In progress")).toBeNull();
+    await render(4, "needs_attention");
+    expect(pressed("Board view")).toBe("true");
+    await vi.waitFor(() => expect(container.textContent).toContain("No tasks need a decision."));
+    expect(button("Add task in In progress")).toBeNull();
+
     await render(1);
     expect(pressed("Board view")).toBe("true");
 

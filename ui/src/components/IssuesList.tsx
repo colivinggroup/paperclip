@@ -2127,7 +2127,9 @@ function StreamlinedIssuesList({
           initialVisibleCount={viewState.boardColumnPageSize}
           revealIncrement={viewState.boardColumnPageSize}
           onUpdateIssue={onUpdateIssue}
-          onCreateIssue={renderWorkspaceToolbar ? (status) => openNewIssue({ ...newIssueDefaults(), status, ...(searchFilters?.departmentId ? { departmentId: searchFilters.departmentId } : {}) }) : undefined}
+          onCreateIssue={renderWorkspaceToolbar && searchFilters?.inboxArchive !== "archived"
+            ? (status) => openNewIssue({ ...newIssueDefaults(), status, ...(searchFilters?.departmentId ? { departmentId: searchFilters.departmentId } : {}) })
+            : undefined}
         />
       ) : (
         <div className="-mx-2 sm:mx-0">

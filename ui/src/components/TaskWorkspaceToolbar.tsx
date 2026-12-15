@@ -33,9 +33,9 @@ export function TaskWorkspaceToolbar({ heading, actions, search, views, controls
     <div role="toolbar" aria-label={label} className="task-workspace-toolbar overflow-hidden rounded-xl border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6 sm:py-5">
         {heading}
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-3 sm:ml-auto sm:flex-none">
+        <div className="flex w-full min-w-0 max-w-full flex-wrap items-center gap-3 sm:ml-auto sm:w-auto">
           {actions}
-          <div className="task-workspace-search min-w-0 flex-1 sm:flex-none">{search}</div>
+          <div className="task-workspace-search min-w-0 max-w-full grow basis-(--sz-160px) sm:flex-none">{search}</div>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-t px-4 py-3 sm:px-6">

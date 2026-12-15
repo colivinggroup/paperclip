@@ -2054,7 +2054,9 @@ export function IssuesList({
           initialVisibleCount={viewState.boardColumnPageSize}
           revealIncrement={viewState.boardColumnPageSize}
           onUpdateIssue={onUpdateIssue}
-          onCreateIssue={renderWorkspaceToolbar ? (status) => openNewIssue({ ...newIssueDefaults(), status, ...(searchFilters?.departmentId ? { departmentId: searchFilters.departmentId } : {}) }) : undefined}
+          onCreateIssue={renderWorkspaceToolbar && searchFilters?.inboxArchive !== "archived"
+            ? (status) => openNewIssue({ ...newIssueDefaults(), status, ...(searchFilters?.departmentId ? { departmentId: searchFilters.departmentId } : {}) })
+            : undefined}
         />
       ) : (
         <>
