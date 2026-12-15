@@ -414,13 +414,13 @@ diff --git a/server/src/routes/issues.ts b/server/src/routes/issues.ts
 @@ -13318 +13323 @@
 -      const approvals = await issueApprovalsSvc.listApprovalsForIssue(id);
 +      const approvals = await issueApprovalsSvc.listApprovalsForIssue(id, req.actor.type === "board" ? req.actor.userId : null);
-@@ -13694,0 +13700 @@
-+        departmentId,
-@@ -14119,0 +14126,4 @@
+@@ -13692,0 +13698,4 @@
 +      const departmentId = createBody.departmentId === undefined && !createBody.parentId &&
 +        (createBody.scope === undefined || createBody.scope === "board") && req.actor.type === "board" && req.actor.userId
 +        ? await defaultDepartmentPlacement(db, companyId, req.actor.userId)
 +        : createBody.departmentId;
+@@ -13694,0 +13704 @@
++        departmentId,
 @@ -15153 +15163 @@
 -        ["status", "assigneeAgentId", "assigneeUserId", "blockedByIssueIds", "parentId", "projectId"].some(key => req.body[key] !== undefined);
 +        ["status", "assigneeAgentId", "assigneeUserId", "blockedByIssueIds", "parentId", "projectId", "departmentId"].some(key => req.body[key] !== undefined);

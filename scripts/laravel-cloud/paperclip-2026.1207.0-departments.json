@@ -1,5 +1,5 @@
 {
-  "archive": "a861959ab462c915fb1be9c697c8c68a65efc11b5fcfab10025ba7f0fd48d6a3",
+  "archive": "774cbbb7ab4c69882f5e8acc365fb5373e09b338e33de0b43e2436aba90ceb1e",
   "files": {
     "db/dist/client.js": {
       "original": "edf921d8c9d3312670602b46ffe92af5c414f0e596927e84b4a3af85549836a5",
@@ -39,7 +39,7 @@
     },
     "server/dist/routes/issues.js": {
       "original": "cdbdbe4e501545f9ffc6264d7f765e3704221b27b00f4102c828ae281ff8bc0c",
-      "patched": "20f1e7552616105f84069a95d1bc4b3299d8f4c40e86e8383cd375c0a3bbba5a"
+      "patched": "bc174b0735bc990dc29372b9b0c46a7bd3cb1b68a75a74950bbdaea1eb79bd57"
     },
     "server/dist/services/department-placement.js": {
       "original": null,
