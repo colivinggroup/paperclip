@@ -13,7 +13,7 @@ export function DepartmentCards({ departments, basePath = "/departments" }: {
         const agentCount = botAgentIds.length + Number(Boolean(leadAgentId));
         return (
           <li key={id}>
-            <Link to={`${basePath}/${id}/inbox`} className="flex h-full flex-col gap-3 rounded-lg border bg-card p-5 text-card-foreground hover:bg-accent">
+            <Link to={`${basePath}/${id}`} className="flex h-full flex-col gap-3 rounded-lg border bg-card p-5 text-card-foreground hover:bg-accent">
               <span className="flex items-center justify-between">
                 <Building2 className="size-5" aria-hidden />
                 <ArrowUpRight className="size-4 text-muted-foreground" aria-hidden />

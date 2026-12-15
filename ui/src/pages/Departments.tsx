@@ -1,11 +1,12 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowUpRight, Building2, CircleCheck, Inbox, Plus } from "lucide-react";
+import { ArrowUpRight, Building2, CircleCheck, House, Inbox, LayoutDashboard, Plus } from "lucide-react";
 import type { Department, DepartmentInput } from "@paperclipai/shared";
 import { departmentsApi } from "../api/departments";
 import { DepartmentCards } from "../components/DepartmentCards";
 import { EmptyState } from "../components/EmptyState";
 import { QueryErrorState } from "../components/QueryView";
+import { TaskWorkspaceHeading } from "../components/TaskWorkspaceToolbar";
 import { Button } from "../components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "../components/ui/dialog";
 import { Input } from "../components/ui/input";
@@ -158,9 +159,7 @@ export function Departments() {
   return (
     <div className="grid gap-5">
       {!departmentView && <header className="task-workspace flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-5">
-        <div className="grid gap-1">
-          <h1 className="text-xl font-semibold">{department?.name ?? "Dashboard"}</h1>
-        </div>
+        <TaskWorkspaceHeading title={department?.name ?? "Dashboard"} icon={department ? House : LayoutDashboard} />
         <div className="flex flex-wrap gap-2">
           {department && !departmentView && canManage && <Button asChild variant="ghost"><Link to="/departments">Manage departments</Link></Button>}
           {canManage && !departmentView && <Button variant={department ? "outline" : "default"} onClick={() => setEditing(true)}>{department ? "Edit department" : "New department"}</Button>}

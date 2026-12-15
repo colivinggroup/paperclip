@@ -25,6 +25,14 @@ describe("company routes", () => {
     expect(applyCompanyPrefix("/tasks", "PAP")).toBe("/PAP/tasks");
   });
 
+  it("keeps department dashboards and task links in the active company", () => {
+    const dashboard = "/departments/285aea40-bcb5-4d51-9e67-25973cc9da95";
+    expect(applyCompanyPrefix("/departments", "PAP")).toBe("/PAP/departments");
+    expect(applyCompanyPrefix(dashboard, "PAP")).toBe(`/PAP${dashboard}`);
+    expect(applyCompanyPrefix(`${dashboard}/inbox`, "PAP")).toBe(`/PAP${dashboard}/inbox`);
+    expect(toCompanyRelativePath(`/PAP${dashboard}`)).toBe(dashboard);
+  });
+
   it("treats execution workspace paths as board routes that need a company prefix", () => {
     expect(isBoardPathWithoutPrefix("/execution-workspaces/workspace-123")).toBe(true);
     expect(isBoardPathWithoutPrefix("/execution-workspaces/workspace-123/routines")).toBe(true);

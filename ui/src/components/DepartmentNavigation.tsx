@@ -44,13 +44,10 @@ export function DepartmentNavigation({
         const active = activeId === id;
         return (
           <div key={id} className="grid gap-1.5" data-department-expanded={active}>
-            <Item to={`${base}/inbox`} label={name} icon={Building2} active={false} className={itemClassName} end
+            <Item to={base} label={name} icon={Building2} className={itemClassName} end
               trailing={active ? <ChevronDown className="size-4" aria-hidden /> : <ChevronRight className="size-4" aria-hidden />} />
             {active && (
-              <div className="ml-5 grid gap-1.5 border-l pl-1">
-                {taskLinks(base)}
-                <Item to={base} label="Overview" icon={LayoutDashboard} end className={itemClassName} />
-              </div>
+              <div className="ml-5 grid gap-1.5 border-l pl-1">{taskLinks(base)}</div>
             )}
           </div>
         );
