@@ -1,10 +1,12 @@
 diff --git a/packages/db/src/client.ts b/packages/db/src/client.ts
+index 303d460e8..9fca5ae09 100644
 --- a/packages/db/src/client.ts
 +++ b/packages/db/src/client.ts
-@@ -861,0 +862 @@
+@@ -861,0 +862 @@ const MIGRATIONS_WITH_TOP_LEVEL_STATEMENTS = new Set([
 +  "0529_department_task_lookup.sql",
 diff --git a/packages/db/src/migrations/0528_faithful_post.sql b/packages/db/src/migrations/0528_faithful_post.sql
 new file mode 100644
+index 000000000..046b0b0fa
 --- /dev/null
 +++ b/packages/db/src/migrations/0528_faithful_post.sql
 @@ -0,0 +1,17 @@
@@ -27,34 +29,25 @@ new file mode 100644
 +ALTER TABLE "issues" ADD CONSTRAINT "issues_department_id_departments_id_fk" FOREIGN KEY ("department_id") REFERENCES "public"."departments"("id") ON DELETE set null ON UPDATE no action NOT VALID;
 diff --git a/packages/db/src/migrations/0529_department_task_lookup.sql b/packages/db/src/migrations/0529_department_task_lookup.sql
 new file mode 100644
+index 000000000..41cc5a6a4
 --- /dev/null
 +++ b/packages/db/src/migrations/0529_department_task_lookup.sql
 @@ -0,0 +1 @@
 +CREATE INDEX CONCURRENTLY IF NOT EXISTS "issues_company_department_idx" ON "issues" USING btree ("company_id","department_id");
 diff --git a/packages/db/src/migrations/meta/_journal.json b/packages/db/src/migrations/meta/_journal.json
---- a/packages/db/src/migrations/meta/_journal.json
-+++ b/packages/db/src/migrations/meta/_journal.json
-@@ -3587,0 +3588,14 @@
-+    },
-+    {
-+      "idx": 512,
-+      "version": "7",
-+      "when": 1797341019718,
-+      "tag": "0528_faithful_post",
-+      "breakpoints": true
-+    },
-+    {
-+      "idx": 513,
-+      "version": "7",
-+      "when": 1797341019719,
-+      "tag": "0529_department_task_lookup",
-+      "breakpoints": true
-@@ -3590 +3604 @@
--}
-\ No newline at end of file
-+}
+index 2258adff6de37b1b60f34aa49ea938153c4c76c5..67733663ebd0cb194b7fe0235ead617ce921a46a 100644
+GIT binary patch
+delta 120
+zcmcb1i{;-PmWC~i0lL!-bQm4A&5cbA4Gb;K4J~xI6u>~KBr#pdN<qoM)W{+}Eitns
+zBds(iz97GN@<la^>DP1^bvWUgrZZ|X3QHJS#;2qfBo>wArskEzmn0Tv$LHkdXO~W9
+O<WQa-pv%a{$OQn5q$8gI
+
+delta 18
+Zcmex&hvnKWmWC~i0lI8l3JS4YwE#|_26+Gg
+
 diff --git a/packages/db/src/schema/departments.ts b/packages/db/src/schema/departments.ts
 new file mode 100644
+index 000000000..4e4918c3e
 --- /dev/null
 +++ b/packages/db/src/schema/departments.ts
 @@ -0,0 +1,18 @@
@@ -77,21 +70,24 @@ new file mode 100644
 +  uniqueIndex("departments_company_name_uq").on(table.companyId, sql`lower(${table.name})`),
 +]);
 diff --git a/packages/db/src/schema/index.ts b/packages/db/src/schema/index.ts
+index 4f5288a6d..07e8454f6 100644
 --- a/packages/db/src/schema/index.ts
 +++ b/packages/db/src/schema/index.ts
-@@ -33,0 +34 @@
+@@ -33,0 +34 @@ export { projectMemberships } from "./project_memberships.js";
 +export { departments } from "./departments.js";
 diff --git a/packages/db/src/schema/issues.ts b/packages/db/src/schema/issues.ts
+index 40e929241..23f07b05b 100644
 --- a/packages/db/src/schema/issues.ts
 +++ b/packages/db/src/schema/issues.ts
-@@ -17,0 +18 @@
+@@ -17,0 +18 @@ import { agents } from "./agents.js";
 +import { departments } from "./departments.js";
-@@ -37,0 +39 @@
+@@ -37,0 +39 @@ export const issues = pgTable(
 +    departmentId: uuid("department_id").references(() => departments.id, { onDelete: "set null" }),
-@@ -149,0 +152 @@
+@@ -149,0 +152 @@ export const issues = pgTable(
 +    departmentIdx: index("issues_company_department_idx").on(table.companyId, table.departmentId),
 diff --git a/packages/shared/src/departments.ts b/packages/shared/src/departments.ts
 new file mode 100644
+index 000000000..ceca427da
 --- /dev/null
 +++ b/packages/shared/src/departments.ts
 @@ -0,0 +1,28 @@
@@ -124,25 +120,29 @@ new file mode 100644
 +  defaultDepartmentId: string | null;
 +};
 diff --git a/packages/shared/src/index.ts b/packages/shared/src/index.ts
+index 076c2aba1..22964b457 100644
 --- a/packages/shared/src/index.ts
 +++ b/packages/shared/src/index.ts
-@@ -3201,0 +3202,2 @@
+@@ -3201,0 +3202,2 @@ export * from "./headless/index.js";
 +
 +export * from "./departments.js";
 diff --git a/packages/shared/src/types/issue.ts b/packages/shared/src/types/issue.ts
+index 1a01870cf..0bd5d15a6 100644
 --- a/packages/shared/src/types/issue.ts
 +++ b/packages/shared/src/types/issue.ts
-@@ -943,0 +944 @@
+@@ -943,0 +944 @@ export interface Issue {
 +  departmentId?: string | null;
-@@ -1074,0 +1076 @@
+@@ -1074,0 +1076 @@ export type CompactIssue = Pick<
 +  | "departmentId"
 diff --git a/packages/shared/src/validators/issue.ts b/packages/shared/src/validators/issue.ts
+index 4c12ab467..80f6d504c 100644
 --- a/packages/shared/src/validators/issue.ts
 +++ b/packages/shared/src/validators/issue.ts
-@@ -881,0 +882 @@
+@@ -881,0 +882 @@ const createIssueBaseSchema = z.object({
 +  departmentId: z.string().uuid().optional().nullable(),
 diff --git a/server/src/__tests__/departments.test.ts b/server/src/__tests__/departments.test.ts
 new file mode 100644
+index 000000000..4618c6b05
 --- /dev/null
 +++ b/server/src/__tests__/departments.test.ts
 @@ -0,0 +1,110 @@
@@ -257,25 +257,88 @@ new file mode 100644
 +  }, 45_000);
 +});
 diff --git a/server/src/app.ts b/server/src/app.ts
+index 4a295d6e4..daad22860 100644
 --- a/server/src/app.ts
 +++ b/server/src/app.ts
-@@ -132,0 +133 @@
+@@ -132,0 +133 @@ import { environmentRuntimeService } from "./services/environment-runtime.js";
 +import { departmentRoutes } from "./routes/departments.js";
-@@ -899,0 +901 @@
+@@ -899,0 +901 @@ export async function createApp(
 +  api.use(departmentRoutes(db));
+diff --git a/server/src/routes/access.ts b/server/src/routes/access.ts
+index bfea3bfb0..4b7a23a63 100644
+--- a/server/src/routes/access.ts
++++ b/server/src/routes/access.ts
+@@ -0,0 +1 @@
++import { loadMemberPreview } from "../services/member-preview.js";
+@@ -1301,0 +1303,12 @@ async function resolveActorHumanRole(
++async function memberPreviewViewerId(
++  req: Request,
++  access: ReturnType<typeof accessService>,
++  companyId: string,
++) {
++  if (isLocalImplicit(req)) return req.actor.userId ?? "local-board";
++  if (req.actor.type !== "board" || !req.actor.userId
++      || (req.actor.source !== "session" && req.actor.source !== "cloud_tenant")) return null;
++  const role = await resolveActorHumanRole(req, access, companyId);
++  return role === "owner" || role === "admin" ? req.actor.userId : null;
++}
++
+@@ -4604 +4617 @@ export function accessRoutes(
+-    const [members, currentAccess] = await Promise.all([
++    const [members, currentAccess, previewViewerId] = await Promise.all([
+@@ -4606,0 +4620 @@ export function accessRoutes(
++      memberPreviewViewerId(req, access, companyId),
+@@ -4607,0 +4622 @@ export function accessRoutes(
++    const records = await addCompanyMemberRemovalAccess(req, db, access, companyId, members);
+@@ -4609 +4624,5 @@ export function accessRoutes(
+-      members: await addCompanyMemberRemovalAccess(req, db, access, companyId, members),
++      members: records.map((member) => ({
++        ...member,
++        canPreview: previewViewerId !== null && member.principalId !== previewViewerId
++          && member.status === "active" && member.user !== null,
++      })),
+@@ -4613,0 +4633,27 @@ export function accessRoutes(
++  router.get("/companies/:companyId/members/:memberId/preview", async (req, res) => {
++    const companyId = req.params.companyId as string;
++    const memberId = req.params.memberId as string;
++    await assertCompanyPermission(req, companyId, "users:manage_permissions");
++    const viewerId = await memberPreviewViewerId(req, access, companyId);
++    if (!viewerId) throw forbidden("A signed-in organization administrator is required.");
++    if (!isUuidLike(memberId)) throw notFound("Active member not found.");
++    const parsed = z.object({
++      departmentId: z.uuid().optional(),
++      view: z.enum(["all", "inbox", "mine"]).default("all"),
++    }).safeParse(req.query);
++    if (!parsed.success) throw badRequest("Choose a valid department and task view.");
++
++    const preview = await loadMemberPreview(db, { companyId, memberId, viewerId, ...parsed.data });
++    await logActivity(db, {
++      companyId,
++      actorType: "user",
++      actorId: viewerId,
++      action: "member.previewed",
++      entityType: "company_membership",
++      entityId: memberId,
++      details: { departmentId: preview.selectedDepartmentId, view: parsed.data.view },
++    });
++    res.setHeader("Cache-Control", "no-store");
++    res.json(preview);
++  });
++
 diff --git a/server/src/routes/departments.ts b/server/src/routes/departments.ts
 new file mode 100644
+index 000000000..34787dafc
 --- /dev/null
 +++ b/server/src/routes/departments.ts
-@@ -0,0 +1,127 @@
+@@ -0,0 +1,110 @@
 +import { agents, companyMemberships, departments, type Db } from "@paperclipai/db";
 +import { departmentInputSchema, departmentUpdateSchema, isUuidLike, type DepartmentInput } from "@paperclipai/shared";
-+import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
++import { and, eq, inArray, ne, sql } from "drizzle-orm";
 +import { Router, type Request } from "express";
 +import { conflict, forbidden, notFound, unprocessable } from "../errors.js";
 +import { validate } from "../middleware/validate.js";
 +import { persistActivity, publishActivity } from "../services/activity-log.js";
-+import { departmentMembership } from "../services/department-placement.js";
++import { loadDepartmentDirectory } from "../services/department-placement.js";
 +import { assertBoard, assertCompanyAccess, getActorInfo } from "./authz.js";
 +
 +async function canManageDepartments(db: Db, req: Request, companyId: string) {
@@ -330,24 +393,7 @@ new file mode 100644
 +    assertCompanyAccess(req, companyId);
 +    const canManage = await canManageDepartments(db, req, companyId);
 +    const userId = req.actor.type === "board" ? req.actor.userId : undefined;
-+    const membership = userId ? departmentMembership(userId) : sql`false`;
-+    const rows = await db.select({
-+      id: departments.id,
-+      name: departments.name,
-+      managerUserId: departments.managerUserId,
-+      leadAgentId: departments.leadAgentId,
-+      memberUserIds: departments.memberUserIds,
-+      botAgentIds: departments.botAgentIds,
-+      revision: departments.revision,
-+      member: sql<boolean>`coalesce(${membership}, false)`,
-+    }).from(departments).where(and(eq(departments.companyId, companyId), canManage ? undefined : membership))
-+      .orderBy(asc(sql`lower(${departments.name})`), asc(departments.id));
-+    const own = rows.filter(({ member }) => member);
-+    res.json({
-+      departments: rows.map(({ member: _member, ...row }) => row),
-+      canManage,
-+      defaultDepartmentId: own.length === 1 ? own[0]!.id : null,
-+    });
++    res.json(await loadDepartmentDirectory(db, companyId, userId, canManage));
 +  });
 +
 +  router.post("/companies/:companyId/departments", validate(departmentInputSchema), async (req, res) => {
@@ -396,41 +442,44 @@ new file mode 100644
 +  return router;
 +}
 diff --git a/server/src/routes/issues.ts b/server/src/routes/issues.ts
+index 47762806d..eb3513dba 100644
 --- a/server/src/routes/issues.ts
 +++ b/server/src/routes/issues.ts
 @@ -0,0 +1 @@
 +import { defaultDepartmentPlacement } from "../services/department-placement.js";
-@@ -3094,0 +3096 @@
+@@ -3094,0 +3096 @@ function toCompactIssue(issue: any): CompactIssue {
 +    ...(issue.departmentId ? { departmentId: issue.departmentId } : {}),
-@@ -3444,0 +3447 @@
+@@ -3444,0 +3447 @@ const ISSUE_LIST_UUID_QUERY_PARAMS = [
 +  "departmentId",
-@@ -9216,0 +9220 @@
+@@ -9216,0 +9220 @@ export function issueRoutes(
 +      departmentId: uuidFilters.departmentId,
-@@ -9399,0 +9404 @@
+@@ -9399,0 +9404 @@ export function issueRoutes(
 +      departmentId: countUuidFilters.departmentId,
-@@ -13277 +13282 @@
+@@ -13277 +13282 @@ export function issueRoutes(
 -    const approvals = await issueApprovalsSvc.listApprovalsForIssue(id);
 +    const approvals = await issueApprovalsSvc.listApprovalsForIssue(id, req.actor.type === "board" ? req.actor.userId : null);
-@@ -13318 +13323 @@
+@@ -13318 +13323 @@ export function issueRoutes(
 -      const approvals = await issueApprovalsSvc.listApprovalsForIssue(id);
 +      const approvals = await issueApprovalsSvc.listApprovalsForIssue(id, req.actor.type === "board" ? req.actor.userId : null);
-@@ -13692,0 +13698,4 @@
+@@ -13692,0 +13698,4 @@ export function issueRoutes(
 +      const departmentId = createBody.departmentId === undefined && !createBody.parentId &&
 +        (createBody.scope === undefined || createBody.scope === "board") && req.actor.type === "board" && req.actor.userId
 +        ? await defaultDepartmentPlacement(db, companyId, req.actor.userId)
 +        : createBody.departmentId;
-@@ -13694,0 +13704 @@
+@@ -13694,0 +13704 @@ export function issueRoutes(
 +        departmentId,
-@@ -15153 +15163 @@
+@@ -15153 +15163 @@ export function issueRoutes(
 -        ["status", "assigneeAgentId", "assigneeUserId", "blockedByIssueIds", "parentId", "projectId"].some(key => req.body[key] !== undefined);
 +        ["status", "assigneeAgentId", "assigneeUserId", "blockedByIssueIds", "parentId", "projectId", "departmentId"].some(key => req.body[key] !== undefined);
 diff --git a/server/src/services/department-placement.ts b/server/src/services/department-placement.ts
 new file mode 100644
+index 000000000..20f56b2cb
 --- /dev/null
 +++ b/server/src/services/department-placement.ts
-@@ -0,0 +1,23 @@
+@@ -0,0 +1,45 @@
 +import { departments, type Db } from "@paperclipai/db";
-+import { and, eq, or, sql } from "drizzle-orm";
++import type { DepartmentDirectory } from "@paperclipai/shared";
++import { and, asc, eq, or, sql } from "drizzle-orm";
 +import { unprocessable } from "../errors.js";
 +
 +/** Department placement does not confer visibility or permission to mutate a task. */
@@ -452,58 +501,226 @@ new file mode 100644
 +    .where(and(eq(departments.companyId, companyId), departmentMembership(userId))).limit(2);
 +  return rows.length === 1 ? rows[0]!.id : undefined;
 +}
++
++export async function loadDepartmentDirectory(db: Db, companyId: string, userId: string | undefined, canManage: boolean): Promise<DepartmentDirectory> {
++  const membership = userId ? departmentMembership(userId) : sql`false`;
++  const rows = await db.select({
++    id: departments.id,
++    name: departments.name,
++    managerUserId: departments.managerUserId,
++    leadAgentId: departments.leadAgentId,
++    memberUserIds: departments.memberUserIds,
++    botAgentIds: departments.botAgentIds,
++    revision: departments.revision,
++    member: sql<boolean>`coalesce(${membership}, false)`,
++  }).from(departments).where(and(eq(departments.companyId, companyId), canManage ? undefined : membership))
++    .orderBy(asc(sql`lower(${departments.name})`), asc(departments.id));
++  const own = rows.filter(({ member }) => member);
++  return {
++    departments: rows.map(({ member: _member, ...row }) => row),
++    canManage,
++    defaultDepartmentId: own.length === 1 ? own[0]!.id : null,
++  };
++}
 diff --git a/server/src/services/issues.ts b/server/src/services/issues.ts
+index 38c6afc0e..29927354f 100644
 --- a/server/src/services/issues.ts
 +++ b/server/src/services/issues.ts
 @@ -0,0 +1 @@
 +import { assertDepartmentPlacement } from "./department-placement.js";
-@@ -1937,0 +1939 @@
+@@ -1937,0 +1939 @@ export interface IssueFilters {
 +  departmentId?: string;
-@@ -5331,0 +5334 @@
+@@ -5331,0 +5334 @@ const issueListSelect = {
 +  departmentId: issues.departmentId,
-@@ -6831,0 +6835 @@
+@@ -6831,0 +6835 @@ async function blockedInboxIssueConditions(
 +  if (filters?.departmentId) conditions.push(eq(issues.departmentId, filters.departmentId));
-@@ -8783,0 +8788 @@
+@@ -8783,0 +8788 @@ export function issueService(db: Db) {
 +      if (filters?.departmentId) conditions.push(eq(issues.departmentId, filters.departmentId));
-@@ -9126,0 +9132 @@
+@@ -9126,0 +9132 @@ export function issueService(db: Db) {
 +      if (filters?.departmentId) conditions.push(eq(issues.departmentId, filters.departmentId));
-@@ -10811,0 +10818,6 @@
+@@ -10811,0 +10818,6 @@ export function issueService(db: Db) {
 +        if (issueData.departmentId === undefined && requestedParentId) {
 +          const [parent] = await tx.select({ departmentId: issues.departmentId }).from(issues)
 +            .where(and(eq(issues.companyId, companyId), eq(issues.id, requestedParentId)));
 +          issueData.departmentId = parent?.departmentId;
 +        }
 +        await assertDepartmentPlacement(tx as unknown as Db, companyId, issueData.departmentId);
-@@ -10829 +10841 @@
+@@ -10829 +10841 @@ export function issueService(db: Db) {
 -          const titleGuardKey = `issue-create:title:${companyId}:${titleScope}:${normalizedTitle}`;
 +          const titleGuardKey = `issue-create:title:${companyId}:${titleScope}:${issueData.departmentId ?? "unassigned"}:${normalizedTitle}`;
-@@ -10883,0 +10896 @@
+@@ -10883,0 +10896 @@ export function issueService(db: Db) {
 +                issueData.departmentId ? eq(issues.departmentId, issueData.departmentId) : isNull(issues.departmentId),
-@@ -11867,0 +11881 @@
+@@ -11867,0 +11881 @@ export function issueService(db: Db) {
 +      await assertDepartmentPlacement(dbOrTx, existing.companyId, data.departmentId);
+diff --git a/server/src/services/member-preview.ts b/server/src/services/member-preview.ts
+new file mode 100644
+index 000000000..33989fa16
+--- /dev/null
++++ b/server/src/services/member-preview.ts
+@@ -0,0 +1,103 @@
++import { agents, authUsers, companyMemberships, issues, projects, type Db } from "@paperclipai/db";
++import { and, asc, desc, eq, inArray, isNull, ne, or } from "drizzle-orm";
++import { notFound } from "../errors.js";
++import { issueReadSqlCondition } from "./authorization.js";
++import { normalizeHumanRole } from "./company-member-roles.js";
++import { loadDepartmentDirectory } from "./department-placement.js";
++import { touchedByUserCondition } from "./issue-participation.js";
++import { inboxVisibleForUserCondition } from "./issues.js";
++
++const taskLimit = 100;
++
++export async function loadMemberPreview(db: Db, input: {
++  companyId: string;
++  memberId: string;
++  viewerId: string;
++  departmentId?: string;
++  view: "all" | "inbox" | "mine";
++}) {
++  const { companyId, memberId, viewerId, departmentId, view } = input;
++  const [member] = await db.select({
++    id: authUsers.id,
++    name: authUsers.name,
++    role: companyMemberships.membershipRole,
++  }).from(companyMemberships).innerJoin(authUsers, eq(authUsers.id, companyMemberships.principalId))
++    .where(and(
++      eq(companyMemberships.companyId, companyId),
++      eq(companyMemberships.id, memberId),
++      eq(companyMemberships.principalType, "user"),
++      eq(companyMemberships.status, "active"),
++      ne(companyMemberships.principalId, viewerId),
++    ));
++  if (!member) throw notFound("Active member not found.");
++
++  const role = member.role ? normalizeHumanRole(member.role) : null;
++  const canManage = role === "owner" || role === "admin";
++  const directory = await loadDepartmentDirectory(db, companyId, member.id, canManage);
++  const selectedDepartment = departmentId
++    ? directory.departments.find(({ id }) => id === departmentId)
++    : directory.departments.find(({ id }) => id === directory.defaultDepartmentId);
++  if (departmentId && !selectedDepartment) throw notFound("Department unavailable to this member.");
++
++  const userIds = selectedDepartment
++    ? [selectedDepartment.managerUserId, ...selectedDepartment.memberUserIds].filter((id): id is string => Boolean(id))
++    : [];
++  const agentIds = selectedDepartment
++    ? [selectedDepartment.leadAgentId, ...selectedDepartment.botAgentIds].filter((id): id is string => Boolean(id))
++    : [];
++  const showTasks = Boolean(selectedDepartment || directory.departments.length === 0);
++  const [viewerCanRead, memberCanRead] = showTasks ? await Promise.all([
++    issueReadSqlCondition(db, { type: "board", userId: viewerId, ignoreInstanceAdmin: true }),
++    issueReadSqlCondition(db, { type: "board", userId: member.id, ignoreInstanceAdmin: true }),
++  ]) : [];
++  const [people, teamAgents, rows] = await Promise.all([
++    userIds.length ? db.select({ id: authUsers.id, name: authUsers.name, image: authUsers.image }).from(authUsers)
++      .innerJoin(companyMemberships, and(
++        eq(companyMemberships.principalId, authUsers.id),
++        eq(companyMemberships.companyId, companyId),
++        eq(companyMemberships.principalType, "user"),
++        eq(companyMemberships.status, "active"),
++      ))
++      .where(inArray(authUsers.id, userIds)).orderBy(asc(authUsers.name)) : [],
++    agentIds.length ? db.select({ id: agents.id, name: agents.name }).from(agents)
++      .where(and(eq(agents.companyId, companyId), inArray(agents.id, agentIds), ne(agents.status, "terminated")))
++      .orderBy(asc(agents.name)) : [],
++    showTasks
++      ? db.select({ id: issues.id, identifier: issues.identifier, title: issues.title, status: issues.status })
++        .from(issues)
++        .leftJoin(projects, and(eq(projects.id, issues.projectId), eq(projects.companyId, companyId)))
++        // Preview only shared board task summaries. Never read a private project,
++        // personal project, channel, conversation, or inherited private task.
++        .where(and(
++          eq(issues.companyId, companyId),
++          viewerCanRead,
++          memberCanRead,
++          selectedDepartment ? eq(issues.departmentId, selectedDepartment.id) : isNull(issues.departmentId),
++          eq(issues.visibility, "open"),
++          eq(issues.scope, "board"),
++          isNull(issues.privacyRootIssueId),
++          isNull(issues.privacyParentIssueId),
++          isNull(issues.channelId),
++          isNull(issues.conversationAgentId),
++          isNull(issues.hiddenAt),
++          or(isNull(issues.projectId), and(
++            eq(projects.visibility, "open"),
++            isNull(projects.personalOwnerUserId),
++          )),
++          view === "mine" ? eq(issues.assigneeUserId, member.id) : undefined,
++          view === "inbox" ? and(touchedByUserCondition(companyId, member.id), inboxVisibleForUserCondition(companyId, member.id)) : undefined,
++        ))
++        .orderBy(desc(issues.updatedAt), asc(issues.id)).limit(taskLimit + 1)
++      : [],
++  ]);
++
++  return {
++    member: { name: member.name, role },
++    directory,
++    selectedDepartmentId: selectedDepartment?.id ?? null,
++    people,
++    agents: teamAgents,
++    tasks: rows.slice(0, taskLimit),
++    hasMoreTasks: rows.length > taskLimit,
++  };
++}
 diff --git a/ui/src/App.tsx b/ui/src/App.tsx
+index 89d48bd18..774d0622e 100644
 --- a/ui/src/App.tsx
 +++ b/ui/src/App.tsx
 @@ -0,0 +1 @@
 +import { departmentHomePath, useDepartments } from "./hooks/useDepartments";
-@@ -86,0 +88 @@
+@@ -86,0 +88 @@ const AgentDetail = lazy(() => import("./pages/AgentDetailPage").then((module) =
 +const Departments = lazy(() => import("./pages/Departments").then((m) => ({ default: m.Departments })));
-@@ -311,0 +314,3 @@
+@@ -112,0 +115 @@ const CompanyAccess = lazy(() => import("./pages/CompanyAccess").then((module) =
++const MemberPreview = lazy(() => import("./pages/MemberPreview").then((module) => ({ default: module.MemberPreview })));
+@@ -311,0 +315,3 @@ function boardRoutes(streamlinedUiEnabled: boolean, combinedInboxTasksEnabled: b
 +      <Route path="departments" element={<Departments />} />
 +      <Route path="departments/:departmentId" element={<Departments />} />
 +      <Route path="departments/:departmentId/:departmentView" element={<Departments />} />
-@@ -666,0 +672 @@
+@@ -666,0 +673 @@ function CompanyRootRedirect() {
 +  const directory = useDepartments(selectedCompany?.id ?? companies[0]?.id);
-@@ -671 +677 @@
+@@ -671 +678 @@ function CompanyRootRedirect() {
 -  if (loading || !home.loaded) {
 +  if (loading || !home.loaded || directory.isLoading) {
-@@ -688 +694 @@
+@@ -688 +695 @@ function CompanyRootRedirect() {
 -  return <Navigate to={`/${targetCompany.issuePrefix}${home.path}`} replace />;
 +  return <Navigate to={`/${targetCompany.issuePrefix}${departmentHomePath(directory.data) ?? home.path}`} replace />;
-@@ -874,0 +881 @@
+@@ -874,0 +882 @@ export function App() {
 +          <Route path="departments/*" element={<UnprefixedBoardRedirect />} />
+@@ -894,0 +903,3 @@ export function App() {
++          <Route element={<HiddenSettingsPageGate pageKey="company.members" />}>
++            <Route path=":companyPrefix/company/settings/members/:memberId/preview/departments/:departmentId?/:departmentView?" element={<MemberPreview />} />
++          </Route>
+diff --git a/ui/src/api/access.ts b/ui/src/api/access.ts
+index 2333e7bcc..4a12a40c5 100644
+--- a/ui/src/api/access.ts
++++ b/ui/src/api/access.ts
+@@ -1 +1 @@
+-import type { AgentAdapterType, JoinRequest, PermissionKey } from "@paperclipai/shared";
++import type { AgentAdapterType, DepartmentDirectory, JoinRequest, PermissionKey } from "@paperclipai/shared";
+@@ -127,0 +128 @@ export type CompanyMember = {
++  canPreview?: boolean;
+@@ -138,0 +140,12 @@ export type ArchiveCompanyMemberResponse = {
++export type MemberPreviewView = "all" | "inbox" | "mine";
++
++export type MemberPreview = {
++  member: { name: string; role: HumanCompanyRole | null };
++  directory: DepartmentDirectory;
++  selectedDepartmentId: string | null;
++  people: { id: string; name: string; image: string | null }[];
++  agents: { id: string; name: string }[];
++  tasks: { id: string; identifier: string | null; title: string; status: string }[];
++  hasMoreTasks: boolean;
++};
++
+@@ -323,0 +337,6 @@ export const accessApi = {
++  previewMember: (companyId: string, memberId: string, view: MemberPreviewView, departmentId?: string, options?: RequestOptions) => {
++    const params = new URLSearchParams({ view });
++    if (departmentId) params.set("departmentId", departmentId);
++    return api.get<MemberPreview>(`/companies/${companyId}/members/${memberId}/preview?${params}`, options);
++  },
++
 diff --git a/ui/src/api/departments.ts b/ui/src/api/departments.ts
 new file mode 100644
+index 000000000..93878fb34
 --- /dev/null
 +++ b/ui/src/api/departments.ts
 @@ -0,0 +1,10 @@
@@ -518,27 +735,30 @@ new file mode 100644
 +    api.put<Department>(`/companies/${companyId}/departments/${id}`, { revision, department }),
 +};
 diff --git a/ui/src/api/issues.ts b/ui/src/api/issues.ts
+index d83283ba9..a05a27e4c 100644
 --- a/ui/src/api/issues.ts
 +++ b/ui/src/api/issues.ts
-@@ -202,0 +203 @@
+@@ -202,0 +203 @@ export type IssueListFilters = {
 +  departmentId?: string;
-@@ -243,0 +245 @@
+@@ -243,0 +245 @@ function issueListSearchParams(filters?: IssueListFilters) {
 +  if (filters?.departmentId) params.set("departmentId", filters.departmentId);
 diff --git a/ui/src/components/CompanyHomeRedirect.tsx b/ui/src/components/CompanyHomeRedirect.tsx
+index 2bd9337c0..17e52338d 100644
 --- a/ui/src/components/CompanyHomeRedirect.tsx
 +++ b/ui/src/components/CompanyHomeRedirect.tsx
 @@ -0,0 +1,2 @@
 +import { useCompany } from "../context/CompanyContext";
 +import { departmentHomePath, useDepartments } from "../hooks/useDepartments";
-@@ -13,0 +16,2 @@
+@@ -13,0 +16,2 @@ export function CompanyHomeRedirect() {
 +  const { selectedCompanyId } = useCompany();
 +  const directory = useDepartments(selectedCompanyId);
-@@ -15,2 +19,2 @@
+@@ -15,2 +19,2 @@ export function CompanyHomeRedirect() {
 -  if (!loaded) return null;
 -  return <Navigate to={path} replace />;
 +  if (!loaded || directory.isLoading) return null;
 +  return <Navigate to={departmentHomePath(directory.data) ?? path} replace />;
 diff --git a/ui/src/components/CoordinatorSidebar.tsx b/ui/src/components/CoordinatorSidebar.tsx
+index 0b7952b25..5348c7f4b 100644
 --- a/ui/src/components/CoordinatorSidebar.tsx
 +++ b/ui/src/components/CoordinatorSidebar.tsx
 @@ -0,0 +1,4 @@
@@ -546,39 +766,39 @@ diff --git a/ui/src/components/CoordinatorSidebar.tsx b/ui/src/components/Coordi
 +import { Building2 } from "lucide-react";
 +import { DepartmentNavigation, departmentIdInPath } from "./DepartmentNavigation";
 +import { DepartmentSidebarTeam } from "./DepartmentSidebarTeam";
-@@ -123,0 +128,4 @@
+@@ -123,0 +128,4 @@ export function CoordinatorSidebar({ children }: { children?: ReactNode }) {
 +  const { data: departmentDirectory } = useDepartments(companyId);
 +  const hasDepartments = Boolean(departmentDirectory?.departments.length);
 +  const activeDepartmentId = departmentIdInPath(useLocation().pathname);
 +  const activeDepartment = departmentDirectory?.departments.find(({ id }) => id === activeDepartmentId);
-@@ -143 +151 @@
+@@ -143 +151 @@ export function CoordinatorSidebar({ children }: { children?: ReactNode }) {
 -    const base = responsibilitiesHome
 +    const base = responsibilitiesHome || hasDepartments
-@@ -147 +155 @@
+@@ -147 +155 @@ export function CoordinatorSidebar({ children }: { children?: ReactNode }) {
 -  }, [experimental?.enableCases, responsibilitiesHome]);
 +  }, [experimental?.enableCases, hasDepartments, responsibilitiesHome]);
-@@ -182 +190 @@
+@@ -182 +190 @@ export function CoordinatorSidebar({ children }: { children?: ReactNode }) {
 -  const newTaskButton = <Button type="button" variant="ghost" className="design-sidebar-new-task rounded-lg" aria-label="New task" onClick={() => openNewIssue()}>
 +  const newTaskButton = <Button type="button" variant="ghost" className="design-sidebar-new-task rounded-lg" aria-label="New task" onClick={() => openNewIssue({ departmentId: activeDepartmentId })}>
-@@ -195 +203,3 @@
+@@ -195 +203,3 @@ export function CoordinatorSidebar({ children }: { children?: ReactNode }) {
 -          {responsibilitiesHome && <SidebarNavItem className="design-sidebar-item" to="/responsibilities" label="Dashboard" icon={Compass} />}
 +          {!hasDepartments && responsibilitiesHome && <SidebarNavItem className="design-sidebar-item" to="/responsibilities" label="Dashboard" icon={Compass} />}
 +          {hasDepartments ? <DepartmentNavigation directory={departmentDirectory!} itemClassName="design-sidebar-item" />
 +            : <SidebarNavItem className="design-sidebar-item" to="/departments" label="Departments" icon={Building2} />}
-@@ -197 +207 @@
+@@ -197 +207 @@ export function CoordinatorSidebar({ children }: { children?: ReactNode }) {
 -          <div className="group/coordinator-new relative">
 +          {!hasDepartments && <div className="group/coordinator-new relative">
-@@ -199 +209 @@
+@@ -199 +209 @@ export function CoordinatorSidebar({ children }: { children?: ReactNode }) {
 -            <button type="button" aria-label="New task" title="New task" onClick={() => openNewIssue()}
 +            <button type="button" aria-label="New task" title="New task" onClick={() => openNewIssue({ departmentId: activeDepartmentId })}
-@@ -201,3 +211,3 @@
+@@ -201,3 +211,3 @@ export function CoordinatorSidebar({ children }: { children?: ReactNode }) {
 -          </div>
 -          <SidebarNavItem className="design-sidebar-item" to="/decisions" label="Inbox" icon={Inbox} badge={attentionCount} badgeLabel="decisions" />
 -          {orderedPins.length > 0 && <PinnedNavigationList key={`${companyId}:${userId}`} items={orderedPins} userId={userId} onReorder={pinnedNavigation.reorder} onUnpin={pinnedNavigation.toggle} />}
 +          </div>}
 +          <SidebarNavItem className="design-sidebar-item" to="/decisions" label={hasDepartments ? "Decisions" : "Inbox"} icon={Inbox} badge={attentionCount} badgeLabel="decisions" />
 +          {!activeDepartmentId && orderedPins.length > 0 && <PinnedNavigationList key={`${companyId}:${userId}`} items={orderedPins} userId={userId} onReorder={pinnedNavigation.reorder} onUnpin={pinnedNavigation.toggle} />}
-@@ -220,2 +230,5 @@
+@@ -220,2 +230,5 @@ export function CoordinatorSidebar({ children }: { children?: ReactNode }) {
 -      {pinnedNavigation.error && <p role="alert" className="px-4 py-2 text-xs text-destructive">{pinnedNavigation.error}</p>}
 -      {session.isSuccess && recents.length > 0 && <div className="design-sidebar-recents"><SidebarSection label="Recents" collapsible={{ open: recentsOpen, onOpenChange: setRecentsOpen }}>
 +      {activeDepartment && (
@@ -586,11 +806,49 @@ diff --git a/ui/src/components/CoordinatorSidebar.tsx b/ui/src/components/Coordi
 +      )}
 +      {!activeDepartmentId && pinnedNavigation.error && <p role="alert" className="px-4 py-2 text-xs text-destructive">{pinnedNavigation.error}</p>}
 +      {!activeDepartmentId && session.isSuccess && recents.length > 0 && <div className="design-sidebar-recents"><SidebarSection label="Recents" collapsible={{ open: recentsOpen, onOpenChange: setRecentsOpen }}>
+diff --git a/ui/src/components/DepartmentCards.tsx b/ui/src/components/DepartmentCards.tsx
+new file mode 100644
+index 000000000..4383c5124
+--- /dev/null
++++ b/ui/src/components/DepartmentCards.tsx
+@@ -0,0 +1,31 @@
++import type { Department } from "@paperclipai/shared";
++import { ArrowUpRight, Building2 } from "lucide-react";
++import { Link } from "../lib/router";
++
++export function DepartmentCards({ departments, basePath = "/departments" }: {
++  departments: Department[];
++  basePath?: string;
++}) {
++  return (
++    <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label="Departments">
++      {departments.map(({ id, name, memberUserIds, managerUserId, leadAgentId, botAgentIds }) => {
++        const peopleCount = memberUserIds.length + Number(Boolean(managerUserId));
++        const agentCount = botAgentIds.length + Number(Boolean(leadAgentId));
++        return (
++          <li key={id}>
++            <Link to={`${basePath}/${id}/inbox`} className="flex h-full flex-col gap-3 rounded-lg border bg-card p-5 text-card-foreground hover:bg-accent">
++              <span className="flex items-center justify-between">
++                <Building2 className="size-5" aria-hidden />
++                <ArrowUpRight className="size-4 text-muted-foreground" aria-hidden />
++              </span>
++              <strong className="text-base">{name}</strong>
++              <span className="text-sm text-muted-foreground">
++                {peopleCount} {peopleCount === 1 ? "person" : "people"} · {agentCount} {agentCount === 1 ? "agent" : "agents"}
++              </span>
++            </Link>
++          </li>
++        );
++      })}
++    </ul>
++  );
++}
 diff --git a/ui/src/components/DepartmentNavigation.tsx b/ui/src/components/DepartmentNavigation.tsx
 new file mode 100644
+index 000000000..4efefadf8
 --- /dev/null
 +++ b/ui/src/components/DepartmentNavigation.tsx
-@@ -0,0 +1,62 @@
+@@ -0,0 +1,64 @@
 +import type { ComponentType } from "react";
 +import type { DepartmentDirectory } from "@paperclipai/shared";
 +import { Building2, ChevronDown, ChevronRight, CircleCheck, Inbox, LayoutDashboard, List, type LucideIcon } from "lucide-react";
@@ -611,10 +869,12 @@ new file mode 100644
 +  directory,
 +  item: Item = SidebarNavItem,
 +  itemClassName,
++  basePath = "/departments",
 +}: {
 +  directory: DepartmentDirectory;
 +  item?: NavItem;
 +  itemClassName?: string;
++  basePath?: string;
 +}) {
 +  const { pathname } = useLocation();
 +  const activeId = departmentIdInPath(pathname);
@@ -629,9 +889,9 @@ new file mode 100644
 +
 +  return (
 +    <div aria-label="Department navigation" className="flex flex-col gap-1">
-+      <Item to={singleId ? `/departments/${singleId}` : "/departments"} label="Dashboard" icon={LayoutDashboard} end className={itemClassName} />
-+      {singleId ? taskLinks(`/departments/${singleId}`) : directory.departments.map(({ id, name }) => {
-+        const base = `/departments/${id}`;
++      <Item to={singleId ? `${basePath}/${singleId}` : basePath} label="Dashboard" icon={LayoutDashboard} end className={itemClassName} />
++      {singleId ? taskLinks(`${basePath}/${singleId}`) : directory.departments.map(({ id, name }) => {
++        const base = `${basePath}/${id}`;
 +        const active = activeId === id;
 +        return (
 +          <div key={id}>
@@ -655,6 +915,7 @@ new file mode 100644
 +}
 diff --git a/ui/src/components/DepartmentSidebarTeam.tsx b/ui/src/components/DepartmentSidebarTeam.tsx
 new file mode 100644
+index 000000000..e52abdf00
 --- /dev/null
 +++ b/ui/src/components/DepartmentSidebarTeam.tsx
 @@ -0,0 +1,61 @@
@@ -720,40 +981,42 @@ new file mode 100644
 +  );
 +}
 diff --git a/ui/src/components/IssuesList.tsx b/ui/src/components/IssuesList.tsx
+index fd04ee7f2..3e026ff14 100644
 --- a/ui/src/components/IssuesList.tsx
 +++ b/ui/src/components/IssuesList.tsx
-@@ -1829 +1829 @@
+@@ -1829 +1829 @@ function StreamlinedIssuesList({
 -    openNewIssue(newIssueDefaults(group));
 +    openNewIssue({ ...newIssueDefaults(group), departmentId: searchFilters?.departmentId });
 diff --git a/ui/src/components/NewIssueDialog.tsx b/ui/src/components/NewIssueDialog.tsx
+index 62be18101..36fb0257d 100644
 --- a/ui/src/components/NewIssueDialog.tsx
 +++ b/ui/src/components/NewIssueDialog.tsx
 @@ -0,0 +1 @@
 +import { useDepartments } from "../hooks/useDepartments";
-@@ -187,0 +189 @@
+@@ -187,0 +189 @@ interface IssueDraft {
 +  departmentId?: string;
-@@ -480,0 +483,3 @@
+@@ -480,0 +483,3 @@ function AccountNewIssueDialog({ ignoreDefaults }: { ignoreDefaults: boolean })
 +  const [departmentOverride, setDepartmentOverride] = useState<string>();
 +  const { data: departmentDirectory } = useDepartments(effectiveCompanyId, newIssueOpen);
 +  const departmentId = departmentOverride ?? newIssueDefaults.departmentId ?? (newIssueDefaults.parentId ? "" : departmentDirectory?.defaultDepartmentId ?? "");
-@@ -719 +724 @@
+@@ -719 +724 @@ function AccountNewIssueDialog({ ignoreDefaults }: { ignoreDefaults: boolean })
 -    const differentLaunch = (["title", "description", "parentId", "goalId", "projectId"] as const).some(key =>
 +    const differentLaunch = (["title", "description", "parentId", "goalId", "projectId", "departmentId"] as const).some(key =>
-@@ -864,0 +870 @@
+@@ -864,0 +870 @@ function AccountNewIssueDialog({ ignoreDefaults }: { ignoreDefaults: boolean })
 +        departmentId: departmentOverride ?? newIssueDefaults.departmentId,
-@@ -889,0 +896,2 @@
+@@ -889,0 +896,2 @@ function AccountNewIssueDialog({ ignoreDefaults }: { ignoreDefaults: boolean })
 +      departmentOverride,
 +      newIssueDefaults.departmentId,
-@@ -971,0 +980 @@
+@@ -971,0 +980 @@ function AccountNewIssueDialog({ ignoreDefaults }: { ignoreDefaults: boolean })
 +    setDepartmentOverride(defaults.departmentId ?? draft.departmentId);
-@@ -1035,0 +1045 @@
+@@ -1035,0 +1045 @@ function AccountNewIssueDialog({ ignoreDefaults }: { ignoreDefaults: boolean })
 +    setDepartmentOverride(undefined);
-@@ -1224,0 +1235 @@
+@@ -1224,0 +1235 @@ function AccountNewIssueDialog({ ignoreDefaults }: { ignoreDefaults: boolean })
 +      ...(departmentId ? { departmentId } : departmentOverride === "" ? { departmentId: null } : {}),
-@@ -1259 +1270 @@
+@@ -1259 +1270 @@ function AccountNewIssueDialog({ ignoreDefaults }: { ignoreDefaults: boolean })
 -        reviewerValue, approverValue, watchdogAgentId, watchdogInstructions, projectId, projectWorkspaceId,
 +        reviewerValue, approverValue, watchdogAgentId, watchdogInstructions, departmentId: departmentOverride ?? (departmentId || undefined), projectId, projectWorkspaceId,
-@@ -1809,0 +1821,7 @@
+@@ -1809,0 +1821,7 @@ function AccountNewIssueDialog({ ignoreDefaults }: { ignoreDefaults: boolean })
 +                    {!!departmentDirectory?.departments.length && !departmentDirectory.defaultDepartmentId && (
 +                      <select aria-label="Department" className="h-8 rounded-md bg-transparent px-2 text-xs"
 +                        value={departmentId} disabled={submittingRecoveredCreate} onChange={(event) => setDepartmentOverride(event.target.value)}>
@@ -762,6 +1025,7 @@ diff --git a/ui/src/components/NewIssueDialog.tsx b/ui/src/components/NewIssueDi
 +                      </select>
 +                    )}
 diff --git a/ui/src/components/Sidebar.production.tsx b/ui/src/components/Sidebar.production.tsx
+index 4575661a8..543fbc99c 100644
 --- a/ui/src/components/Sidebar.production.tsx
 +++ b/ui/src/components/Sidebar.production.tsx
 @@ -0,0 +1,5 @@
@@ -770,33 +1034,34 @@ diff --git a/ui/src/components/Sidebar.production.tsx b/ui/src/components/Sideba
 +import { Building2 } from "lucide-react";
 +import { DepartmentNavigation, departmentIdInPath } from "./DepartmentNavigation";
 +import { DepartmentSidebarTeam } from "./DepartmentSidebarTeam";
-@@ -52,0 +58,4 @@
+@@ -52,0 +58,4 @@ export function Sidebar() {
 +  const { data: departmentDirectory } = useDepartments(selectedCompanyId);
 +  const hasDepartments = Boolean(departmentDirectory?.departments.length);
 +  const activeDepartmentId = departmentIdInPath(useLocation().pathname);
 +  const activeDepartment = departmentDirectory?.departments.find(({ id }) => id === activeDepartmentId);
-@@ -132 +141 @@
+@@ -132 +141 @@ export function Sidebar() {
 -            onClick={() => openNewIssue()}
 +            onClick={() => openNewIssue({ departmentId: activeDepartmentId })}
-@@ -140 +149 @@
+@@ -140 +149 @@ export function Sidebar() {
 -          {responsibilitiesHome ? (
 +          {hasDepartments ? <DepartmentNavigation directory={departmentDirectory!} item={SidebarNavItem} /> : responsibilitiesHome ? (
-@@ -146 +155 @@
+@@ -146 +155 @@ export function Sidebar() {
 -          <SidebarNavItem
 +          {!hasDepartments && <SidebarNavItem
-@@ -154 +163 @@
+@@ -154 +163 @@ export function Sidebar() {
 -          />
 +          />}
-@@ -173 +182 @@
+@@ -173 +182 @@ export function Sidebar() {
 -          {responsibilitiesHome ? null : tasksItem}
 +          {responsibilitiesHome || hasDepartments ? null : tasksItem}
-@@ -191,0 +201 @@
+@@ -191,0 +201 @@ export function Sidebar() {
 +          {!hasDepartments && <SidebarNavItem to="/departments" label="Departments" icon={Building2} />}
-@@ -216 +226,2 @@
+@@ -216 +226,2 @@ export function Sidebar() {
 -        <SidebarAgents streamlined={streamlined} />
 +        {activeDepartment ? <DepartmentSidebarTeam department={activeDepartment} item={SidebarNavItem} />
 +          : !activeDepartmentId && <SidebarAgents streamlined={streamlined} />}
 diff --git a/ui/src/components/Sidebar.tsx b/ui/src/components/Sidebar.tsx
+index 21a966012..28bd68e60 100644
 --- a/ui/src/components/Sidebar.tsx
 +++ b/ui/src/components/Sidebar.tsx
 @@ -0,0 +1,5 @@
@@ -805,40 +1070,41 @@ diff --git a/ui/src/components/Sidebar.tsx b/ui/src/components/Sidebar.tsx
 +import { Building2 } from "lucide-react";
 +import { DepartmentNavigation, departmentIdInPath } from "./DepartmentNavigation";
 +import { DepartmentSidebarTeam } from "./DepartmentSidebarTeam";
-@@ -71,0 +77,4 @@
+@@ -71,0 +77,4 @@ function ClassicSidebar({ children }: { children?: ReactNode }) {
 +  const { data: departmentDirectory } = useDepartments(selectedCompanyId);
 +  const hasDepartments = Boolean(departmentDirectory?.departments.length);
 +  const activeDepartmentId = departmentIdInPath(useLocation().pathname);
 +  const activeDepartment = departmentDirectory?.departments.find(({ id }) => id === activeDepartmentId);
-@@ -185 +194 @@
+@@ -185 +194 @@ function ClassicSidebar({ children }: { children?: ReactNode }) {
 -            onClick={() => openNewIssue()}
 +            onClick={() => openNewIssue({ departmentId: activeDepartmentId })}
-@@ -193 +202 @@
+@@ -193 +202 @@ function ClassicSidebar({ children }: { children?: ReactNode }) {
 -          {responsibilitiesHome ? (
 +          {hasDepartments ? <DepartmentNavigation directory={departmentDirectory!} /> : responsibilitiesHome ? (
-@@ -228 +237 @@
+@@ -228 +237 @@ function ClassicSidebar({ children }: { children?: ReactNode }) {
 -          {responsibilitiesHome ? null : (
 +          {responsibilitiesHome || hasDepartments ? null : (
-@@ -233,0 +243 @@
+@@ -233,0 +243 @@ function ClassicSidebar({ children }: { children?: ReactNode }) {
 +          {!hasDepartments && <SidebarNavItem to="/departments" label="Departments" icon={Building2} />}
-@@ -284 +294,2 @@
+@@ -284 +294,2 @@ function ClassicSidebar({ children }: { children?: ReactNode }) {
 -        {children ?? (streamlinedUiEnabled ? <SidebarAgents streamlined /> : null)}
 +        {activeDepartment && <DepartmentSidebarTeam department={activeDepartment} />}
 +        {!activeDepartmentId && (children ?? (streamlinedUiEnabled ? <SidebarAgents streamlined /> : null))}
-@@ -287 +298 @@
+@@ -287 +298 @@ function ClassicSidebar({ children }: { children?: ReactNode }) {
 -          <SidebarRecentTasks companyId={selectedCompanyId} liveIssueIds={liveIssueIds} />
 +          !activeDepartmentId && <SidebarRecentTasks companyId={selectedCompanyId} liveIssueIds={liveIssueIds} />
-@@ -291 +302 @@
+@@ -291 +302 @@ function ClassicSidebar({ children }: { children?: ReactNode }) {
 -            <SidebarAgents />
 +            {!activeDepartmentId && <SidebarAgents />}
 diff --git a/ui/src/components/issue-properties/IssueProperties.tsx b/ui/src/components/issue-properties/IssueProperties.tsx
+index a69b23282..55d21d40e 100644
 --- a/ui/src/components/issue-properties/IssueProperties.tsx
 +++ b/ui/src/components/issue-properties/IssueProperties.tsx
 @@ -0,0 +1 @@
 +import { useDepartments } from "../../hooks/useDepartments";
-@@ -578,0 +580 @@
+@@ -578,0 +580 @@ export function IssueProperties({
 +  const { data: departmentDirectory } = useDepartments(companyId);
-@@ -2480,0 +2483,14 @@
+@@ -2480,0 +2483,14 @@ export function IssueProperties({
 +        {!!departmentDirectory?.departments.length && (
 +          <PropertyRow label="Department">
 +            {departmentDirectory.defaultDepartmentId && !departmentDirectory.canManage ? (
@@ -854,12 +1120,14 @@ diff --git a/ui/src/components/issue-properties/IssueProperties.tsx b/ui/src/com
 +        )}
 +
 diff --git a/ui/src/context/DialogContext.tsx b/ui/src/context/DialogContext.tsx
+index 0cd608db4..c6a06781c 100644
 --- a/ui/src/context/DialogContext.tsx
 +++ b/ui/src/context/DialogContext.tsx
-@@ -7,0 +8 @@
+@@ -7,0 +8 @@ interface NewIssueDefaults {
 +  departmentId?: string;
 diff --git a/ui/src/hooks/useDepartmentRoster.ts b/ui/src/hooks/useDepartmentRoster.ts
 new file mode 100644
+index 000000000..c23b02bf9
 --- /dev/null
 +++ b/ui/src/hooks/useDepartmentRoster.ts
 @@ -0,0 +1,23 @@
@@ -888,6 +1156,7 @@ new file mode 100644
 +}
 diff --git a/ui/src/hooks/useDepartments.ts b/ui/src/hooks/useDepartments.ts
 new file mode 100644
+index 000000000..df1e39eeb
 --- /dev/null
 +++ b/ui/src/hooks/useDepartments.ts
 @@ -0,0 +1,21 @@
@@ -912,16 +1181,33 @@ new file mode 100644
 +  if (!directory?.departments.length) return undefined;
 +  return directory.defaultDepartmentId ? `/departments/${directory.defaultDepartmentId}` : "/departments";
 +}
+diff --git a/ui/src/pages/CompanyAccess.tsx b/ui/src/pages/CompanyAccess.tsx
+index a1ef955ad..8d300f9a9 100644
+--- a/ui/src/pages/CompanyAccess.tsx
++++ b/ui/src/pages/CompanyAccess.tsx
+@@ -8 +8 @@ import {
+-import { Shield, ShieldCheck, Trash2, UserPlus } from "lucide-react";
++import { LogIn, Shield, ShieldCheck, Trash2, UserPlus } from "lucide-react";
+@@ -414,0 +415,7 @@ export function CompanyAccess() {
++                        {member.canPreview && (
++                          <Button size="sm" variant="outline" asChild>
++                            <Link to={`/company/settings/members/${member.id}/preview/departments`} aria-label={`Login as ${displayName}`}>
++                              <LogIn className="size-3.5" aria-hidden /> Login as
++                            </Link>
++                          </Button>
++                        )}
 diff --git a/ui/src/pages/Departments.tsx b/ui/src/pages/Departments.tsx
 new file mode 100644
+index 000000000..35c48b7e7
 --- /dev/null
 +++ b/ui/src/pages/Departments.tsx
-@@ -0,0 +1,241 @@
+@@ -0,0 +1,223 @@
 +import { useEffect, useState, type FormEvent } from "react";
 +import { useMutation, useQueryClient } from "@tanstack/react-query";
 +import { ArrowUpRight, Building2, CircleCheck, Inbox, Plus } from "lucide-react";
 +import type { Department, DepartmentInput } from "@paperclipai/shared";
 +import { departmentsApi } from "../api/departments";
++import { DepartmentCards } from "../components/DepartmentCards";
 +import { EmptyState } from "../components/EmptyState";
 +import { QueryErrorState } from "../components/QueryView";
 +import { Button } from "../components/ui/button";
@@ -1123,26 +1409,7 @@ new file mode 100644
 +          </section>
 +        </>
 +      ) : departments.length > 0 ? (
-+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label="Departments">
-+          {departments.map(({ id, name, memberUserIds, managerUserId, leadAgentId, botAgentIds }) => {
-+            const peopleCount = memberUserIds.length + Number(Boolean(managerUserId));
-+            const agentCount = botAgentIds.length + Number(Boolean(leadAgentId));
-+            return (
-+              <li key={id}>
-+                <Link to={`/departments/${id}/inbox`} className="flex h-full flex-col gap-3 rounded-lg border bg-card p-5 text-card-foreground hover:bg-accent">
-+                  <span className="flex items-center justify-between">
-+                    <Building2 className="size-5" aria-hidden />
-+                    <ArrowUpRight className="size-4 text-muted-foreground" aria-hidden />
-+                  </span>
-+                  <strong className="text-base">{name}</strong>
-+                  <span className="text-sm text-muted-foreground">
-+                    {peopleCount} {peopleCount === 1 ? "person" : "people"} · {agentCount} {agentCount === 1 ? "agent" : "agents"}
-+                  </span>
-+                </Link>
-+              </li>
-+            );
-+          })}
-+        </ul>
++        <DepartmentCards departments={departments} />
 +      ) : <EmptyState icon={Building2} message={canManage ? "Create a department to organize your team and tasks." : "You have no department assignments."} />}
 +      {editing && !userQuery.isError && !agentQuery.isError && (!userQuery.isSuccess || !agentQuery.isSuccess) && (
 +        <p role="status" className="text-sm text-muted-foreground">Loading people and agents…</p>
@@ -1159,51 +1426,192 @@ new file mode 100644
 +  );
 +}
 diff --git a/ui/src/pages/Issues.tsx b/ui/src/pages/Issues.tsx
+index 45b36c7d1..6147b6704 100644
 --- a/ui/src/pages/Issues.tsx
 +++ b/ui/src/pages/Issues.tsx
 @@ -0,0 +1 @@
 +import { useDepartments } from "../hooks/useDepartments";
-@@ -11 +12 @@
+@@ -11 +12 @@ import type { ReactNode } from "react";
 -import { useLocation, useNavigate, useSearchParams } from "@/lib/router";
 +import { Navigate, useLocation, useNavigate, useSearchParams } from "@/lib/router";
-@@ -105,0 +107,3 @@
+@@ -105,0 +107,3 @@ export function Issues() {
 +  const { selectedCompanyId } = useCompany();
 +  const location = useLocation();
 +  const directory = useDepartments(selectedCompanyId, !designSandbox && !location.search);
-@@ -110,0 +115,4 @@
+@@ -110,0 +115,4 @@ export function Issues() {
 +  if (!designSandbox && !location.search && directory.isLoading) return null;
 +  if (!designSandbox && !location.search && directory.data?.defaultDepartmentId) {
 +    return <Navigate to={`/departments/${directory.data.defaultDepartmentId}/tasks`} replace />;
 +  }
-@@ -175 +183,3 @@
+@@ -175 +183,3 @@ function StreamlinedTasks() {
 -function OrganizationIssues({
 +export function OrganizationIssues({
 +  departmentId,
 +  departmentView,
-@@ -179 +189 @@
+@@ -179 +189 @@ function OrganizationIssues({
 -}: { toolbarContext?: ReactNode; initialStatuses?: string[]; archiveView?: "archived" | "include" } = {}) {
 +}: { departmentId?: string; departmentView?: "inbox" | "mine"; toolbarContext?: ReactNode; initialStatuses?: string[]; archiveView?: "archived" | "include" } = {}) {
-@@ -186,0 +197,2 @@
+@@ -186,0 +197,2 @@ function OrganizationIssues({
 +  const departmentFilters = departmentView === "mine" ? { assigneeUserId: "me" } :
 +    departmentView === "inbox" ? { touchedByUserId: "me", inboxArchivedByUserId: "me" } : undefined;
-@@ -300,2 +312,2 @@
+@@ -300,2 +312,2 @@ function OrganizationIssues({
 -    setBreadcrumbs([{ label: "Tasks" }]);
 -  }, [setBreadcrumbs]);
 +    if (!departmentId) setBreadcrumbs([{ label: "Tasks" }]);
 +  }, [departmentId, setBreadcrumbs]);
-@@ -307,0 +320 @@
+@@ -307,0 +320 @@ function OrganizationIssues({
 +      ...(departmentId ? ["department", departmentId, departmentView ?? "all", departmentView ? userId : null] : []),
-@@ -326,0 +340,2 @@
+@@ -326,0 +340,2 @@ function OrganizationIssues({
 +      departmentId,
 +      ...departmentFilters,
-@@ -343 +358 @@
+@@ -343 +358 @@ function OrganizationIssues({
 -    enabled: !!selectedCompanyId && (archiveView !== "archived" || !!userId),
 +    enabled: !!selectedCompanyId && (archiveView !== "archived" || !!userId) && (!departmentView || !!userId),
-@@ -395 +410 @@
+@@ -395 +410 @@ function OrganizationIssues({
 -      viewStateKey="paperclip:issues-view"
 +      viewStateKey={departmentId ? `paperclip:department-issues:${departmentId}` : "paperclip:issues-view"}
-@@ -416,2 +431,2 @@
+@@ -416,2 +431,2 @@ function OrganizationIssues({
 -      searchFilters={participantAgentId || workspaceIdFilter || originKind || includeBlockedBy || inboxArchive || updatedBefore ? {
 -        participantAgentId, workspaceId: workspaceIdFilter, originKind, inboxArchive, updatedBefore,
 +      searchFilters={departmentId || participantAgentId || workspaceIdFilter || originKind || includeBlockedBy || inboxArchive || updatedBefore ? {
 +        departmentId, ...departmentFilters, participantAgentId, workspaceId: workspaceIdFilter, originKind, inboxArchive, updatedBefore,
+diff --git a/ui/src/pages/MemberPreview.tsx b/ui/src/pages/MemberPreview.tsx
+new file mode 100644
+index 000000000..452823b6b
+--- /dev/null
++++ b/ui/src/pages/MemberPreview.tsx
+@@ -0,0 +1,134 @@
++import { useEffect, useRef } from "react";
++import { useQuery } from "@tanstack/react-query";
++import { ArrowLeft, Building2, CircleCheck, Inbox, LayoutDashboard, List } from "lucide-react";
++import { HUMAN_COMPANY_MEMBERSHIP_ROLE_LABELS } from "@paperclipai/shared";
++import { accessApi, type MemberPreviewView } from "@/api/access";
++import { useAccountIdentity } from "@/api/companies-query";
++import { DepartmentCards } from "@/components/DepartmentCards";
++import { DepartmentNavigation } from "@/components/DepartmentNavigation";
++import { EmptyState } from "@/components/EmptyState";
++import { Identity } from "@/components/Identity";
++import { QueryErrorState } from "@/components/QueryView";
++import { SidebarNavItem } from "@/components/SidebarNavItem";
++import { IssueStatusBadge } from "@/components/StatusBadge";
++import { Badge } from "@/components/ui/badge";
++import { Button } from "@/components/ui/button";
++import { useCompany } from "@/context/CompanyContext";
++import { Link, Navigate, useParams, useSearchParams } from "@/lib/router";
++
++const membersPath = "/company/settings/members";
++
++export function MemberPreview() {
++  const { companyPrefix, memberId, departmentId, departmentView } = useParams();
++  const { companies, loading, error, retryCompanies } = useCompany();
++  const { userId, current: accountCurrent } = useAccountIdentity();
++  const [search] = useSearchParams();
++  const company = companies.find(({ issuePrefix }) => issuePrefix.toUpperCase() === companyPrefix?.toUpperCase());
++  const basePath = `${membersPath}/${memberId}/preview/departments`;
++  const requestedView = departmentId ? departmentView : search.get("view");
++  const view: MemberPreviewView = requestedView === "inbox" || requestedView === "mine" ? requestedView : "all";
++  const preview = useQuery({
++    queryKey: ["member-preview", userId, company?.id, memberId, departmentId, view],
++    queryFn: ({ signal }) => accessApi.previewMember(company!.id, memberId!, view, departmentId, { signal }),
++    enabled: Boolean(accountCurrent && company && memberId),
++    gcTime: 0,
++    retry: false,
++  });
++  const data = accountCurrent && !preview.isError ? preview.data : undefined;
++  const department = data?.directory.departments.find(({ id }) => id === data.selectedDepartmentId);
++  const dashboard = requestedView == null;
++  const viewLabel = view === "inbox" ? "Inbox" : view === "mine" ? "My tasks" : "All tasks";
++  const heading = useRef<HTMLHeadingElement>(null);
++  const hasPreview = Boolean(data);
++  useEffect(() => {
++    if (hasPreview) heading.current?.focus();
++  }, [departmentId, hasPreview, memberId, requestedView]);
++  const roleLabel = data?.member.role
++    ? HUMAN_COMPANY_MEMBERSHIP_ROLE_LABELS[data.member.role]
++    : undefined;
++
++  if (data && !departmentId && data.selectedDepartmentId) {
++    return <Navigate to={`${basePath}/${data.selectedDepartmentId}`} replace />;
++  }
++
++  return (
++    <div className="flex min-h-dvh flex-col bg-background text-foreground">
++      <header className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b bg-background px-4 py-3 sm:px-6">
++        <div className="flex flex-wrap items-center gap-2">
++          <span className="font-semibold">{data ? `Viewing as ${data.member.name}` : "Member preview"}</span>
++          <Badge variant="secondary">Read-only</Badge>
++          {roleLabel && <span className="text-sm text-muted-foreground">{roleLabel}</span>}
++        </div>
++        <Button variant="outline" size="sm" asChild>
++          <Link to={membersPath}><ArrowLeft className="size-4" aria-hidden /> Return to members</Link>
++        </Button>
++      </header>
++      {(loading || (company && (!accountCurrent || preview.isPending))) && <p role="status" className="p-6 text-sm text-muted-foreground">Loading member view…</p>}
++      {error && !company && <QueryErrorState error={error} action="load organization" onRetry={() => void retryCompanies()} />}
++      {!loading && !error && !company && <EmptyState icon={Building2} message="This organization is unavailable." />}
++      {preview.isError && <QueryErrorState error={preview.error} action="load member view" onRetry={() => void preview.refetch()} />}
++      {data && (
++        <div className="grid flex-1 md:grid-cols-5">
++          <aside className="flex flex-col gap-4 border-b bg-sidebar p-3 md:border-b-0 md:border-r">
++            <p className="px-2 text-sm font-semibold">{company?.name}</p>
++            {data.directory.departments.length > 0
++              ? <DepartmentNavigation directory={data.directory} basePath={basePath} />
++              : <nav aria-label="Member navigation" className="grid gap-1">
++                <SidebarNavItem to={basePath} end label="Dashboard" icon={LayoutDashboard} active={dashboard} />
++                <SidebarNavItem to={`${basePath}?view=inbox`} end label="Inbox" icon={Inbox} active={view === "inbox"} />
++                <SidebarNavItem to={`${basePath}?view=tasks`} end label="All tasks" icon={List} active={!dashboard && view === "all"} />
++                <SidebarNavItem to={`${basePath}?view=mine`} end label="My tasks" icon={CircleCheck} active={view === "mine"} />
++              </nav>}
++            {department && (
++              <section aria-label={`${department.name} team`} className="grid gap-2 px-2">
++                <h2 className="text-sm font-medium">Team</h2>
++                {data.people.map(({ id, name, image }) => (
++                  <div key={id} className="flex flex-wrap items-center justify-between gap-2">
++                    <Identity name={name} avatarUrl={image} size="xs" />
++                    {id === department.managerUserId && <span className="text-xs text-muted-foreground">Manager</span>}
++                  </div>
++                ))}
++                {data.agents.toSorted((a, b) => Number(b.id === department.leadAgentId) - Number(a.id === department.leadAgentId)).map(({ id, name }) => (
++                  <div key={id} className="flex flex-wrap items-center justify-between gap-2">
++                    <Identity name={name} size="xs" />
++                    <span className="text-xs text-muted-foreground">{id === department.leadAgentId ? "Agent" : "Bot"}</span>
++                  </div>
++                ))}
++                {!data.people.length && !data.agents.length && <p className="text-sm text-muted-foreground">No team members to show.</p>}
++              </section>
++            )}
++          </aside>
++          <main className="grid min-w-0 content-start gap-5 p-4 sm:p-6 md:col-span-4">
++            <div className="grid gap-1">
++              {department && !dashboard && <p className="text-sm text-muted-foreground">{department.name}</p>}
++              <h1 ref={heading} tabIndex={-1} className="text-xl font-semibold focus:outline-none">{dashboard ? department?.name ?? "Dashboard" : viewLabel}</h1>
++            </div>
++            {!department && data.directory.departments.length > 0 ? (
++              <DepartmentCards departments={data.directory.departments} basePath={basePath} />
++            ) : (
++              <>
++                {!department && dashboard && <p className="text-sm text-muted-foreground">This member has no department assignments.</p>}
++                <section aria-label="Shared tasks" className="grid gap-3">
++                  {dashboard && <h2 className="text-base font-semibold">All tasks</h2>}
++                  <p className="text-sm text-muted-foreground">This preview includes shared tasks only.</p>
++                  {data.tasks.length ? (
++                    <ul className="divide-y overflow-hidden rounded-lg border">
++                      {data.tasks.map(({ id, identifier, title, status }) => (
++                        <li key={id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 text-sm">
++                          {identifier && <span className="font-mono text-muted-foreground">{identifier}</span>}
++                          <span className="min-w-0 flex-1 break-words">{title}</span>
++                          <IssueStatusBadge status={status} />
++                        </li>
++                      ))}
++                    </ul>
++                  ) : <EmptyState icon={view === "inbox" ? Inbox : CircleCheck} message="No shared tasks to show." />}
++                  {data.hasMoreTasks && <p className="text-sm text-muted-foreground">Showing the 100 most recently updated tasks.</p>}
++                </section>
++              </>
++            )}
++          </main>
++        </div>
++      )}
++    </div>
++  );
++}
