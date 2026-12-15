@@ -2239,7 +2239,7 @@ index 0b7952b25..19a2e9d74 100644
 +      {!activeDepartmentId && session.isSuccess && recents.length > 0 && <div className="design-sidebar-recents"><SidebarSection label="Recents" collapsible={{ open: recentsOpen, onOpenChange: setRecentsOpen }}>
 diff --git a/ui/src/components/DepartmentCards.tsx b/ui/src/components/DepartmentCards.tsx
 new file mode 100644
-index 000000000..4383c5124
+index 000000000..88c394083
 --- /dev/null
 +++ b/ui/src/components/DepartmentCards.tsx
 @@ -0,0 +1,31 @@
@@ -2258,7 +2258,7 @@ index 000000000..4383c5124
 +        const agentCount = botAgentIds.length + Number(Boolean(leadAgentId));
 +        return (
 +          <li key={id}>
-+            <Link to={`${basePath}/${id}/inbox`} className="flex h-full flex-col gap-3 rounded-lg border bg-card p-5 text-card-foreground hover:bg-accent">
++            <Link to={`${basePath}/${id}`} className="flex h-full flex-col gap-3 rounded-lg border bg-card p-5 text-card-foreground hover:bg-accent">
 +              <span className="flex items-center justify-between">
 +                <Building2 className="size-5" aria-hidden />
 +                <ArrowUpRight className="size-4 text-muted-foreground" aria-hidden />
@@ -2276,10 +2276,10 @@ index 000000000..4383c5124
 +}
 diff --git a/ui/src/components/DepartmentNavigation.tsx b/ui/src/components/DepartmentNavigation.tsx
 new file mode 100644
-index 000000000..7348ece8c
+index 000000000..f46756a2b
 --- /dev/null
 +++ b/ui/src/components/DepartmentNavigation.tsx
-@@ -0,0 +1,64 @@
+@@ -0,0 +1,61 @@
 +import type { ComponentType } from "react";
 +import type { DepartmentDirectory } from "@paperclipai/shared";
 +import { Building2, ChevronDown, ChevronRight, CircleCheck, Inbox, LayoutDashboard, List, type LucideIcon } from "lucide-react";
@@ -2326,13 +2326,10 @@ index 000000000..7348ece8c
 +        const active = activeId === id;
 +        return (
 +          <div key={id} className="grid gap-1.5" data-department-expanded={active}>
-+            <Item to={`${base}/inbox`} label={name} icon={Building2} active={false} className={itemClassName} end
++            <Item to={base} label={name} icon={Building2} className={itemClassName} end
 +              trailing={active ? <ChevronDown className="size-4" aria-hidden /> : <ChevronRight className="size-4" aria-hidden />} />
 +            {active && (
-+              <div className="ml-5 grid gap-1.5 border-l pl-1">
-+                {taskLinks(base)}
-+                <Item to={base} label="Overview" icon={LayoutDashboard} end className={itemClassName} />
-+              </div>
++              <div className="ml-5 grid gap-1.5 border-l pl-1">{taskLinks(base)}</div>
 +            )}
 +          </div>
 +        );
@@ -4184,7 +4181,7 @@ index 000000000..df1e39eeb
 +  return directory.defaultDepartmentId ? `/departments/${directory.defaultDepartmentId}` : "/departments";
 +}
 diff --git a/ui/src/index.css b/ui/src/index.css
-index 08d30c29c..f9bdc7b46 100644
+index 08d30c29c..d5198ec66 100644
 --- a/ui/src/index.css
 +++ b/ui/src/index.css
 @@ -5617 +5617 @@ html:not(.dark) .coordinator-sidebar {
@@ -4270,7 +4267,7 @@ index 08d30c29c..f9bdc7b46 100644
 +  color: var(--department-nav-text);
 +}
 +
-+.department-navigation [data-department-expanded] > a {
++.department-navigation [data-department-expanded] > a:not([aria-current="page"]) {
 +  background-color: transparent;
 +}
 +
@@ -4279,7 +4276,7 @@ index 08d30c29c..f9bdc7b46 100644
 +  font-weight: 600;
 +}
 +
-+.department-navigation [data-department-expanded] > a:hover {
++.department-navigation [data-department-expanded] > a:not([aria-current="page"]):hover {
 +  background-color: var(--department-nav-hover);
 +}
 +
@@ -4446,6 +4443,12 @@ index 08d30c29c..f9bdc7b46 100644
 +.member-preview h1 {
 +  font-family: var(--task-workspace-heading-font);
 +}
+diff --git a/ui/src/lib/company-routes.ts b/ui/src/lib/company-routes.ts
+index a4935c7a1..6ace9aca8 100644
+--- a/ui/src/lib/company-routes.ts
++++ b/ui/src/lib/company-routes.ts
+@@ -2,0 +3 @@ const BOARD_ROUTE_ROOTS = new Set([
++  "departments",
 diff --git a/ui/src/pages/CompanyAccess.tsx b/ui/src/pages/CompanyAccess.tsx
 index a1ef955ad..1733ef2ba 100644
 --- a/ui/src/pages/CompanyAccess.tsx
@@ -4493,18 +4496,19 @@ index b9fe6aa25..3244536f6 100644
 +      </>}
 diff --git a/ui/src/pages/Departments.tsx b/ui/src/pages/Departments.tsx
 new file mode 100644
-index 000000000..45118da6f
+index 000000000..cb68c49a9
 --- /dev/null
 +++ b/ui/src/pages/Departments.tsx
-@@ -0,0 +1,223 @@
+@@ -0,0 +1,222 @@
 +import { useEffect, useState, type FormEvent } from "react";
 +import { useMutation, useQueryClient } from "@tanstack/react-query";
-+import { ArrowUpRight, Building2, CircleCheck, Inbox, Plus } from "lucide-react";
++import { ArrowUpRight, Building2, CircleCheck, House, Inbox, LayoutDashboard, Plus } from "lucide-react";
 +import type { Department, DepartmentInput } from "@paperclipai/shared";
 +import { departmentsApi } from "../api/departments";
 +import { DepartmentCards } from "../components/DepartmentCards";
 +import { EmptyState } from "../components/EmptyState";
 +import { QueryErrorState } from "../components/QueryView";
++import { TaskWorkspaceHeading } from "../components/TaskWorkspaceToolbar";
 +import { Button } from "../components/ui/button";
 +import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "../components/ui/dialog";
 +import { Input } from "../components/ui/input";
@@ -4657,9 +4661,7 @@ index 000000000..45118da6f
 +  return (
 +    <div className="grid gap-5">
 +      {!departmentView && <header className="task-workspace flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-5">
-+        <div className="grid gap-1">
-+          <h1 className="text-xl font-semibold">{department?.name ?? "Dashboard"}</h1>
-+        </div>
++        <TaskWorkspaceHeading title={department?.name ?? "Dashboard"} icon={department ? House : LayoutDashboard} />
 +        <div className="flex flex-wrap gap-2">
 +          {department && !departmentView && canManage && <Button asChild variant="ghost"><Link to="/departments">Manage departments</Link></Button>}
 +          {canManage && !departmentView && <Button variant={department ? "outline" : "default"} onClick={() => setEditing(true)}>{department ? "Edit department" : "New department"}</Button>}
@@ -4855,13 +4857,13 @@ index 2b72e0c73..5c6e3d51f 100644
 +      <div className="space-y-3 rounded-xl border bg-card p-4">
 diff --git a/ui/src/pages/MemberPreview.tsx b/ui/src/pages/MemberPreview.tsx
 new file mode 100644
-index 000000000..47f7978e9
+index 000000000..a65578910
 --- /dev/null
 +++ b/ui/src/pages/MemberPreview.tsx
 @@ -0,0 +1,152 @@
 +import { useEffect, useRef } from "react";
 +import { useQuery } from "@tanstack/react-query";
-+import { ArrowLeft, Building2, CircleCheck, Inbox, LayoutDashboard, List } from "lucide-react";
++import { ArrowLeft, Building2, CircleCheck, House, Inbox, LayoutDashboard, List } from "lucide-react";
 +import { HUMAN_COMPANY_MEMBERSHIP_ROLE_LABELS } from "@paperclipai/shared";
 +import { accessApi, type MemberPreviewView } from "@/api/access";
 +import { useAccountIdentity } from "@/api/companies-query";
@@ -4900,7 +4902,7 @@ index 000000000..47f7978e9
 +  const department = data?.directory.departments.find(({ id }) => id === data.selectedDepartmentId);
 +  const dashboard = requestedView == null;
 +  const viewLabel = view === "inbox" ? "Inbox" : view === "mine" ? "My tasks" : "All tasks";
-+  const ViewIcon = dashboard ? LayoutDashboard : view === "inbox" ? Inbox : view === "mine" ? CircleCheck : List;
++  const ViewIcon = dashboard ? (department ? House : LayoutDashboard) : view === "inbox" ? Inbox : view === "mine" ? CircleCheck : List;
 +  const manager = data?.people.find(({ id }) => id === department?.managerUserId);
 +  const agent = data?.agents.find(({ id }) => id === department?.leadAgentId);
 +  const heading = useRef<HTMLHeadingElement>(null);

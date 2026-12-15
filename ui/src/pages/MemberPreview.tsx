@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Building2, CircleCheck, Inbox, LayoutDashboard, List } from "lucide-react";
+import { ArrowLeft, Building2, CircleCheck, House, Inbox, LayoutDashboard, List } from "lucide-react";
 import { HUMAN_COMPANY_MEMBERSHIP_ROLE_LABELS } from "@paperclipai/shared";
 import { accessApi, type MemberPreviewView } from "@/api/access";
 import { useAccountIdentity } from "@/api/companies-query";
@@ -39,7 +39,7 @@ export function MemberPreview() {
   const department = data?.directory.departments.find(({ id }) => id === data.selectedDepartmentId);
   const dashboard = requestedView == null;
   const viewLabel = view === "inbox" ? "Inbox" : view === "mine" ? "My tasks" : "All tasks";
-  const ViewIcon = dashboard ? LayoutDashboard : view === "inbox" ? Inbox : view === "mine" ? CircleCheck : List;
+  const ViewIcon = dashboard ? (department ? House : LayoutDashboard) : view === "inbox" ? Inbox : view === "mine" ? CircleCheck : List;
   const manager = data?.people.find(({ id }) => id === department?.managerUserId);
   const agent = data?.agents.find(({ id }) => id === department?.leadAgentId);
   const heading = useRef<HTMLHeadingElement>(null);

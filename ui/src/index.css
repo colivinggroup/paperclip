@@ -6737,7 +6737,7 @@ html.dark:has(.task-workspace) [data-slot="workspace-sidebar"] {
   color: var(--department-nav-text);
 }
 
-.department-navigation [data-department-expanded] > a {
+.department-navigation [data-department-expanded] > a:not([aria-current="page"]) {
   background-color: transparent;
 }
 
@@ -6746,7 +6746,7 @@ html.dark:has(.task-workspace) [data-slot="workspace-sidebar"] {
   font-weight: 600;
 }
 
-.department-navigation [data-department-expanded] > a:hover {
+.department-navigation [data-department-expanded] > a:not([aria-current="page"]):hover {
   background-color: var(--department-nav-hover);
 }
 
