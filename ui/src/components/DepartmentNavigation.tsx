@@ -33,7 +33,7 @@ export function DepartmentNavigation({
   const activeId = departmentIdInPath(pathname);
   const panelPrefix = useId();
   const [expandedById, setExpandedById] = useState<Partial<Record<string, boolean>>>({});
-  const singleId = !activeId || activeId === directory.defaultDepartmentId ? directory.defaultDepartmentId : null;
+  const dashboardDepartmentId = !activeId || activeId === directory.defaultDepartmentId ? directory.defaultDepartmentId : null;
   const taskLinks = (base: string, id: string, slug?: string) => (
     <>
       <Item to={`${base}/inbox`} label="Inbox" icon={Inbox} end className={itemClassName} />
@@ -48,10 +48,10 @@ export function DepartmentNavigation({
 
   return (
     <nav aria-label="Department navigation" className="department-navigation flex flex-col gap-1.5">
-      <Item to={singleId ? `${basePath}/${singleId}` : basePath} label="Dashboard" icon={LayoutDashboard} end className={itemClassName} />
-      {singleId ? taskLinks(`${basePath}/${singleId}`, singleId, directory.departments.find(({ id }) => id === singleId)?.slug) : directory.departments.map(({ id, name, slug }) => {
+      <Item to={dashboardDepartmentId ? `${basePath}/${dashboardDepartmentId}` : basePath} label="Dashboard" icon={LayoutDashboard} end className={itemClassName} />
+      {directory.departments.map(({ id, name, slug }) => {
         const base = `${basePath}/${id}`;
-        const expanded = expandedById[id] ?? (activeId === id);
+        const expanded = expandedById[id] ?? ((activeId ?? directory.defaultDepartmentId) === id);
         const panelId = `${panelPrefix}-${id}`;
         const Chevron = expanded ? ChevronDown : ChevronRight;
         return (

@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Lock, Plus } from "lucide-react";
+import { ChevronDown, ChevronRight, Lock, Plus } from "lucide-react";
 import { departmentProjectTemplateSchema, type DepartmentProjectInput } from "@paperclipai/shared";
 import { useCompany } from "@/context/CompanyContext";
 import { departmentsApi } from "@/api/departments";
@@ -38,23 +38,37 @@ export function DepartmentProjectsNav({ base, companyId, departmentId, departmen
   const { selectedCompany } = useCompany();
   const query = useDepartmentProjects(companyId, departmentId);
   const [open, setOpen] = useState(false);
+  const [projectsExpanded, setProjectsExpanded] = useState(true);
+  const projectsId = useId();
+  const projects = query.data?.projects ?? [];
+  const Chevron = projectsExpanded ? ChevronDown : ChevronRight;
   const template = query.data?.canCreateBatch && configuredTemplate
     && configuredTemplate.companyPrefix.toUpperCase() === selectedCompany?.issuePrefix.toUpperCase()
     && configuredTemplate.departmentSlug === departmentSlug ? configuredTemplate : undefined;
 
   return (
     <section aria-label="Department projects" className="mt-2 grid gap-1">
-      <div className="flex min-h-7 items-center justify-between px-4">
-        <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Projects</h3>
+      <div className="flex min-h-7 items-center gap-1 px-4">
+        <h3 className="mr-auto text-xs font-medium uppercase tracking-wide text-muted-foreground">Projects</h3>
         {query.data?.canCreate && <Button type="button" size="icon-sm" variant="ghost" aria-label="Add project"
           onClick={() => setOpen(true)}><Plus className="size-4" /></Button>}
+        {projects.length > 0 && (
+          <Button type="button" size="icon-sm" variant="ghost"
+            aria-label={projectsExpanded ? "Collapse projects" : "Expand projects"}
+            aria-expanded={projectsExpanded} aria-controls={projectsId}
+            onClick={() => setProjectsExpanded((expanded) => !expanded)}>
+            <Chevron className="size-4" aria-hidden />
+          </Button>
+        )}
       </div>
-      {query.data?.projects.map((project) => (
-        <SidebarNavItem key={project.id} to={`${base}/projects/${project.id}`} label={project.name} end
-          className={itemClassName}
-          iconNode={<span aria-hidden className="size-2.5 rounded-sm bg-muted-foreground" style={project.color ? { backgroundColor: project.color } : undefined} />}
-          trailing={project.visibility === "private" && <Lock className="size-3 text-muted-foreground" aria-label="Private project" />} />
-      ))}
+      <div id={projectsId} hidden={!projectsExpanded} className={projectsExpanded ? "grid gap-1" : undefined}>
+        {projectsExpanded && projects.map((project) => (
+          <SidebarNavItem key={project.id} to={`${base}/projects/${project.id}`} label={project.name} end
+            className={itemClassName}
+            iconNode={<span aria-hidden className="size-2.5 rounded-sm bg-muted-foreground" style={project.color ? { backgroundColor: project.color } : undefined} />}
+            trailing={project.visibility === "private" && <Lock className="size-3 text-muted-foreground" aria-label="Private project" />} />
+        ))}
+      </div>
       {query.isError && <Button type="button" variant="ghost" size="sm" onClick={() => void query.refetch()}>Retry projects</Button>}
       {open && query.data?.canCreate && <NewDepartmentProject companyId={companyId} departmentId={departmentId}
         base={base} template={template} close={() => setOpen(false)} />}
