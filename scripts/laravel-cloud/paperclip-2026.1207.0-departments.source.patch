@@ -2704,7 +2704,7 @@ index 000000000..88c394083
 +}
 diff --git a/ui/src/components/DepartmentNavigation.tsx b/ui/src/components/DepartmentNavigation.tsx
 new file mode 100644
-index 000000000..72c6f2341
+index 000000000..7e169f449
 --- /dev/null
 +++ b/ui/src/components/DepartmentNavigation.tsx
 @@ -0,0 +1,91 @@
@@ -2743,7 +2743,7 @@ index 000000000..72c6f2341
 +  const activeId = departmentIdInPath(pathname);
 +  const panelPrefix = useId();
 +  const [expandedById, setExpandedById] = useState<Partial<Record<string, boolean>>>({});
-+  const singleId = !activeId || activeId === directory.defaultDepartmentId ? directory.defaultDepartmentId : null;
++  const dashboardDepartmentId = !activeId || activeId === directory.defaultDepartmentId ? directory.defaultDepartmentId : null;
 +  const taskLinks = (base: string, id: string, slug?: string) => (
 +    <>
 +      <Item to={`${base}/inbox`} label="Inbox" icon={Inbox} end className={itemClassName} />
@@ -2758,10 +2758,10 @@ index 000000000..72c6f2341
 +
 +  return (
 +    <nav aria-label="Department navigation" className="department-navigation flex flex-col gap-1.5">
-+      <Item to={singleId ? `${basePath}/${singleId}` : basePath} label="Dashboard" icon={LayoutDashboard} end className={itemClassName} />
-+      {singleId ? taskLinks(`${basePath}/${singleId}`, singleId, directory.departments.find(({ id }) => id === singleId)?.slug) : directory.departments.map(({ id, name, slug }) => {
++      <Item to={dashboardDepartmentId ? `${basePath}/${dashboardDepartmentId}` : basePath} label="Dashboard" icon={LayoutDashboard} end className={itemClassName} />
++      {directory.departments.map(({ id, name, slug }) => {
 +        const base = `${basePath}/${id}`;
-+        const expanded = expandedById[id] ?? (activeId === id);
++        const expanded = expandedById[id] ?? ((activeId ?? directory.defaultDepartmentId) === id);
 +        const panelId = `${panelPrefix}-${id}`;
 +        const Chevron = expanded ? ChevronDown : ChevronRight;
 +        return (
@@ -2801,13 +2801,13 @@ index 000000000..72c6f2341
 +}
 diff --git a/ui/src/components/DepartmentProjectsNav.tsx b/ui/src/components/DepartmentProjectsNav.tsx
 new file mode 100644
-index 000000000..a8c466b8f
+index 000000000..76664c9fc
 --- /dev/null
 +++ b/ui/src/components/DepartmentProjectsNav.tsx
-@@ -0,0 +1,151 @@
+@@ -0,0 +1,165 @@
 +import { useId, useState, type FormEvent } from "react";
 +import { useMutation, useQueryClient } from "@tanstack/react-query";
-+import { Lock, Plus } from "lucide-react";
++import { ChevronDown, ChevronRight, Lock, Plus } from "lucide-react";
 +import { departmentProjectTemplateSchema, type DepartmentProjectInput } from "@paperclipai/shared";
 +import { useCompany } from "@/context/CompanyContext";
 +import { departmentsApi } from "@/api/departments";
@@ -2845,23 +2845,37 @@ index 000000000..a8c466b8f
 +  const { selectedCompany } = useCompany();
 +  const query = useDepartmentProjects(companyId, departmentId);
 +  const [open, setOpen] = useState(false);
++  const [projectsExpanded, setProjectsExpanded] = useState(true);
++  const projectsId = useId();
++  const projects = query.data?.projects ?? [];
++  const Chevron = projectsExpanded ? ChevronDown : ChevronRight;
 +  const template = query.data?.canCreateBatch && configuredTemplate
 +    && configuredTemplate.companyPrefix.toUpperCase() === selectedCompany?.issuePrefix.toUpperCase()
 +    && configuredTemplate.departmentSlug === departmentSlug ? configuredTemplate : undefined;
 +
 +  return (
 +    <section aria-label="Department projects" className="mt-2 grid gap-1">
-+      <div className="flex min-h-7 items-center justify-between px-4">
-+        <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Projects</h3>
++      <div className="flex min-h-7 items-center gap-1 px-4">
++        <h3 className="mr-auto text-xs font-medium uppercase tracking-wide text-muted-foreground">Projects</h3>
 +        {query.data?.canCreate && <Button type="button" size="icon-sm" variant="ghost" aria-label="Add project"
 +          onClick={() => setOpen(true)}><Plus className="size-4" /></Button>}
++        {projects.length > 0 && (
++          <Button type="button" size="icon-sm" variant="ghost"
++            aria-label={projectsExpanded ? "Collapse projects" : "Expand projects"}
++            aria-expanded={projectsExpanded} aria-controls={projectsId}
++            onClick={() => setProjectsExpanded((expanded) => !expanded)}>
++            <Chevron className="size-4" aria-hidden />
++          </Button>
++        )}
 +      </div>
-+      {query.data?.projects.map((project) => (
-+        <SidebarNavItem key={project.id} to={`${base}/projects/${project.id}`} label={project.name} end
-+          className={itemClassName}
-+          iconNode={<span aria-hidden className="size-2.5 rounded-sm bg-muted-foreground" style={project.color ? { backgroundColor: project.color } : undefined} />}
-+          trailing={project.visibility === "private" && <Lock className="size-3 text-muted-foreground" aria-label="Private project" />} />
-+      ))}
++      <div id={projectsId} hidden={!projectsExpanded} className={projectsExpanded ? "grid gap-1" : undefined}>
++        {projectsExpanded && projects.map((project) => (
++          <SidebarNavItem key={project.id} to={`${base}/projects/${project.id}`} label={project.name} end
++            className={itemClassName}
++            iconNode={<span aria-hidden className="size-2.5 rounded-sm bg-muted-foreground" style={project.color ? { backgroundColor: project.color } : undefined} />}
++            trailing={project.visibility === "private" && <Lock className="size-3 text-muted-foreground" aria-label="Private project" />} />
++        ))}
++      </div>
 +      {query.isError && <Button type="button" variant="ghost" size="sm" onClick={() => void query.refetch()}>Retry projects</Button>}
 +      {open && query.data?.canCreate && <NewDepartmentProject companyId={companyId} departmentId={departmentId}
 +        base={base} template={template} close={() => setOpen(false)} />}
@@ -4594,6 +4608,17 @@ index ec978999f..82061b361 100644
 +++ b/ui/src/components/SidebarNavItem.tsx
 @@ -73,0 +74 @@ export function SidebarNavItem({
 +      aria-current={active === false ? false : "page"}
+diff --git a/ui/src/components/SidebarProjectTasks.tsx b/ui/src/components/SidebarProjectTasks.tsx
+index 5ce670917..c3b4c45e3 100644
+--- a/ui/src/components/SidebarProjectTasks.tsx
++++ b/ui/src/components/SidebarProjectTasks.tsx
+@@ -3 +3 @@ import { useQuery } from "@tanstack/react-query";
+-import { Folder, FolderOpen } from "lucide-react";
++import { ChevronDown, ChevronRight, Folder, FolderOpen } from "lucide-react";
+@@ -29,0 +30 @@ export function SidebarProjectTasks({ project, userId, renderRow, className, ren
++  const Chevron = expanded ? ChevronDown : ChevronRight;
+@@ -40,0 +42 @@ export function SidebarProjectTasks({ project, userId, renderRow, className, ren
++        <Chevron aria-hidden className="size-4 shrink-0" />
 diff --git a/ui/src/components/SingleCompanyRouting.tsx b/ui/src/components/SingleCompanyRouting.tsx
 new file mode 100644
 index 000000000..31dcdccc4
@@ -4984,7 +5009,7 @@ index 000000000..df1e39eeb
 +  return directory.defaultDepartmentId ? `/departments/${directory.defaultDepartmentId}` : "/departments";
 +}
 diff --git a/ui/src/index.css b/ui/src/index.css
-index 08d30c29c..acb3b3d29 100644
+index 08d30c29c..06377dc99 100644
 --- a/ui/src/index.css
 +++ b/ui/src/index.css
 @@ -157 +157 @@
@@ -5124,23 +5149,25 @@ index 08d30c29c..acb3b3d29 100644
 +  --muted-highlight: #333333;
 +  --muted-foreground: oklch(0.708 0 0);
 +  --border: oklch(1 0 0 / 10%);
-@@ -5167,2 +5162,2 @@ html:has(.design-proposal-theme) .design-navigation-group-label {
+@@ -4894,0 +4890 @@ html:has(.design-proposal-theme) .design-navigation-group-label {
++.design-sidebar-pin-target > .design-sidebar-project-toggle { padding-inline-end: calc(var(--spacing) * 10); }
+@@ -5167,2 +5163,2 @@ html:has(.design-proposal-theme) .design-navigation-group-label {
 -  background: var(--muted-highlight);
 -  color: var(--foreground);
 +  background: var(--secondary);
 +  color: var(--secondary-foreground);
-@@ -5171,2 +5166,2 @@ html:has(.design-proposal-theme) .design-navigation-group-label {
+@@ -5171,2 +5167,2 @@ html:has(.design-proposal-theme) .design-navigation-group-label {
 -[data-canonical-tabs] .canonical-tab:hover:not(:disabled) {
 -  background: var(--muted-highlight);
 +[data-canonical-tabs] .canonical-tab:hover:not(:disabled, [data-state="active"], [aria-checked="true"]) {
 +  background: var(--accent);
-@@ -5240,2 +5235 @@ html:has(.design-proposal-theme) .design-navigation-group-label {
+@@ -5240,2 +5236 @@ html:has(.design-proposal-theme) .design-navigation-group-label {
 -/* Coordinator workspace: the approved Precision palette with Editorial
 -   reading rhythm. This scope leaves the classic interface and its tokens intact. */
 +/* Coordinator-specific conversation and layout tokens. */
-@@ -5249 +5242,0 @@ html:has(.design-proposal-theme) .design-navigation-group-label {
+@@ -5249 +5243,0 @@ html:has(.design-proposal-theme) .design-navigation-group-label {
 -  --background: #fafafa;
-@@ -5252,11 +5244,0 @@ html:has(.design-proposal-theme) .design-navigation-group-label {
+@@ -5252,11 +5245,0 @@ html:has(.design-proposal-theme) .design-navigation-group-label {
 -  --foreground: #262626;
 -  --card: #ffffff;
 -  --card-foreground: var(--foreground);
@@ -5152,7 +5179,7 @@ index 08d30c29c..acb3b3d29 100644
 -  --muted-foreground: #6d6d6d;
 -  --accent: #ebebeb;
 -  --accent-foreground: var(--foreground);
-@@ -5272,10 +5253,0 @@ html:has(.design-proposal-theme) .design-navigation-group-label {
+@@ -5272,10 +5254,0 @@ html:has(.design-proposal-theme) .design-navigation-group-label {
 -  --background: #191919;
 -  --foreground: #ecece8;
 -  --card: #222222;
@@ -5163,13 +5190,13 @@ index 08d30c29c..acb3b3d29 100644
 -  --muted: #2a2a28;
 -  --muted-foreground: #a5a5a0;
 -  --accent: #30302e;
-@@ -5300 +5272 @@ html.dark .coordinator-workspace [data-sidebar-account] { background: var(--prim
+@@ -5300 +5273 @@ html.dark .coordinator-workspace [data-sidebar-account] { background: var(--prim
 -html:not(.dark) .coordinator-sidebar {
 +.coordinator-sidebar {
-@@ -5617 +5589 @@ html:not(.dark) .coordinator-sidebar {
+@@ -5617 +5590 @@ html:not(.dark) .coordinator-sidebar {
 -:is(a, button).agent-identity-chip:focus-visible { outline: var(--sz-2px) solid var(--ring); outline-offset: var(--sz-2px); }
 +:is(a, button).agent-identity-chip:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-@@ -5972,0 +5945,161 @@ html:has(.design-proposal-theme) .agent-markdown-name-field [data-slot="input"],
+@@ -5972,0 +5946,161 @@ html:has(.design-proposal-theme) .agent-markdown-name-field [data-slot="input"],
 +
 +.department-navigation a,
 +.member-preview-fallback-nav a {

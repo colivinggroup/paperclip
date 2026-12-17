@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Folder, FolderOpen } from "lucide-react";
+import { ChevronDown, ChevronRight, Folder, FolderOpen } from "lucide-react";
 import type { Issue, Project } from "@paperclipai/shared";
 import { issuesApi } from "@/api/issues";
 import { queryKeys } from "@/lib/queryKeys";
@@ -27,6 +27,7 @@ export function SidebarProjectTasks({ project, userId, renderRow, className, ren
     enabled: expanded,
   });
   const FolderIcon = expanded ? FolderOpen : Folder;
+  const Chevron = expanded ? ChevronDown : ChevronRight;
   return <div className="design-sidebar-primary">
     {renderRow(
       <button
@@ -38,6 +39,7 @@ export function SidebarProjectTasks({ project, userId, renderRow, className, ren
       >
         <FolderIcon aria-hidden className="size-4 shrink-0" />
         <TruncatedText className="min-w-0 flex-1 truncate">{project.name}</TruncatedText>
+        <Chevron aria-hidden className="size-4 shrink-0" />
       </button>
     )}
     {expanded && <div id={contentId} className="design-sidebar-primary ms-2">
