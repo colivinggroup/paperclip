@@ -3,8 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Building2, House, LayoutDashboard, Plus } from "lucide-react";
 import type { Department, DepartmentInput } from "@paperclipai/shared";
 import { departmentsApi } from "../api/departments";
-import { DepartmentRoster } from "../components/DepartmentRoster";
-import { DepartmentAgentRoster } from "../components/DepartmentAgentRoster";
+import { DepartmentDashboardRosters } from "../components/DepartmentDashboardRosters";
 import { DepartmentCards } from "../components/DepartmentCards";
 import { EmptyState } from "../components/EmptyState";
 import { QueryErrorState } from "../components/QueryView";
@@ -199,24 +198,20 @@ export function Departments() {
         <DepartmentCards departments={departments} />
       ) : <EmptyState icon={Building2} message={canManage ? "Create a department to organize your team and tasks." : "You have no department assignments."} />}
       {showRoster && department && (
-        <>
-          {userQuery.isError
-            ? <QueryErrorState error={userQuery.error} action="load department team" onRetry={() => void userQuery.refetch()} />
+        <DepartmentDashboardRosters
+          companyId={selectedCompanyId}
+          agentIds={department.leadAgentId ? [department.leadAgentId, ...department.botAgentIds] : department.botAgentIds}
+          leadAgentId={department.leadAgentId}
+          managerId={department.managerUserId}
+          people={directoryUsers
+            .filter(({ principalId }) => principalId === department.managerUserId || department.memberUserIds.includes(principalId))
+            .map(({ principalId, user }) => ({ id: principalId, name: user?.name?.trim() || "Company member", image: user?.image }))}
+          peopleStatus={userQuery.isError
+            ? <QueryErrorState size="inline" error={userQuery.error} action="load department team" onRetry={() => void userQuery.refetch()} />
             : userQuery.isPending
               ? <p role="status" className="text-sm text-muted-foreground">Loading department team…</p>
-              : <DepartmentRoster
-                  title="Team"
-                  members={directoryUsers
-                    .filter(({ principalId }) => principalId === department.managerUserId || department.memberUserIds.includes(principalId))
-                    .map(({ principalId, user }) => ({ id: principalId, name: user?.name?.trim() || "Company member", image: user?.image }))}
-                  role={{ id: department.managerUserId, label: "Manager" }}
-                  emptyMessage="No team members to show."
-                />}
-          <DepartmentAgentRoster
-            companyId={selectedCompanyId}
-            agentIds={department.leadAgentId ? [department.leadAgentId, ...department.botAgentIds] : department.botAgentIds}
-          />
-        </>
+              : null}
+        />
       )}
       {editing && !userQuery.isError && !agentQuery.isError && (!userQuery.isSuccess || !agentQuery.isSuccess) && (
         <p role="status" className="text-sm text-muted-foreground">Loading people and agents…</p>

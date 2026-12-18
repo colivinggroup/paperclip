@@ -5,8 +5,7 @@ import { HUMAN_COMPANY_MEMBERSHIP_ROLE_LABELS } from "@paperclipai/shared";
 import { accessApi, type MemberPreviewView } from "@/api/access";
 import { useAccountIdentity } from "@/api/companies-query";
 import { CompanyPatternIcon } from "@/components/CompanyPatternIcon";
-import { DepartmentRoster } from "@/components/DepartmentRoster";
-import { DepartmentAgentRoster } from "@/components/DepartmentAgentRoster";
+import { DepartmentDashboardRosters } from "@/components/DepartmentDashboardRosters";
 import { DepartmentCards } from "@/components/DepartmentCards";
 import { DepartmentNavigation } from "@/components/DepartmentNavigation";
 import { EmptyState } from "@/components/EmptyState";
@@ -126,14 +125,13 @@ export function MemberPreview() {
                   </p>
                   <MemberPreviewTasks key={departmentId ?? "company"} tasks={data.tasks} view={view} hasMoreTasks={data.hasMoreTasks} />
                   {dashboard && department && company && (
-                    <>
-                      <DepartmentRoster
-                        title="Team" members={data.people}
-                        role={{ id: department.managerUserId, label: "Manager" }}
-                        emptyMessage="No team members to show."
-                      />
-                      <DepartmentAgentRoster companyId={company.id} agentIds={data.agents.map(({ id }) => id)} />
-                    </>
+                    <DepartmentDashboardRosters
+                      companyId={company.id}
+                      agentIds={data.agents.map(({ id }) => id)}
+                      leadAgentId={department.leadAgentId}
+                      people={data.people}
+                      managerId={department.managerUserId}
+                    />
                   )}
                 </>
               )}
