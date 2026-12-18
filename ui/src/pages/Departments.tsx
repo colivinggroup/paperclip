@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Building2, House, LayoutDashboard, Plus } from "lucide-react";
 import type { Department, DepartmentInput } from "@paperclipai/shared";
 import { departmentsApi } from "../api/departments";
-import { DepartmentAgentRoster } from "../components/DepartmentAgentRoster";
+import { DepartmentRoster } from "../components/DepartmentRoster";
 import { DepartmentCards } from "../components/DepartmentCards";
 import { EmptyState } from "../components/EmptyState";
 import { QueryErrorState } from "../components/QueryView";
@@ -141,7 +141,7 @@ export function Departments() {
   useEffect(() => setEditing(false), [selectedCompanyId, departmentId]);
   const showRoster = Boolean(department && !departmentView);
   const { users: userQuery, agents: agentQuery } = useDepartmentRoster(selectedCompanyId, {
-    loadUsers: editing, loadAgents: editing || showRoster,
+    loadUsers: editing || showRoster, loadAgents: editing || showRoster,
   });
   useEffect(() => {
     setBreadcrumbs(department
@@ -170,7 +170,8 @@ export function Departments() {
     return <DepartmentReports key={department.id} companyId={selectedCompanyId} department={department} />;
   }
   if (reportsView) return <EmptyState icon={Building2} message="This department report is unavailable." />;
-  const humans = (userQuery.data?.users ?? []).map(({ principalId, user }) => ({
+  const directoryUsers = userQuery.data?.users ?? [];
+  const humans = directoryUsers.map(({ principalId, user }) => ({
     id: principalId, name: departmentMemberName(user),
   })).sort(byName);
   const agents = (agentQuery.data ?? []).filter(({ status }) => status !== "terminated").map(({ id, name }) => ({ id, name })).sort(byName);
@@ -197,14 +198,30 @@ export function Departments() {
         <DepartmentCards departments={departments} />
       ) : <EmptyState icon={Building2} message={canManage ? "Create a department to organize your team and tasks." : "You have no department assignments."} />}
       {showRoster && department && (
-        agentQuery.isError
-          ? <QueryErrorState error={agentQuery.error} action="load department agents" onRetry={() => void agentQuery.refetch()} />
-          : agentQuery.isPending
-            ? <p role="status" className="text-sm text-muted-foreground">Loading department agents…</p>
-            : <DepartmentAgentRoster
-                agents={agents.filter(({ id }) => id === department.leadAgentId || department.botAgentIds.includes(id))}
-                leadAgentId={department.leadAgentId}
-              />
+        <>
+          {userQuery.isError
+            ? <QueryErrorState error={userQuery.error} action="load department team" onRetry={() => void userQuery.refetch()} />
+            : userQuery.isPending
+              ? <p role="status" className="text-sm text-muted-foreground">Loading department team…</p>
+              : <DepartmentRoster
+                  title="Team"
+                  members={directoryUsers
+                    .filter(({ principalId }) => principalId === department.managerUserId || department.memberUserIds.includes(principalId))
+                    .map(({ principalId, user }) => ({ id: principalId, name: user?.name?.trim() || "Company member", image: user?.image }))}
+                  role={{ id: department.managerUserId, label: "Manager" }}
+                  emptyMessage="No team members to show."
+                />}
+          {agentQuery.isError
+            ? <QueryErrorState error={agentQuery.error} action="load department agents" onRetry={() => void agentQuery.refetch()} />
+            : agentQuery.isPending
+              ? <p role="status" className="text-sm text-muted-foreground">Loading department agents…</p>
+              : <DepartmentRoster
+                  title="Agents and bots"
+                  members={agents.filter(({ id }) => id === department.leadAgentId || department.botAgentIds.includes(id))}
+                  role={{ id: department.leadAgentId, label: "Lead" }}
+                  emptyMessage="No agents or bots to show."
+                />}
+        </>
       )}
       {editing && !userQuery.isError && !agentQuery.isError && (!userQuery.isSuccess || !agentQuery.isSuccess) && (
         <p role="status" className="text-sm text-muted-foreground">Loading people and agents…</p>
