@@ -1,5 +1,6 @@
 import { useContext, useEffect, useMemo, type ReactNode } from "react";
 import { UNSAFE_LocationContext, UNSAFE_NavigationContext, type To } from "react-router-dom";
+import { useAccountIdentity } from "@/api/companies-query";
 import { useCompany } from "@/context/CompanyContext";
 import { useDepartments } from "@/hooks/useDepartments";
 import { needsDepartmentPaths, singleCompanyPaths } from "@/lib/single-company-paths";
@@ -12,6 +13,7 @@ import { PaperclipLoading } from "./AnimatedPaperclipIcon";
  */
 export function SingleCompanyRouting({ children }: { children: ReactNode }) {
   const { companies, loading } = useCompany();
+  const account = useAccountIdentity();
   const configuredPrefix = import.meta.env.VITE_PAPERCLIP_SINGLE_COMPANY_PREFIX?.trim().toUpperCase();
   const company = !loading && companies.length === 1 && companies[0]?.status !== "archived"
     && companies[0]?.issuePrefix.toUpperCase() === configuredPrefix ? companies[0] : undefined;
@@ -21,7 +23,10 @@ export function SingleCompanyRouting({ children }: { children: ReactNode }) {
   const navigationContext = useContext(UNSAFE_NavigationContext);
   const { location } = locationContext;
   const { navigator } = navigationContext;
-  const waiting = Boolean(companyPrefix && departments.isPending && needsDepartmentPaths(location.pathname, companyPrefix));
+  // A short department URL otherwise matches the company index before the bootstrap
+  // resolves, and the company index can redirect it to a different page.
+  const needsDirectory = configuredPrefix && needsDepartmentPaths(location.pathname, configuredPrefix);
+  const waiting = Boolean(needsDirectory && ((loading && !account.failed) || (companyPrefix && departments.isPending)));
   const paths = useMemo(() => companyPrefix ? singleCompanyPaths(companyPrefix, departments.data?.departments ?? []) : null,
     [companyPrefix, departments.data?.departments]);
   const routedLocation = useMemo(() => paths ? {
