@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
 import express from "express";
 import request from "supertest";
+import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { activityLog, agents, authUsers, companies, companyMemberships, createDb, departments, issues, principalPermissionGrants, projects } from "@paperclipai/db";
+import { activityLog, agents, authUsers, companies, companyMemberships, createDb, departmentDailyTasks, departmentProjects, departments, issues, principalPermissionGrants, projects } from "@paperclipai/db";
 import { departmentRoutes } from "../routes/departments.js";
 import { errorHandler } from "../middleware/error-handler.js";
 import { defaultDepartmentPlacement } from "../services/department-placement.js";
@@ -218,6 +219,93 @@ const support = await getEmbeddedPostgresTestSupport();
     await request(app).get(endpoint).set("x-actor", "not-an-active-member").expect(403);
     await request(app).get(endpoint).query({ from: "2026-02-30" }).expect(400);
     await request(app).get(endpoint).query({ from: "2026-12-03", through: "2026-12-01" }).expect(400);
+  });
+
+  it("tracks daily Engineering work with scoped project access, one timer, and durable outcomes", async () => {
+    await db.insert(departments).values({
+      companyId, name: "Engineering", managerUserId: "manager", memberUserIds: ["member", "admin"],
+    }).onConflictDoNothing();
+    const [engineering] = await db.update(departments).set({ memberUserIds: ["member", "admin"] })
+      .where(and(eq(departments.companyId, companyId), eq(departments.slug, "engineering"))).returning();
+    const [another] = await db.insert(departments).values({
+      companyId, name: "Daily plan elsewhere", managerUserId: "manager",
+    }).returning();
+    const [project, privateProject, unrelatedProject] = await db.insert(projects).values([
+      { companyId, name: "Engineering project" },
+      { companyId, name: "Private engineering project", visibility: "private", privacyOwnerUserId: "member" },
+      { companyId, name: "Unrelated project" },
+    ]).returning();
+    await db.insert(departmentProjects).values([
+      { departmentId: engineering!.id, projectId: project!.id, initialName: project!.name },
+      { departmentId: engineering!.id, projectId: privateProject!.id, initialName: privateProject!.name },
+    ]);
+    const assigned = { companyId, assigneeUserId: "member", projectId: project!.id };
+    const [first, second, privateTask, outsideTask, unassigned, finished] = await db.insert(issues).values([
+      { ...assigned, title: "Build dashboard" },
+      { ...assigned, title: "Review dashboard" },
+      { ...assigned, title: "Private design", projectId: privateProject!.id },
+      { ...assigned, title: "Unrelated task", projectId: unrelatedProject!.id },
+      { ...assigned, title: "Someone else’s task", assigneeUserId: "admin" },
+      { ...assigned, title: "Previously completed task", status: "done" },
+    ]).returning();
+    const endpoint = `${path}/${engineering!.id}/daily-tasks`;
+    const read = (actor = "member") => request(app).get(endpoint).set("x-actor", actor);
+    const write = (input: Record<string, unknown>, actor = "member") =>
+      request(app).post(endpoint).set("x-actor", actor).send(input);
+    const initial = (await read().expect(200).expect("Cache-Control", "no-store")).body;
+    const { day } = initial;
+    expect(initial.available.map(({ issueId }: { issueId: string }) => issueId)).toEqual([first!.id, privateTask!.id, second!.id]);
+    await read("outside").expect(404);
+    await read("agent").expect(403);
+    await request(app).get(`${path}/${another!.id}/daily-tasks`).expect(404);
+    await read().query({ day: "2026-02-30" }).expect(400);
+    await read().query({ day: "0000-01-01" }).expect(400);
+    await write({ action: "add", day, issueId: first!.id }, "owner").expect(403);
+    await write({ action: "add", day, issueId: first!.id }, "admin").expect(404);
+    for (const issue of [outsideTask!, finished!, unassigned!]) {
+      await write({ action: "add", day, issueId: issue.id }).expect(404);
+    }
+
+    for (const issue of [first!, first!, second!, privateTask!]) {
+      await write({ action: "add", day, issueId: issue.id }).expect(204);
+    }
+    const target = { day, issueId: first!.id };
+    const attempts = await Promise.all([first!, second!].map(({ id }) =>
+      write({ action: "start", day, issueId: id, revision: 0 })));
+    expect(attempts.map(({ status }) => status).sort()).toEqual([204, 409]);
+    if (attempts[1]!.status === 204) {
+      await write({ action: "pause", day, issueId: second!.id, revision: 1 }).expect(204);
+      await write({ ...target, action: "start", revision: 0 }).expect(204);
+    }
+    const now = new Date();
+    await db.update(departmentDailyTasks).set({ startedAt: new Date(now.getTime() - 90_000) })
+      .where(eq(departmentDailyTasks.issueId, first!.id));
+    await write({ ...target, action: "pause", revision: 1 }).expect(204);
+    await write({ ...target, action: "log", minutes: 15, revision: 2 }).expect(204);
+    await write({ ...target, action: "log", minutes: 15, revision: 2 }).expect(409);
+    await write({ ...target, action: "blocker", blocker: "Waiting for review", revision: 3 }).expect(204);
+    await write({ ...target, action: "blocker", blocker: null, revision: 4 }).expect(204);
+    await db.update(issues).set({ status: "blocked" }).where(eq(issues.id, first!.id));
+    await db.update(issues).set({ status: "done", completedAt: now }).where(eq(issues.id, first!.id));
+    await db.update(issues).set({ status: "todo", completedAt: null }).where(eq(issues.id, first!.id));
+
+    for (const actor of ["owner", "manager"]) {
+      const { body } = await read(actor).query({ day }).expect(200);
+      expect(body.teamView).toBe(true);
+      expect(body.tasks).toHaveLength(2);
+      const entry = body.tasks.find(({ issueId }: { issueId: string }) => issueId === first!.id);
+      expect(entry).toMatchObject({ userId: "member", completedAt: now.toISOString(), startedAt: null, blockedDuringDay: true });
+      expect(entry.loggedSeconds).toBeGreaterThanOrEqual(990);
+      expect(entry.loggedSeconds).toBeLessThan(1000);
+    }
+    await read("admin").expect(200).expect(({ body }) => expect(body.tasks).toEqual([]));
+    await read().query({ day: "2000-01-01" }).expect(200).expect(({ body }) => {
+      expect(body.tasks).toEqual([]);
+      expect(body.available).toEqual([]);
+    });
+    const audit = (await db.select().from(activityLog)).filter(({ action, entityId }) =>
+      action === "department.daily_task.add" && entityId === first!.id);
+    expect(audit).toHaveLength(1);
   });
 
   it("keeps department slugs stable on rename and clear of reserved routes and collisions", async () => {

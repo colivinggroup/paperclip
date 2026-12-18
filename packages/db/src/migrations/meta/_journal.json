@@ -3711,6 +3711,13 @@
       "when": 1797341019721,
       "tag": "0531_department_slugs",
       "breakpoints": true
+    },
+    {
+      "idx": 532,
+      "version": "7",
+      "when": 1797596429107,
+      "tag": "0532_engineering_daily_tasks",
+      "breakpoints": true
     }
   ]
 }
