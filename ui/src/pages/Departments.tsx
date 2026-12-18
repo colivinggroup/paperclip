@@ -4,6 +4,7 @@ import { Building2, House, LayoutDashboard, Plus } from "lucide-react";
 import type { Department, DepartmentInput } from "@paperclipai/shared";
 import { departmentsApi } from "../api/departments";
 import { DepartmentRoster } from "../components/DepartmentRoster";
+import { DepartmentAgentRoster } from "../components/DepartmentAgentRoster";
 import { DepartmentCards } from "../components/DepartmentCards";
 import { EmptyState } from "../components/EmptyState";
 import { QueryErrorState } from "../components/QueryView";
@@ -141,7 +142,7 @@ export function Departments() {
   useEffect(() => setEditing(false), [selectedCompanyId, departmentId]);
   const showRoster = Boolean(department && !departmentView);
   const { users: userQuery, agents: agentQuery } = useDepartmentRoster(selectedCompanyId, {
-    loadUsers: editing || showRoster, loadAgents: editing || showRoster,
+    loadUsers: editing || showRoster, loadAgents: editing,
   });
   useEffect(() => {
     setBreadcrumbs(department
@@ -211,16 +212,10 @@ export function Departments() {
                   role={{ id: department.managerUserId, label: "Manager" }}
                   emptyMessage="No team members to show."
                 />}
-          {agentQuery.isError
-            ? <QueryErrorState error={agentQuery.error} action="load department agents" onRetry={() => void agentQuery.refetch()} />
-            : agentQuery.isPending
-              ? <p role="status" className="text-sm text-muted-foreground">Loading department agents…</p>
-              : <DepartmentRoster
-                  title="Agents and bots"
-                  members={agents.filter(({ id }) => id === department.leadAgentId || department.botAgentIds.includes(id))}
-                  role={{ id: department.leadAgentId, label: "Lead" }}
-                  emptyMessage="No agents or bots to show."
-                />}
+          <DepartmentAgentRoster
+            companyId={selectedCompanyId}
+            agentIds={department.leadAgentId ? [department.leadAgentId, ...department.botAgentIds] : department.botAgentIds}
+          />
         </>
       )}
       {editing && !userQuery.isError && !agentQuery.isError && (!userQuery.isSuccess || !agentQuery.isSuccess) && (

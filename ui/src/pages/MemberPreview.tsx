@@ -6,6 +6,7 @@ import { accessApi, type MemberPreviewView } from "@/api/access";
 import { useAccountIdentity } from "@/api/companies-query";
 import { CompanyPatternIcon } from "@/components/CompanyPatternIcon";
 import { DepartmentRoster } from "@/components/DepartmentRoster";
+import { DepartmentAgentRoster } from "@/components/DepartmentAgentRoster";
 import { DepartmentCards } from "@/components/DepartmentCards";
 import { DepartmentNavigation } from "@/components/DepartmentNavigation";
 import { EmptyState } from "@/components/EmptyState";
@@ -124,18 +125,14 @@ export function MemberPreview() {
                     This preview includes shared tasks only.
                   </p>
                   <MemberPreviewTasks key={departmentId ?? "company"} tasks={data.tasks} view={view} hasMoreTasks={data.hasMoreTasks} />
-                  {dashboard && department && (
+                  {dashboard && department && company && (
                     <>
                       <DepartmentRoster
                         title="Team" members={data.people}
                         role={{ id: department.managerUserId, label: "Manager" }}
                         emptyMessage="No team members to show."
                       />
-                      <DepartmentRoster
-                        title="Agents and bots" members={data.agents}
-                        role={{ id: department.leadAgentId, label: "Lead" }}
-                        emptyMessage="No agents or bots to show."
-                      />
+                      <DepartmentAgentRoster companyId={company.id} agentIds={data.agents.map(({ id }) => id)} />
                     </>
                   )}
                 </>
