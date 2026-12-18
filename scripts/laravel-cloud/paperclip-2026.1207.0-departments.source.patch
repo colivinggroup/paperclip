@@ -2665,6 +2665,36 @@ index 0b7952b25..18d0e18be 100644
 -      {session.isSuccess && recents.length > 0 && <div className="design-sidebar-recents"><SidebarSection label="Recents" collapsible={{ open: recentsOpen, onOpenChange: setRecentsOpen }}>
 +      {!activeDepartmentId && pinnedNavigation.error && <p role="alert" className="px-4 py-2 text-xs text-destructive">{pinnedNavigation.error}</p>}
 +      {!activeDepartmentId && session.isSuccess && recents.length > 0 && <div className="design-sidebar-recents"><SidebarSection label="Recents" collapsible={{ open: recentsOpen, onOpenChange: setRecentsOpen }}>
+diff --git a/ui/src/components/DepartmentAgentRoster.tsx b/ui/src/components/DepartmentAgentRoster.tsx
+new file mode 100644
+index 000000000..41a663716
+--- /dev/null
++++ b/ui/src/components/DepartmentAgentRoster.tsx
+@@ -0,0 +1,24 @@
++import { Identity } from "./Identity";
++
++export function DepartmentAgentRoster({ agents, leadAgentId }: {
++  agents: readonly { id: string; name: string }[];
++  leadAgentId: string | null;
++}) {
++  const sorted = agents.toSorted((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
++
++  return (
++    <section aria-label="Agents and bots" className="grid min-w-0 gap-3 rounded-xl border bg-card p-4 sm:p-5">
++      <h2 className="text-base font-semibold">Agents and bots</h2>
++      {sorted.length ? (
++        <ul className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
++          {sorted.map(({ id, name }) => (
++            <li key={id} className="flex min-w-0 items-center justify-between gap-2 rounded-lg border px-3 py-2">
++              <Identity name={name} size="sm" />
++              {id === leadAgentId && <span className="shrink-0 text-xs text-muted-foreground">Lead</span>}
++            </li>
++          ))}
++        </ul>
++      ) : <p className="text-sm text-muted-foreground">No agents or bots to show.</p>}
++    </section>
++  );
++}
 diff --git a/ui/src/components/DepartmentCards.tsx b/ui/src/components/DepartmentCards.tsx
 new file mode 100644
 index 000000000..88c394083
@@ -4954,25 +4984,28 @@ index 000000000..11167ec50
 +}
 diff --git a/ui/src/hooks/useDepartmentRoster.ts b/ui/src/hooks/useDepartmentRoster.ts
 new file mode 100644
-index 000000000..c23b02bf9
+index 000000000..c92377dab
 --- /dev/null
 +++ b/ui/src/hooks/useDepartmentRoster.ts
-@@ -0,0 +1,23 @@
+@@ -0,0 +1,26 @@
 +import { useQuery } from "@tanstack/react-query";
 +import { accessApi } from "../api/access";
 +import { agentsApi } from "../api/agents";
 +import { queryKeys } from "../lib/queryKeys";
 +
-+export function useDepartmentRoster(companyId: string | null | undefined, enabled = true) {
++export function useDepartmentRoster(companyId: string | null | undefined, options: {
++  loadUsers: boolean;
++  loadAgents: boolean;
++}) {
 +  const users = useQuery({
 +    queryKey: queryKeys.access.companyUserDirectory(companyId!),
 +    queryFn: () => accessApi.listUserDirectory(companyId!),
-+    enabled: Boolean(companyId) && enabled,
++    enabled: Boolean(companyId) && options.loadUsers,
 +  });
 +  const agents = useQuery({
 +    queryKey: queryKeys.agents.list(companyId!),
 +    queryFn: () => agentsApi.list(companyId!),
-+    enabled: Boolean(companyId) && enabled,
++    enabled: Boolean(companyId) && options.loadAgents,
 +  });
 +
 +  return { users, agents };
@@ -5657,15 +5690,16 @@ index 000000000..4f602b2ce
 +}
 diff --git a/ui/src/pages/Departments.tsx b/ui/src/pages/Departments.tsx
 new file mode 100644
-index 000000000..ec3699526
+index 000000000..f3cb7d3f2
 --- /dev/null
 +++ b/ui/src/pages/Departments.tsx
-@@ -0,0 +1,208 @@
+@@ -0,0 +1,222 @@
 +import { useEffect, useState, type FormEvent } from "react";
 +import { useMutation, useQueryClient } from "@tanstack/react-query";
 +import { Building2, House, LayoutDashboard, Plus } from "lucide-react";
 +import type { Department, DepartmentInput } from "@paperclipai/shared";
 +import { departmentsApi } from "../api/departments";
++import { DepartmentAgentRoster } from "../components/DepartmentAgentRoster";
 +import { DepartmentCards } from "../components/DepartmentCards";
 +import { EmptyState } from "../components/EmptyState";
 +import { QueryErrorState } from "../components/QueryView";
@@ -5801,7 +5835,10 @@ index 000000000..ec3699526
 +  const viewName = projectView ? project?.name : reportsView ? "Reports" : taskView === "inbox" ? "Inbox" : taskView === "mine" ? "My tasks" : "All tasks";
 +  const [editing, setEditing] = useState(false);
 +  useEffect(() => setEditing(false), [selectedCompanyId, departmentId]);
-+  const { users: userQuery, agents: agentQuery } = useDepartmentRoster(selectedCompanyId, editing);
++  const showRoster = Boolean(department && !departmentView);
++  const { users: userQuery, agents: agentQuery } = useDepartmentRoster(selectedCompanyId, {
++    loadUsers: editing, loadAgents: editing || showRoster,
++  });
 +  useEffect(() => {
 +    setBreadcrumbs(department
 +      ? [
@@ -5855,6 +5892,16 @@ index 000000000..ec3699526
 +      ) : departments.length > 0 ? (
 +        <DepartmentCards departments={departments} />
 +      ) : <EmptyState icon={Building2} message={canManage ? "Create a department to organize your team and tasks." : "You have no department assignments."} />}
++      {showRoster && department && (
++        agentQuery.isError
++          ? <QueryErrorState error={agentQuery.error} action="load department agents" onRetry={() => void agentQuery.refetch()} />
++          : agentQuery.isPending
++            ? <p role="status" className="text-sm text-muted-foreground">Loading department agents…</p>
++            : <DepartmentAgentRoster
++                agents={agents.filter(({ id }) => id === department.leadAgentId || department.botAgentIds.includes(id))}
++                leadAgentId={department.leadAgentId}
++              />
++      )}
 +      {editing && !userQuery.isError && !agentQuery.isError && (!userQuery.isSuccess || !agentQuery.isSuccess) && (
 +        <p role="status" className="text-sm text-muted-foreground">Loading people and agents…</p>
 +      )}
@@ -6079,10 +6126,10 @@ index 2b72e0c73..5c6e3d51f 100644
 +      <div className="space-y-3 rounded-xl border bg-card p-4">
 diff --git a/ui/src/pages/MemberPreview.tsx b/ui/src/pages/MemberPreview.tsx
 new file mode 100644
-index 000000000..a65578910
+index 000000000..c4c2e86c0
 --- /dev/null
 +++ b/ui/src/pages/MemberPreview.tsx
-@@ -0,0 +1,152 @@
+@@ -0,0 +1,147 @@
 +import { useEffect, useRef } from "react";
 +import { useQuery } from "@tanstack/react-query";
 +import { ArrowLeft, Building2, CircleCheck, House, Inbox, LayoutDashboard, List } from "lucide-react";
@@ -6090,6 +6137,7 @@ index 000000000..a65578910
 +import { accessApi, type MemberPreviewView } from "@/api/access";
 +import { useAccountIdentity } from "@/api/companies-query";
 +import { CompanyPatternIcon } from "@/components/CompanyPatternIcon";
++import { DepartmentAgentRoster } from "@/components/DepartmentAgentRoster";
 +import { DepartmentCards } from "@/components/DepartmentCards";
 +import { DepartmentNavigation } from "@/components/DepartmentNavigation";
 +import { EmptyState } from "@/components/EmptyState";
@@ -6171,7 +6219,7 @@ index 000000000..a65578910
 +                <SidebarNavItem to={`${basePath}?view=tasks`} end label="All tasks" icon={List} active={!dashboard && view === "all"} />
 +                <SidebarNavItem to={`${basePath}?view=mine`} end label="My tasks" icon={CircleCheck} active={view === "mine"} />
 +              </nav>}
-+            {department && (
++            {department && data.people.length > 0 && (
 +              <section aria-label={`${department.name} team`} className="grid gap-3 border-t px-2 pt-4">
 +                <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Team</h2>
 +                {data.people.map(({ id, name, image }) => (
@@ -6180,13 +6228,6 @@ index 000000000..a65578910
 +                    {id === department.managerUserId && <span className="text-xs text-muted-foreground">Manager</span>}
 +                  </div>
 +                ))}
-+                {data.agents.toSorted((a, b) => Number(b.id === department.leadAgentId) - Number(a.id === department.leadAgentId)).map(({ id, name }) => (
-+                  <div key={id} className="flex flex-wrap items-center justify-between gap-2">
-+                    <Identity name={name} size="xs" />
-+                    <span className="text-xs text-muted-foreground">{id === department.leadAgentId ? "Agent" : "Bot"}</span>
-+                  </div>
-+                ))}
-+                {!data.people.length && !data.agents.length && <p className="text-sm text-muted-foreground">No team members to show.</p>}
 +              </section>
 +            )}
 +          </aside>
@@ -6226,6 +6267,7 @@ index 000000000..a65578910
 +                    This preview includes shared tasks only.
 +                  </p>
 +                  <MemberPreviewTasks key={departmentId ?? "company"} tasks={data.tasks} view={view} hasMoreTasks={data.hasMoreTasks} />
++                  {dashboard && department && <DepartmentAgentRoster agents={data.agents} leadAgentId={department.leadAgentId} />}
 +                </>
 +              )}
 +            </div>

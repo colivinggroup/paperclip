@@ -5,6 +5,7 @@ import { HUMAN_COMPANY_MEMBERSHIP_ROLE_LABELS } from "@paperclipai/shared";
 import { accessApi, type MemberPreviewView } from "@/api/access";
 import { useAccountIdentity } from "@/api/companies-query";
 import { CompanyPatternIcon } from "@/components/CompanyPatternIcon";
+import { DepartmentAgentRoster } from "@/components/DepartmentAgentRoster";
 import { DepartmentCards } from "@/components/DepartmentCards";
 import { DepartmentNavigation } from "@/components/DepartmentNavigation";
 import { EmptyState } from "@/components/EmptyState";
@@ -86,7 +87,7 @@ export function MemberPreview() {
                 <SidebarNavItem to={`${basePath}?view=tasks`} end label="All tasks" icon={List} active={!dashboard && view === "all"} />
                 <SidebarNavItem to={`${basePath}?view=mine`} end label="My tasks" icon={CircleCheck} active={view === "mine"} />
               </nav>}
-            {department && (
+            {department && data.people.length > 0 && (
               <section aria-label={`${department.name} team`} className="grid gap-3 border-t px-2 pt-4">
                 <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Team</h2>
                 {data.people.map(({ id, name, image }) => (
@@ -95,13 +96,6 @@ export function MemberPreview() {
                     {id === department.managerUserId && <span className="text-xs text-muted-foreground">Manager</span>}
                   </div>
                 ))}
-                {data.agents.toSorted((a, b) => Number(b.id === department.leadAgentId) - Number(a.id === department.leadAgentId)).map(({ id, name }) => (
-                  <div key={id} className="flex flex-wrap items-center justify-between gap-2">
-                    <Identity name={name} size="xs" />
-                    <span className="text-xs text-muted-foreground">{id === department.leadAgentId ? "Agent" : "Bot"}</span>
-                  </div>
-                ))}
-                {!data.people.length && !data.agents.length && <p className="text-sm text-muted-foreground">No team members to show.</p>}
               </section>
             )}
           </aside>
@@ -141,6 +135,7 @@ export function MemberPreview() {
                     This preview includes shared tasks only.
                   </p>
                   <MemberPreviewTasks key={departmentId ?? "company"} tasks={data.tasks} view={view} hasMoreTasks={data.hasMoreTasks} />
+                  {dashboard && department && <DepartmentAgentRoster agents={data.agents} leadAgentId={department.leadAgentId} />}
                 </>
               )}
             </div>
