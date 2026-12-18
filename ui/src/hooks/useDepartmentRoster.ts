@@ -3,16 +3,19 @@ import { accessApi } from "../api/access";
 import { agentsApi } from "../api/agents";
 import { queryKeys } from "../lib/queryKeys";
 
-export function useDepartmentRoster(companyId: string | null | undefined, enabled = true) {
+export function useDepartmentRoster(companyId: string | null | undefined, options: {
+  loadUsers: boolean;
+  loadAgents: boolean;
+}) {
   const users = useQuery({
     queryKey: queryKeys.access.companyUserDirectory(companyId!),
     queryFn: () => accessApi.listUserDirectory(companyId!),
-    enabled: Boolean(companyId) && enabled,
+    enabled: Boolean(companyId) && options.loadUsers,
   });
   const agents = useQuery({
     queryKey: queryKeys.agents.list(companyId!),
     queryFn: () => agentsApi.list(companyId!),
-    enabled: Boolean(companyId) && enabled,
+    enabled: Boolean(companyId) && options.loadAgents,
   });
 
   return { users, agents };
