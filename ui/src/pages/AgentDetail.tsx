@@ -146,6 +146,7 @@ import { AgentConfigSaveBar } from "./agent-detail/AgentConfigSaveBar";
 import { markdownFileName } from "./agent-detail/markdown-file-name";
 import { AgentReportingManager } from "./agent-detail/AgentReportingManager";
 import { AgentChip, AgentMetricTile, AgentPanel, AgentSectionHeading } from "../components/agent-detail/AgentPanels";
+import { AgentResponsibilities } from "../components/agent-detail/AgentResponsibilities";
 import { AgentHistoryDialog } from "./agent-detail/AgentHistoryDialog";
 import { countSince, formatWindowCount } from "./agent-detail/overview-counts";
 import { InlineEditor } from "../components/InlineEditor";
@@ -1446,6 +1447,7 @@ export function AgentOverview({
   const budgetPercent = budget > 0 ? Math.round((spent / budget) * 100) : null;
   return (
     <div className="flex flex-col gap-(--agent-detail-band-gap)">
+      <AgentResponsibilities agent={agent} />
       <div className="grid grid-cols-1 gap-(--agent-detail-module-gap) sm:grid-cols-2 lg:grid-cols-4">
         <AgentMetricTile
           icon={ActivityIcon}

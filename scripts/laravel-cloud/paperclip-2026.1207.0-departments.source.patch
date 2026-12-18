@@ -4904,6 +4904,69 @@ index 12846a865..9a78a6b6b 100644
 @@ -286 +286 @@ export function InvitesSection() {
 -      <section className="rounded-xl border border-border">
 +      <section className="rounded-xl border bg-card">
+diff --git a/ui/src/components/agent-detail/AgentResponsibilities.tsx b/ui/src/components/agent-detail/AgentResponsibilities.tsx
+new file mode 100644
+index 000000000..379671584
+--- /dev/null
++++ b/ui/src/components/agent-detail/AgentResponsibilities.tsx
+@@ -0,0 +1,57 @@
++import { useQuery } from "@tanstack/react-query";
++import type { Agent } from "@paperclipai/shared";
++import { goalsApi } from "@/api/goals";
++import { QueryErrorState, useQueryView } from "@/components/QueryView";
++import { StatusBadge } from "@/components/StatusBadge";
++import { queryKeys } from "@/lib/queryKeys";
++import { Link } from "@/lib/router";
++import { AgentPanel } from "./AgentPanels";
++
++export function AgentResponsibilities({ agent }: {
++  agent: Pick<Agent, "id" | "companyId" | "capabilities">;
++}) {
++  const query = useQuery({
++    queryKey: queryKeys.goals.list(agent.companyId),
++    queryFn: () => goalsApi.list(agent.companyId),
++  });
++  const view = useQueryView(query);
++  const goals = (view.data ?? [])
++    .filter((goal) => goal.companyId === agent.companyId && goal.ownerAgentId === agent.id)
++    .sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id));
++
++  return (
++    <AgentPanel title="Job description and goals" aria-label="Job description and goals">
++      <div className="grid min-w-0 gap-4 px-(--agent-detail-module-inset) pb-(--agent-detail-module-inset)">
++        <p className="whitespace-pre-wrap break-words text-sm">
++          {agent.capabilities?.trim() || "No job description yet."}
++        </p>
++        <div className="grid min-w-0 gap-2">
++          <h4 className="text-sm font-semibold">Goals</h4>
++          {view.kind === "error" ? (
++            <QueryErrorState size="inline" error={view.error} action="load goals" onRetry={view.retry} retrying={view.isFetching} />
++          ) : view.kind === "loading" || view.kind === "reconnecting" ? (
++            <p role="status" className="text-sm text-muted-foreground">Loading goals…</p>
++          ) : goals.length === 0 ? (
++            <p className="text-sm text-muted-foreground">No goals assigned.</p>
++          ) : (
++            <ul className="divide-y divide-border">
++              {goals.map((goal) => (
++                <li key={goal.id} className="grid min-w-0 gap-2 py-3 first:pt-0 last:pb-0">
++                  <div className="flex flex-wrap items-center gap-2">
++                    <Link to={`/goals/${goal.id}`} className="min-w-0 break-words text-sm font-medium hover:underline">
++                      {goal.title}
++                    </Link>
++                    <StatusBadge status={goal.status} />
++                  </div>
++                  {goal.description?.trim() && (
++                    <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">{goal.description.trim()}</p>
++                  )}
++                </li>
++              ))}
++            </ul>
++          )}
++        </div>
++      </div>
++    </AgentPanel>
++  );
++}
 diff --git a/ui/src/components/coordinator/CoordinatorNeedsYou.tsx b/ui/src/components/coordinator/CoordinatorNeedsYou.tsx
 index d95ea82fa..2a4554d11 100644
 --- a/ui/src/components/coordinator/CoordinatorNeedsYou.tsx
@@ -5480,6 +5543,14 @@ index af38a272c..c0a13f0cd 100644
 +                  <SingleCompanyRouting>
 @@ -163,0 +166 @@ getOrCreatePaperclipReactRoot(window, rootElement).render(
 +                  </SingleCompanyRouting>
+diff --git a/ui/src/pages/AgentDetail.tsx b/ui/src/pages/AgentDetail.tsx
+index 693bdf7ab..875168f85 100644
+--- a/ui/src/pages/AgentDetail.tsx
++++ b/ui/src/pages/AgentDetail.tsx
+@@ -146,0 +147 @@ import { AgentChip, AgentMetricTile, AgentPanel, AgentSectionHeading } from "../
++import { AgentResponsibilities } from "../components/agent-detail/AgentResponsibilities";
+@@ -1436,0 +1438 @@ export function AgentOverview({
++      <AgentResponsibilities agent={agent} />
 diff --git a/ui/src/pages/CompanyAccess.tsx b/ui/src/pages/CompanyAccess.tsx
 index a1ef955ad..186286b61 100644
 --- a/ui/src/pages/CompanyAccess.tsx
