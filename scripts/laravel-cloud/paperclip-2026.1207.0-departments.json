@@ -1,5 +1,5 @@
 {
-  "archive": "e669442dea4b43e389f41943246c1cdb1def8e6d3eaaa89a24e82f0e34e361f9",
+  "archive": "492d888d6e51c10ea08fd5009955052f7dfac9651ed12bc2203da69c1fd1da43",
   "files": {
     "db/dist/client.js": {
       "original": "edf921d8c9d3312670602b46ffe92af5c414f0e596927e84b4a3af85549836a5",
@@ -73,1097 +73,1097 @@
       "original": null,
       "patched": "386e7e62ebf459975bfee9b289d79722abf3ed915b251c4fe24cc92e5f7cdfc3"
     },
-    "server/ui-dist/assets/ActiveAgentsPanel-BC_NqTeF.js": {
+    "server/ui-dist/assets/ActiveAgentsPanel-DHt0uNUu.js": {
       "original": null,
-      "patched": "8c05c311a63c9df9ad6298128f0ee0ec190a3864442320232c98f4822862b5d3"
+      "patched": "3a899a077ce5c0152f2620e4c7ac0e4c30b455050d1738a812ff5cfe2fb7e5db"
     },
-    "server/ui-dist/assets/AdapterManager-fADN9n_n.js": {
+    "server/ui-dist/assets/AdapterManager-DqE3Jjor.js": {
       "original": null,
-      "patched": "080898890ff79078d8bb42ee8c16de319c446390c1a12b59ae009350958d155b"
+      "patched": "f6526f0838de857def672cd666c6b230e17791fce139d9a3198f4e831e05c30c"
     },
-    "server/ui-dist/assets/AdvancedToolsRoute-gsR6Y7UV.js": {
+    "server/ui-dist/assets/AdvancedToolsRoute-C5eOoHVY.js": {
       "original": null,
-      "patched": "c7efbf106e792cef6b14053a7e713813bbc5b4bf9e6e38f716a8b844826a02b3"
+      "patched": "2b083991e41e915375715217b3e810a2b636b8b4eb2653536e683f326f4cd87a"
     },
-    "server/ui-dist/assets/AgentActionButtons-XgVds1yO.js": {
+    "server/ui-dist/assets/AgentActionButtons-COaUWOtR.js": {
       "original": null,
-      "patched": "418c6ccbd7c629429bf30b3468f3e40b3cde3fbc0cd60e031784ca0cba09b143"
+      "patched": "2c3de12d8459275a5fd856aa2170fa36538b300b6e1905c36055713fe17cec7f"
     },
-    "server/ui-dist/assets/AgentAdvancedTab-Cfw4DlrZ.js": {
+    "server/ui-dist/assets/AgentAdvancedTab-CnI_X464.js": {
       "original": null,
-      "patched": "8dc3162621ffa76633464bda6c073d6e0e075f1fa20ef0a95139ef0b2cee6c7c"
+      "patched": "23fcbf66aadc313b673b33d2c57255475bc11ef7d6f23cc8ab520944bde070f6"
     },
-    "server/ui-dist/assets/AgentBulkSettingsSheet-C0I3gdFc.js": {
+    "server/ui-dist/assets/AgentBulkSettingsSheet-BszDnn_V.js": {
       "original": null,
-      "patched": "9597b885a93cb7ccddc45927cc775deb015803edf568decdd57a2bd8e4afcf44"
+      "patched": "1853752b2fcf5c9792ce059ac4f15e487846b8254cd4c8fd659a1b03eb4104b9"
     },
-    "server/ui-dist/assets/AgentChat-C3HWzXno.js": {
+    "server/ui-dist/assets/AgentChat-B-r7BFtA.js": {
       "original": null,
-      "patched": "e0c55e32e243640f63c4994a2f0aee73eaaf8fb9836516da28fe16a4e29fdb07"
+      "patched": "f5555b5262f2b4f60f2ee39742ff040b66e48600ec77b6910887581f84cffa3d"
     },
-    "server/ui-dist/assets/AgentDetailPage-ByiJLZki.js": {
+    "server/ui-dist/assets/AgentDetailPage-BBQEGf81.js": {
       "original": null,
-      "patched": "bdca9e98d6f1d600a60e74f45ffeff3e76950ed0519986744b79564e8aba3ffa"
+      "patched": "83a7374889b8de623f0fc2480d623c48c38480098705a76fc62c7592650383d7"
     },
-    "server/ui-dist/assets/AgentIdentityChip-BQOygQ7P.js": {
+    "server/ui-dist/assets/AgentIdentityChip-BEOlKXb3.js": {
       "original": null,
-      "patched": "7c71273b01cead303b5bf96ee164ce9e742c53cda31b98950b31e60ff9e8f3f6"
+      "patched": "0926df4ab3a4415f850074cc6ffbed343d1de1c704929c4f76303c03cf02134b"
     },
-    "server/ui-dist/assets/AgentRosterFilters-DvoLPZsf.js": {
+    "server/ui-dist/assets/AgentRosterFilters-JHaRz3vP.js": {
       "original": null,
-      "patched": "0d1d7c6ca3e233607f7e0ac497e7a13e65c0c4ada4fca9eef347cb98606180e9"
+      "patched": "8c22ab8cb1b9b2609a1d8e130ac683926f7f548085231207a612c76ff9641c31"
     },
-    "server/ui-dist/assets/Agents-CNfQlDJ_.js": {
+    "server/ui-dist/assets/Agents-Bp8PqfJg.js": {
       "original": null,
-      "patched": "107abc90cb57efd6e7df177988679d8af96c5d4cd8675413b91b4d759a190c52"
+      "patched": "2b59922b714cc3da05713ca76848a6804bbec22f77bfb2eb8f5bef6d912ba86f"
     },
-    "server/ui-dist/assets/Agents.production-C1Yzxf20.js": {
+    "server/ui-dist/assets/Agents.production-jrmxWeAo.js": {
       "original": null,
-      "patched": "5362a33b52cf6c05d941478f6a6cadbd085b8ac6c8709383fe440747b35b3b24"
+      "patched": "56edd212b30492a8299e380c8a4489f541ae6c51fe87c4acf30fa9d7f1f92996"
     },
-    "server/ui-dist/assets/AnimatedDialogContent-B2m26qml.js": {
+    "server/ui-dist/assets/AnimatedDialogContent-CHn3hG9l.js": {
       "original": null,
-      "patched": "2e616a494a97f51d6717c6e55a29b0a27dd5e2e46f6c027ae06243ce39a8d381"
+      "patched": "1f9c1168ca06dbb38e5e76d28e7d93870b83077b29f45dfd56a6418fceae3210"
     },
-    "server/ui-dist/assets/AppDetail-PbQq3nC8.js": {
+    "server/ui-dist/assets/AppDetail-DE8d5UZP.js": {
       "original": null,
-      "patched": "6f0447f78a111d9723591556e8ddd1adb1720a457cdaddbe9a692f37e4112c63"
+      "patched": "bb4d7a79ada1151b73e9dfea9ff495e29c7b11fe432fcd6bc749cc02c2693100"
     },
-    "server/ui-dist/assets/AppNotConnected-Meoztg_8.js": {
+    "server/ui-dist/assets/AppNotConnected-eXrNVVCB.js": {
       "original": null,
-      "patched": "04b1f2406d4b640cbf84fb6c96b53120b9fce4e1e3a45a9ff07edb000de76f34"
+      "patched": "98dbde02ffaed3dc40e537f709bb2d1f3fd81c14db57cff6023ca570649c41cd"
     },
-    "server/ui-dist/assets/ApprovalDetail-CVd7Vlmz.js": {
+    "server/ui-dist/assets/ApprovalDetail-CfBFUFFS.js": {
       "original": null,
-      "patched": "226f4e9ce0253bd6673c7dc902fa0dccfd03a3f4ba3a73eddc812c502bbc6b3c"
+      "patched": "0cca34f068e23550dc48295c8e1b8c20d128e08b3b685f5a932128550ad54376"
     },
-    "server/ui-dist/assets/Approvals-kQ2b_3VJ.js": {
+    "server/ui-dist/assets/Approvals-oy9dvnn2.js": {
       "original": null,
-      "patched": "9c1468518f27513461ee92a50a319cb341c224e7237ad36a369db292b900f75c"
+      "patched": "ec13634ebcd9fd9c3612796aac238f13d898468e474db137e95e5774e6fcfb78"
     },
-    "server/ui-dist/assets/AppsConnect-Dk6h5mvD.js": {
+    "server/ui-dist/assets/AppsConnect-B8hWHGDQ.js": {
       "original": null,
-      "patched": "a9eb8a69b926541a174cd59b114752710100e78eab8b21cc281845faf998e29b"
+      "patched": "ffa028da2abbf18781434bfccf496a43e5f3b65758ab077aa158100c50da8f58"
     },
-    "server/ui-dist/assets/AppsReview-LmNDfuxA.js": {
+    "server/ui-dist/assets/AppsReview-BxhpldwN.js": {
       "original": null,
-      "patched": "7324104b3b6f93143be3a6aa4ee51c742ec20baaeb458de151858405a2598365"
+      "patched": "5566536156247a6ccd70cdf9604f811b8f8d912b3ecae8b4c82731575c196394"
     },
-    "server/ui-dist/assets/ArtifactEmptyGraphic-BO0cdjBC.js": {
+    "server/ui-dist/assets/ArtifactEmptyGraphic-DoP-JB_M.js": {
       "original": null,
-      "patched": "60a88d84ee617229623f518839d3ae3f45ecf1f365be3955216ab46d316a575a"
+      "patched": "e0e24f5c8581436e8eeb91e47163985fdec7e688a5ea1dce7728a20f0a7bf501"
     },
-    "server/ui-dist/assets/Artifacts-DXKmWR0f.js": {
+    "server/ui-dist/assets/Artifacts-TQsxwu5k.js": {
       "original": null,
-      "patched": "46e2404a4b45c3230d5379f415e981ca457c60b27d77c8db863886c36fb17554"
+      "patched": "a7fa6b32e108cd24e647e98947be15aed3e926a76048c82d2b34bfc897561791"
     },
-    "server/ui-dist/assets/AssistantConnection-Btpmrwhy.js": {
+    "server/ui-dist/assets/AssistantConnection-BrazI8q4.js": {
       "original": null,
-      "patched": "826d0485870bda0afe6420d66f5627cda244762f73beca1fe06295c413425deb"
+      "patched": "e551cf78ea95a73bc5c6286a62bd719f83903fefbd7998ac8566d4f2633a4bb7"
     },
-    "server/ui-dist/assets/AuditHub-CZQQ5Xh5.js": {
+    "server/ui-dist/assets/AuditHub-vPFI8fBR.js": {
       "original": null,
-      "patched": "612c40f6a28e8296374c428dcb4205787ae56ce5f89f7085091f3c96c06f6dd6"
+      "patched": "6e1c0d3321c786343a2c9b8271314dbc87b117f60b5cde88158ba7fde63b4b27"
     },
-    "server/ui-dist/assets/AuditRuns-BXCUvDcw.js": {
+    "server/ui-dist/assets/AuditRuns-DzD0rNYl.js": {
       "original": null,
-      "patched": "de60ec76028126457ff6a1ccdb1cface48b132d2ef3c0f1b04fa2a03273b71f8"
+      "patched": "ebfb996e965c1b61fb8f369a3b4439621d114fa8e36873b2e52d7e82054382ad"
     },
-    "server/ui-dist/assets/Auth-DXCJPLXl.js": {
+    "server/ui-dist/assets/Auth-CHoKW8g0.js": {
       "original": null,
-      "patched": "cab56b6c159a75d4e8ab4ea379e34fb41e108e96ce9b667fc241be6c6b2be35f"
+      "patched": "921ca2b488cd962a0a514abc53e3b307c8f76f62293ec9ec7e1577d49e440988"
     },
-    "server/ui-dist/assets/BoardChat-dcktUBXD.js": {
+    "server/ui-dist/assets/BoardChat-DT4HbY1_.js": {
       "original": null,
-      "patched": "11e80e71b32577139e735aaefc87392b93dcec16db595b18c67454b9efb84e63"
+      "patched": "c789532bd58ac6d8e2f4c2cc00f9c474fea967fea9205af6fd8709dc1b3d61c9"
     },
-    "server/ui-dist/assets/BoardClaim-DYgwSmE8.js": {
+    "server/ui-dist/assets/BoardClaim-DgcQL8cz.js": {
       "original": null,
-      "patched": "38841ec2b4a82a360d2835184ebd48bc6e2bc53007d97c77cf49b84b1b6c8223"
+      "patched": "d9a61a03add55eec7c70ef065460a975f258928ac864aa7bd238f6f55edb153a"
     },
-    "server/ui-dist/assets/BootstrapSetupUxLab-CAvvdAKi.js": {
+    "server/ui-dist/assets/BootstrapSetupUxLab-DLV4xEBo.js": {
       "original": null,
-      "patched": "fad210aa0233cbc78e65ebd7e20ac425899676486535edcfa487da17c5a2022e"
+      "patched": "bdcd3b8e38caa4c5d58dd02b5a40ff873ee9840dec3dae648d8c4afd717ed628"
     },
-    "server/ui-dist/assets/Browse-pV00Pwbr.js": {
+    "server/ui-dist/assets/Browse-DA64khvg.js": {
       "original": null,
-      "patched": "8145d3c772d02a665d03ddd3ae730d4e767713e9f0a4bc09b099e7e9951853b7"
+      "patched": "5da87d1f873592316121fa58661340febde2a0925b15123ac57c8647a71f45c4"
     },
-    "server/ui-dist/assets/BudgetPolicyCard-D2QhDeK9.js": {
+    "server/ui-dist/assets/BudgetPolicyCard-CNMU7dD7.js": {
       "original": null,
-      "patched": "75e1028ce999b087fbac9d2864864f9a41761787d6a1750f0bb710b81d314695"
+      "patched": "510a8af52080de57af9dd1d485c4ab1b8b86cdef84fa2fc5e03fe9ab68764019"
     },
-    "server/ui-dist/assets/CaseDetail-BShFNMNA.js": {
+    "server/ui-dist/assets/CaseDetail-C92j2RtG.js": {
       "original": null,
-      "patched": "e685b192170afc9e7f3c721c9785147f8bc088ae657cfddc69f4552382065db2"
+      "patched": "38c0e8b2834a94a2658958568c563e80ae78987ffb43ee8a1b13ba76a7907be8"
     },
-    "server/ui-dist/assets/CaseStatus-D61GK_Y4.js": {
+    "server/ui-dist/assets/CaseStatus-B8r04DcZ.js": {
       "original": null,
-      "patched": "ab63129b42c8842fe828693ab18867a505164f711f79047afbdcf12b74828b90"
+      "patched": "2e8969a85f87b6c710100111fcb1e8c2fc1d524d5f924f7601f9f28f6591d999"
     },
-    "server/ui-dist/assets/Cases-C43VSAHa.js": {
+    "server/ui-dist/assets/Cases-_hsHrfN8.js": {
       "original": null,
-      "patched": "f4987c36d05dd7787dbbac74511d8f80b8e3df35fcffaf69d26da9a0770c3e31"
+      "patched": "4b5a77f19178403339b73203003e489500eba87fc20134ad4a728eb91f534f3a"
     },
-    "server/ui-dist/assets/ChatEndpointDetail-CcFAeEE8.js": {
+    "server/ui-dist/assets/ChatEndpointDetail-Y6v_eytx.js": {
       "original": null,
-      "patched": "61f7d4b07ee16b4666e63d909e7fe1fdb649bdb9b2b60ad7164eb31def8043bf"
+      "patched": "41e7e90fb27f0db540a9990527cd96a7e7a30e56df610225118d558437436f4d"
     },
-    "server/ui-dist/assets/ChatEndpointSetup-CnqkPoFe.js": {
+    "server/ui-dist/assets/ChatEndpointSetup-AZSvjq6Z.js": {
       "original": null,
-      "patched": "c25e0d657471ecd18678fb9ff88ad5da5a26a3f1b503f03aebb087e2bab5bfb1"
+      "patched": "4418cbfb7da66d0690f602becb1173581d02d8cd284ad38e3dde2afdb76a7514"
     },
-    "server/ui-dist/assets/ChatIdentityConfirm-BQWqbE1m.js": {
+    "server/ui-dist/assets/ChatIdentityConfirm-ClFL5RUW.js": {
       "original": null,
-      "patched": "9279ecc5f2abb3924b2ab662d3fe215cf123a46f618f84b918e019b99d630c77"
+      "patched": "5374e78ef51121b2f715ae2240f633130af86b23f8d879f3265b93a599816771"
     },
-    "server/ui-dist/assets/CliAuth-B_2tqXzp.js": {
+    "server/ui-dist/assets/CliAuth-Dn6aglqV.js": {
       "original": null,
-      "patched": "a4d56437618cd77c0326e76dc054c6e82891e8651e412d8205c0a15290031c90"
+      "patched": "37dcd4e5ebc57491b29213c4ee28b2555da102187b7c4a2e6bb21676bc2a0a16"
     },
-    "server/ui-dist/assets/Companies-CHlMS96c.js": {
+    "server/ui-dist/assets/Companies-DSCZNXFB.js": {
       "original": null,
-      "patched": "910efe07152f3a232a9c23a019107884405f235e8361758fb27dd7a3e80e91f7"
+      "patched": "85649615e160e94eadb2b7a3300b97b1124d57d3a9ef5a8de4989e7f3964766f"
     },
-    "server/ui-dist/assets/CompanyAccess-DB92qj_w.js": {
+    "server/ui-dist/assets/CompanyAccess-BQc_O4Xy.js": {
       "original": null,
-      "patched": "1abe20156f455e125237189028fcbc537b1613598b6fc6959475444e9b6e8493"
+      "patched": "6093121e0298a75e44a8348c51603eabdf26f0326e5229547043a3a773e24465"
     },
-    "server/ui-dist/assets/CompanyActivity-e6Z0izTQ.js": {
+    "server/ui-dist/assets/CompanyActivity-BuDdUIsz.js": {
       "original": null,
-      "patched": "8f4979ecdedb1eb95d5c687ed8ccf6c3c2e7e44904b33ebaa3c227783e6b0fc4"
+      "patched": "c5e78aa9ce061d645b70f44412fe2fb6b9f56f109eb4753ff05b092cce0b6367"
     },
-    "server/ui-dist/assets/CompanyActivity.production-BIpw1iT4.js": {
+    "server/ui-dist/assets/CompanyActivity.production-DvG6yUqc.js": {
       "original": null,
-      "patched": "86983ee27dbfaa319306971b9747e49b07b95e3e50b890616eeffdaaeecde480"
+      "patched": "281cabac68cfacc9468dd8e048a34fa651de7b24c5f6cc9272a91c7491b7ebff"
     },
-    "server/ui-dist/assets/CompanyConnections-Bd5cXQ2u.js": {
+    "server/ui-dist/assets/CompanyConnections-BeP63T1U.js": {
       "original": null,
-      "patched": "0da29754cdca5ec3c68f1ac0a69f78b526a49dbe7166964069fd067469488fd0"
+      "patched": "8e715160e6cb6f4b084f2b86c3c44f0198d1c46122f38d4e18cacb201c2b78ee"
     },
-    "server/ui-dist/assets/CompanyEnvironments-LGxlZGCh.js": {
+    "server/ui-dist/assets/CompanyEnvironments-DSyQNMKJ.js": {
       "original": null,
-      "patched": "b988cb33d47534098c5335147ca279fb7ad1b3ff02ecd898a0b46552467f8b4c"
+      "patched": "054a93c3d2faef6b0ddbf4c8c927765bd08d0e5fd603cd3eaba5d85df7b82772"
     },
-    "server/ui-dist/assets/CompanyExport-D6pPBoqF.js": {
+    "server/ui-dist/assets/CompanyExport-Cw19l-ua.js": {
       "original": null,
-      "patched": "5e2cd838c0bcd38b7fd2c2d4d119977b175b978a736e5d3d52b7cdbaaa0db41f"
+      "patched": "d04e1ee6ed342e40c0a43c5509b52aa2dbf939fd3a325716e42b0f50dfc76548"
     },
-    "server/ui-dist/assets/CompanyImport-CC4Ms6C-.js": {
+    "server/ui-dist/assets/CompanyImport-FThIbJ4g.js": {
       "original": null,
-      "patched": "81db6caa55bc667e1676875605f91c93c9a5e2808b6bbc1001274be6e76ac4ff"
+      "patched": "51c8929fdf2a3b118fd1b4e1adf6c433415d574f118e1d2cad42846ea1b8d811"
     },
-    "server/ui-dist/assets/CompanySettings-4hIbEJZt.js": {
+    "server/ui-dist/assets/CompanySettings-CHEuwYjF.js": {
       "original": null,
-      "patched": "1cca7104d93699fb79743c28cdf0e0a68931325e8a416e46e1bd167080d4e170"
+      "patched": "c6d28e01d146626c644d6cece969823e9b9dac816e39b938c18ab267220638c3"
     },
-    "server/ui-dist/assets/CompanySettingsPluginPage-C7GI7CiM.js": {
+    "server/ui-dist/assets/CompanySettingsPluginPage-i1HYR6-s.js": {
       "original": null,
-      "patched": "baa41d39c718226a74f1c2f70b0a8cd217b31305ce7e1b60d55fddea569117e6"
+      "patched": "9cb5c5e143888636e9febf3d05f6f7c36dac09460d63f5c16615426ec8a680ad"
     },
-    "server/ui-dist/assets/CompanySkills-Du1Tkk9W.js": {
+    "server/ui-dist/assets/CompanySkills-he8TQPGD.js": {
       "original": null,
-      "patched": "d2ee5d2a4aee2666645c7341e99fc7404eccaa4df4e67cc4ca3d73b017532cde"
+      "patched": "b02e60133abbdc41064e9bcf200ffd0dabdcef926bfe9f472389ba9d21a18ec1"
     },
-    "server/ui-dist/assets/CompanySkills.production-CStnuTeA.js": {
+    "server/ui-dist/assets/CompanySkills.production-B7YdrShP.js": {
       "original": null,
-      "patched": "316c29c2b83823c83d480cf425869ff7f0ed1640c3169c9b0ea544322502f6a5"
+      "patched": "349dfe00ce8fbce3b863289840fa1737d9ffaeac86888539206b331200c36a2c"
     },
-    "server/ui-dist/assets/ConfigureBuiltInAgentModal-CBBsSJce.js": {
+    "server/ui-dist/assets/ConfigureBuiltInAgentModal-Cg2c0FBf.js": {
       "original": null,
-      "patched": "3f271262b75f48110b24972cf8a45679d8d889be3432d72158c81d668386208f"
+      "patched": "2521e2928ded56be2df5ea014e368f1d1601a2d511a67c01f1767c12b6f8b10f"
     },
-    "server/ui-dist/assets/CopyableGatewayUrl-Ccdx7GxU.js": {
+    "server/ui-dist/assets/CopyableGatewayUrl-DTwyjJUK.js": {
       "original": null,
-      "patched": "a51000386e571f4eba9bce509ebc763cef1015f70e1e6f5618b467d1b7470254"
+      "patched": "9ebf51bdd9e4538e14dd623e39c54e2cb8f5fc4799a9ab70e586ae32479f0276"
     },
-    "server/ui-dist/assets/Costs-D4-CoijA.js": {
+    "server/ui-dist/assets/Costs-C3wQlW9N.js": {
       "original": null,
-      "patched": "4483376843ef9f44d0356ad03ac999da5d754bb13606fe8ebc8b6fcaf2c93dff"
+      "patched": "54d5160c8be2ddd36b9d7cc05b29904b2308c99a00831dd444a8d8a59f16f7a8"
     },
-    "server/ui-dist/assets/CrossIssueCollaborationUxLab-BeY7cVW1.js": {
+    "server/ui-dist/assets/CrossIssueCollaborationUxLab-BxXDT77f.js": {
       "original": null,
-      "patched": "b7d39d8a17ee0af09388e3897d24c889f5a72a2206e48ba6c10a00ae7e28eff4"
+      "patched": "7c1df11143f15a0ca063557a76d8fa8f21223c82c4a299b2d6ffbdd93db67cac"
     },
-    "server/ui-dist/assets/Dashboard-DUoRQezX.js": {
+    "server/ui-dist/assets/Dashboard-DlMxiY66.js": {
       "original": null,
-      "patched": "53b7e5d3d2baadf43fd5faf352a6c50ef3b1fbf6cf61f771f0e12e99dbadf51d"
+      "patched": "11bf5d11d1515bbbde3a7518b6643f5ce86b078bd688e26dff80830ef3a01f86"
     },
-    "server/ui-dist/assets/DashboardLive-DidfWzQb.js": {
+    "server/ui-dist/assets/DashboardLive-CMjdm2Gr.js": {
       "original": null,
-      "patched": "0071911482803cc7019dc67a80b42634681fe30f7476e9d692fb19f1bb01e14d"
+      "patched": "2276494100d02e24c9f904df60697696b4ba4503f192576216fb9083de587072"
     },
-    "server/ui-dist/assets/DecisionDateChips-D0hEDo7E.js": {
+    "server/ui-dist/assets/DecisionDateChips-Fffj8NmP.js": {
       "original": null,
-      "patched": "0aa1ccc373473f232185e87f3060f0055f3beb735f6e346d58378f1a0a06d221"
+      "patched": "e63324c2d5faf2ceb7ccd1e5394f268cf99a025d3186ce5123d88c8c7fa548d5"
     },
-    "server/ui-dist/assets/DecisionQueuePage-oBMuugTz.js": {
+    "server/ui-dist/assets/DecisionQueuePage-TUmZg0oz.js": {
       "original": null,
-      "patched": "5af95304fe001771990909cead0ec501c9c94aa313e19ec4d3ded46fbdd0f071"
+      "patched": "733ae5d8369ef05f79aa4289f9d52ca9257164259944b79ea918d02ec0c41edc"
     },
-    "server/ui-dist/assets/DepartmentCards-BzJ4ZJ21.js": {
+    "server/ui-dist/assets/DepartmentCards-B0ENK8vt.js": {
       "original": null,
-      "patched": "7a1bfa35fd34dad72587c8ed942b0bd1f64dee62d341b122e1bdde6f3479e0b6"
+      "patched": "c8a14fa4dc06df3945db7e0948823bbf2ac0194050d9b3f866866bf0b018560a"
     },
-    "server/ui-dist/assets/Departments-JUfokZ4f.js": {
+    "server/ui-dist/assets/Departments-DZHzs950.js": {
       "original": null,
-      "patched": "2b10712102422d5b38db7ac61d74e1719313b5f85841b8118c10e53ee0205013"
+      "patched": "92b06756f74246cdf7e82c77c00cc3d7255b8135179eeb4f18f8a4f2768fa574"
     },
-    "server/ui-dist/assets/DesignGuide-TsrluEWK.js": {
+    "server/ui-dist/assets/DesignGuide-ZGDO9jJr.js": {
       "original": null,
-      "patched": "19f03c67581627f6012aa2f863f314606c6cd2b0624c667c7a54dd4ed357973c"
+      "patched": "a0a7c7de847f357823074ea207171f7779a15afb64563e96c332a95b2efc240a"
     },
-    "server/ui-dist/assets/DesignSandboxTaskThread-DhJpV0Td.js": {
+    "server/ui-dist/assets/DesignSandboxTaskThread-CpzYp26T.js": {
       "original": null,
-      "patched": "4bad958469b287e07d62e9d710c295d61f5860e79ee89775d6e1834cac17aaa9"
+      "patched": "dcd74b132af46afa132d8a0e9dae271cd363243f819010fecf9672d8edfdb88a"
     },
-    "server/ui-dist/assets/EmailConnectionAccess-FyfsMdFM.js": {
+    "server/ui-dist/assets/EmailConnectionAccess-BqOUKhli.js": {
       "original": null,
-      "patched": "d9538e796da5d7571a628dd2b080facbde355bb7cb532419ee870b4290a1338d"
+      "patched": "c8418134152c9070fbd4f2c1390a5153592319fa5e2b1cf7836c15dec4a586a3"
     },
-    "server/ui-dist/assets/EmailEndpointSetup-D3MHLXBA.js": {
+    "server/ui-dist/assets/EmailEndpointSetup-9B7TloNV.js": {
       "original": null,
-      "patched": "7a78477c5b996d6a058da6dc32092f73f7b05231555f27979ac1188b280aa2e8"
+      "patched": "fa7b1ecd9d83fbca2dd1e449c26e10b41329ea2d118bbf7e452a9ace5a008101"
     },
-    "server/ui-dist/assets/EnforcementBanner-Cxw1haIE.js": {
+    "server/ui-dist/assets/EnforcementBanner-CSfShCDe.js": {
       "original": null,
-      "patched": "6602e0ca0aa9bdcdaad7cdd326ee3ef1c54e3500021d3376473164d2f71def0b"
+      "patched": "31ed6651c968df7e71f34a66727a5346113957027d8259be19e2b520b2d36714"
     },
-    "server/ui-dist/assets/EntityRow-B7sYlLJn.js": {
+    "server/ui-dist/assets/EntityRow-BbQNBvST.js": {
       "original": null,
-      "patched": "1d374f81e3ccd78795d53bda7fd854c1a0926d6905784a155965c6be05d5ecfe"
+      "patched": "5095cf4fe5d4ebc6529a429154813d1f8885b1010e12f6e5b189a94f8a622fdd"
     },
-    "server/ui-dist/assets/ExecutionWorkspaceDetail-BgTae94L.js": {
+    "server/ui-dist/assets/ExecutionWorkspaceDetail-BY8AKA1x.js": {
       "original": null,
-      "patched": "484a0f25acf75a0155205bde68b427557cb534dac45f0d44177534a182382887"
+      "patched": "e4f38c9a924ce083c98de6950c4fbfc0ed4699df9a5da5b022efeffb62c13879"
     },
-    "server/ui-dist/assets/ExternalAgentInviteDialog-xiFeJ1x1.js": {
+    "server/ui-dist/assets/ExternalAgentInviteDialog-P3yAxssh.js": {
       "original": null,
-      "patched": "097bb0624bd2520b0f162d666796a358ce7211c99c373ec5d93e80e5d73d57bd"
+      "patched": "4384b137eb693f9fa79e980a7bbc76ab8320c06d57987cc424985e636075fc7a"
     },
-    "server/ui-dist/assets/FilterBar-BuI3NTDC.js": {
+    "server/ui-dist/assets/FilterBar-BDQL8WCz.js": {
       "original": null,
-      "patched": "6303d37b9e822ff05e5c373a5f829a4623a38978a6d7f2acf3b87eac73fb9f44"
+      "patched": "a7e2923ab3d80ed842fe2b6f84fbd5e5a5797b565f69905182fdcff31bcbec7e"
     },
-    "server/ui-dist/assets/FolderControls-BRToeP6d.js": {
+    "server/ui-dist/assets/FolderControls-BJydMDoa.js": {
       "original": null,
-      "patched": "9214b430fdfa98491f185d7181741017a47e8cca4df33c20a80be4fae9412871"
+      "patched": "8acbb08f69385da4819d9c70a31043b0404bd295ac240ba4dddac2a6bd519a59"
     },
-    "server/ui-dist/assets/GatewayDetail-B-wDh1XI.js": {
+    "server/ui-dist/assets/GatewayDetail-B1rU7MP5.js": {
       "original": null,
-      "patched": "8893f6f935edb0ec54c84cfc8164ce2860607b833f3bb8bb5f07311937d2307b"
+      "patched": "52da631306f0f6c7991788c1ff814360a183814ba5d302244475321f65acc980"
     },
-    "server/ui-dist/assets/GatewaysList-FYJamjQa.js": {
+    "server/ui-dist/assets/GatewaysList-BM2_B8yU.js": {
       "original": null,
-      "patched": "7c6639fc8c4e2b1c39c4a744309218670499705fd34eb17a12e35821f34b04ac"
+      "patched": "d488d93e8b42c596c82280a84abbaebe99ac77c90de63f60b2473dd628ddfb7e"
     },
-    "server/ui-dist/assets/GitHubConnectionRecovery-BK4lGpU4.js": {
+    "server/ui-dist/assets/GitHubConnectionRecovery-ChONnROR.js": {
       "original": null,
-      "patched": "21d1c23c014ff6c2bc0ce4f32d1fc5b05427c42f6401e3b9778ae6009f58de25"
+      "patched": "a21431c683e20b501fe995e54445c08213362a471d6717b231a0506cc0a10133"
     },
-    "server/ui-dist/assets/GoalDetail-CVfJ-TjF.js": {
+    "server/ui-dist/assets/GoalDetail-DlYG9Fj7.js": {
       "original": null,
-      "patched": "3a656c15cc2fabf57e31c13d3a0a80f53dcd42c80b5a4a7ce8074af129b133b0"
+      "patched": "53d13b40d831f3130eef5c243e991cac6e3a9f294f1dd45ac924c4f76f6f31ff"
     },
-    "server/ui-dist/assets/GoalTree-BT653cFm.js": {
+    "server/ui-dist/assets/GoalTree-BqGBHERC.js": {
       "original": null,
-      "patched": "0ac3f70aae0cf1a52ec04d431b1d495be670a7eb9a7e25d3f6cf407a7749d7b7"
+      "patched": "416be398255af372dbbd0217bce9804d02fc028ab6ae415a8db6d32a21b0a425"
     },
-    "server/ui-dist/assets/Goals-DUBQweXw.js": {
+    "server/ui-dist/assets/Goals-VhrcsJOh.js": {
       "original": null,
-      "patched": "bec306e6336248fcc388d2654bd3b26ffcc1f97433b68e57df5d37b5e3f71611"
+      "patched": "9f753cc85461b05295e7e044237f63346950f72e63a8cb167860c02020986d22"
     },
-    "server/ui-dist/assets/InstanceAccess-69QsDGei.js": {
+    "server/ui-dist/assets/InstanceAccess-CHe5z8_Y.js": {
       "original": null,
-      "patched": "8cda4465c95d756334c6422f4e639709877a4ce96c6ff01598fa1ce19f335ba0"
+      "patched": "6812ecc35769a672cb2b45e987f1dd5a38c206c4d312938b0284f094a8fda8b5"
     },
-    "server/ui-dist/assets/InstanceExperimentalSettings-DmLmD-QI.js": {
+    "server/ui-dist/assets/InstanceExperimentalSettings-CxfHMO_k.js": {
       "original": null,
-      "patched": "9e45d1588e37a36003a8c160d97ab1e620b876fb3b14febe0013d11cd9e5f8b6"
+      "patched": "2328610fcc164f1ce03c2ffa22f0e67c13f2fc0b3e6bc80ba092168ae03ad8fa"
     },
-    "server/ui-dist/assets/InviteLanding-DzIZ27hM.js": {
+    "server/ui-dist/assets/InviteLanding-BncKGimL.js": {
       "original": null,
-      "patched": "511abd897085dbcee0a3fb4b8efd8a1fb61a05ba14ab0306fbcc072c560eae49"
+      "patched": "b81dbbdd2430f459b626d0a0a4aae2bb39d4227a6382a06b19c1d9af0dfabc65"
     },
-    "server/ui-dist/assets/IssueChatLongThreadPerf-BqlQIzpy.js": {
+    "server/ui-dist/assets/IssueChatLongThreadPerf-Dgus3KMw.js": {
       "original": null,
-      "patched": "4d75070f92396de2d453f09ac5eed43c085cb6f4e55dcf33b3817791b9b82c53"
+      "patched": "85545d950937df0d97f12f487123ab62ecd23a997b825706d0aaf5210cf04de4"
     },
-    "server/ui-dist/assets/JoinRequestQueue-5k8Jc_tL.js": {
+    "server/ui-dist/assets/JoinRequestQueue-JgtIZQ5I.js": {
       "original": null,
-      "patched": "af17d886f374a1415ab108fd9e91bb43d17aa4e6e6bc76bcbad33c0e472be11e"
+      "patched": "b3d60255dcaa30711440cbf45f55b5ef49496184b3605007edc51ca193d1b018"
     },
-    "server/ui-dist/assets/Layout.production-CPFghtaj.js": {
+    "server/ui-dist/assets/Layout.production-Bl9MDTVD.js": {
       "original": null,
-      "patched": "a279a2b3102ab1f4d262115e954ca20365593c995d5c01b6411b2647ce798049"
+      "patched": "adaf3fa973d2e532df166f18626177f099165b3b9db2d1e69d01fd944467b4e0"
     },
-    "server/ui-dist/assets/McpConnect-EIt8dQaB.js": {
+    "server/ui-dist/assets/McpConnect-D9pwR0Y4.js": {
       "original": null,
-      "patched": "21ad2c1168d0d9327878397b737268b54422a8af198464182050c5fe0e60c5cd"
+      "patched": "7d2cf5cc23d8bdad8d1b214bc56d19f073092af371a5ee0ca24f4ceda6bc5448"
     },
-    "server/ui-dist/assets/MemberPreview-BYIWwAbZ.js": {
+    "server/ui-dist/assets/MemberPreview-B-iVIEor.js": {
       "original": null,
-      "patched": "69861e3f4df8052a30dfa875b28eab534ae8d8cb17948676f8a0f2efab149f70"
+      "patched": "5feee3a61e2dca749badebdaf433e8baf25ba67ea09368e2e2fd4252aa177ded"
     },
-    "server/ui-dist/assets/MembershipAction-fs8QL6U0.js": {
+    "server/ui-dist/assets/MembershipAction-D_6JJ4Hv.js": {
       "original": null,
-      "patched": "e43354cef2041c09bad5dfd2439a753e8d98d4f2449fcd312fc3a527adf279e2"
+      "patched": "4db67835c17642a450492a02387cde7d549101830b5d911c76b0f9bcd3ad0678"
     },
-    "server/ui-dist/assets/MetricCard-y37gPYy5.js": {
+    "server/ui-dist/assets/MetricCard-D72RFWG0.js": {
       "original": null,
-      "patched": "c1308f2d5adb5141e93c0cb90cf3923602533f6e1dad428bd61544baaed02563"
+      "patched": "20ed2e3bcc4c4b0412149f9224c8650c760211dd52ff9a7d03621d4ba81d53f2"
     },
-    "server/ui-dist/assets/MissingPluginTabPlaceholder-CfM8-9v4.js": {
+    "server/ui-dist/assets/MissingPluginTabPlaceholder-C9DfJrCc.js": {
       "original": null,
-      "patched": "40adacb7d7acba13c727b6abe504fbc94cbec8c5d139e5d7b2d093f80cdd32c2"
+      "patched": "12e624b6d68b8fd871ba4a2e59a2a58e98351d6fc0df810bb25a9ffb3c4ae806"
     },
-    "server/ui-dist/assets/NewAgent-CA_StMln.js": {
+    "server/ui-dist/assets/NewAgent-Cqhq1VXM.js": {
       "original": null,
-      "patched": "c8180b31b312d2ad3c029eddc6f360a61869904b27a32c1a82f0c1dfdc1162a2"
+      "patched": "97b6a7e1d86d6822757312b5be9c7bb657bf77aa55d1b39ec8e2aedd7ab58cde"
     },
-    "server/ui-dist/assets/NewAgentDialog-DgIUPOCs.js": {
+    "server/ui-dist/assets/NewAgentDialog-kYQY2HR2.js": {
       "original": null,
-      "patched": "358e8cffb8c283ac88eb21ee02d3fa451d79015b93912b5ac09426ed94ca5f86"
+      "patched": "c45f341acafb9d6661ab4293d0659f5861b8219a2085855ed06a19b2ee673a1d"
     },
-    "server/ui-dist/assets/NewGoalDialog-Bk_u_WFA.js": {
+    "server/ui-dist/assets/NewGoalDialog-BZLOQTxy.js": {
       "original": null,
-      "patched": "f24255bb16ef7903abc020ead9fb26d4552b214aed5713d742746d7b87a95e4e"
+      "patched": "bbd04155813269fa0a3f4b6ae81d453976fd25bffc13c5482cb22496cbf403d5"
     },
-    "server/ui-dist/assets/NewProjectDialog-BsYrbFDl.js": {
+    "server/ui-dist/assets/NewProjectDialog-LZZ0qejt.js": {
       "original": null,
-      "patched": "de9710ee6c7133dfa78cb5e9f3c9adf838a64fd1eec57b7f69454897f6eb02b7"
+      "patched": "aa98f93bbf28c5a837140942bc4d4e486bf3d41c1885b3b32f5620a900371987"
     },
-    "server/ui-dist/assets/OnboardingPrimitives-BO2eS7Qf.js": {
+    "server/ui-dist/assets/OnboardingPrimitives-DiUrsWS9.js": {
       "original": null,
-      "patched": "60f7299a8522e4779f6d5274b0a1ee4d1e3c9033617aff0db1b65d100600e5bd"
+      "patched": "b86175dc6eea195a10b116dce3017042d33002bb9f92a7ebbda4cc4aeae2e960"
     },
-    "server/ui-dist/assets/OnboardingWizard-CJXGMpsc.js": {
+    "server/ui-dist/assets/OnboardingWizard-BLwSmw7l.js": {
       "original": null,
-      "patched": "d4c42747854b95cfad581f141b0031cb336e2dacddaea6ae887876c632b17b0f"
+      "patched": "eba7e111bfad8de91daad3c2709c97584183a92d543b9c3a5af2b4f760ead875"
     },
-    "server/ui-dist/assets/OrgChart.production-BhuP7eCQ.js": {
+    "server/ui-dist/assets/OrgChart.production-BIEek84Z.js": {
       "original": null,
-      "patched": "e663c9c18eca6091558c86c5f6030541c0d2ccf14eb9dfd9e6b40281d58b8db9"
+      "patched": "41ac381260fd40589b8181d617d99f705fc663df26eef3cc8f19a8f8ea4027bb"
     },
-    "server/ui-dist/assets/PaperclipCloudOAuthHandoff-DiM-bg3w.js": {
+    "server/ui-dist/assets/PaperclipCloudOAuthHandoff-ygGUQadi.js": {
       "original": null,
-      "patched": "05b33a7a8e14d33007ffed53b69e48371ce830ae3a0870c76dc4466993d754a7"
+      "patched": "f2268ba04914705ef2183071236ce61d51432f7102add2dca190d92ff64425ed"
     },
-    "server/ui-dist/assets/PluginManager-hg5CwOgM.js": {
+    "server/ui-dist/assets/PluginManager-D2VErOxX.js": {
       "original": null,
-      "patched": "d98b89709927c34aad0b3ade029e102e298a8d071846a148f2c86204bcdbdc13"
+      "patched": "bc4d49f27806ec0cc1b7751391460ef139a34bd53c403177aaacd3d8b0fb2549"
     },
-    "server/ui-dist/assets/PluginPage-ClHDjT9p.js": {
+    "server/ui-dist/assets/PluginPage-B3OIwsvQ.js": {
       "original": null,
-      "patched": "6ba94df454e772ea41a8e9aa6d820cebc852745a2d8a499ff455b170b01add2c"
+      "patched": "838101f83220968b3b5f9cad06447dd6ee5400268b4b049ce36b708a5940510a"
     },
-    "server/ui-dist/assets/PluginSettings-eUrz4JN6.js": {
+    "server/ui-dist/assets/PluginSettings-DxvBF3R3.js": {
       "original": null,
-      "patched": "4f483554255cd1bd47d2219ad635a910169cf15b5c1f55c9c5a012328c6c0015"
+      "patched": "b7ca77daebb646837a35d2ac59e0d4fd0603832a93bcc96084ece6d3f079c08c"
     },
-    "server/ui-dist/assets/ProfileDetailRoute-BQMwts5P.js": {
+    "server/ui-dist/assets/ProfileDetailRoute-CQVy0b66.js": {
       "original": null,
-      "patched": "c26ee04b8971871ca8d91feb3e5c3822ec905a433f8f0682b20ffff1af64bf2b"
+      "patched": "ea2b7ab60b0c77b2e37ca7079a54d5472208fa59c68de89defafe9eb089495e1"
     },
-    "server/ui-dist/assets/ProfileSettings-COdhZxd_.js": {
+    "server/ui-dist/assets/ProfileSettings-C4dzc5ba.js": {
       "original": null,
-      "patched": "b8d77d41b28157f1eb09375fc058b9f6ac9a5f4886db976f8bc88a904fd7d432"
+      "patched": "f8c5ec839c19a397c0e8d40140c7d36d57586da8c93c1169e78f2657227c194c"
     },
-    "server/ui-dist/assets/ProfileWizardRoute-kjea0coh.js": {
+    "server/ui-dist/assets/ProfileWizardRoute-DEecQSvl.js": {
       "original": null,
-      "patched": "59e160fe41cdd6958fa7422ea5dc5770d14026da2a399753f549124111c86f76"
+      "patched": "e3ac7bf3c179771188f97626afab9b8fd1cb394d1dbf3ec4099b7e3aa73bf5f9"
     },
-    "server/ui-dist/assets/ProjectDetail-D02P1JOt.js": {
+    "server/ui-dist/assets/ProjectDetail-cFyXYSO2.js": {
       "original": null,
-      "patched": "c3135c5c7e4348679b8739c2f4f9febbfccf1115575526f9fa4318510af61200"
+      "patched": "3b0157a30303801132b137efa8720151d76054eec819552224b28f1636d9e106"
     },
-    "server/ui-dist/assets/ProjectRepositoryInput-DktMO7no.js": {
+    "server/ui-dist/assets/ProjectRepositoryInput-mm4_WgSW.js": {
       "original": null,
-      "patched": "0e1073e1fed93b24f4a1b49022e547e3a4bc3c689a382b65b9d95a11876bfc01"
+      "patched": "1d3f036eaf212b10b3c05ca195ab09555da42811802e4a77e433a86bcee1ca92"
     },
-    "server/ui-dist/assets/ProjectWorkspaceDetail-D8npAyuu.js": {
+    "server/ui-dist/assets/ProjectWorkspaceDetail-DPHgIfgh.js": {
       "original": null,
-      "patched": "86808a01e1d941f4730db73fea34b21ff79926e9768df816adddcdd9c6bcb5da"
+      "patched": "0b66abea0b7c96ab1f0ad53f339ae2335c4bea4ebaa0473bb216039d00df1d7b"
     },
-    "server/ui-dist/assets/ProjectWorkspacesContent-D5TmPl50.js": {
+    "server/ui-dist/assets/ProjectWorkspacesContent-u1FVZ-Dy.js": {
       "original": null,
-      "patched": "140ff4cf0f0a9f5ea1320ebbe143758722764ad273fe48cb5e5e4431c7ee4cc1"
+      "patched": "d40768974e153e61b719ad191ae55bd0367419c08bf5f5182e863d17dc9052dd"
     },
-    "server/ui-dist/assets/Projects-hTTZNrlS.js": {
+    "server/ui-dist/assets/Projects-BJ9Drr6U.js": {
       "original": null,
-      "patched": "5ddf31c6fca4c49713ecea33e4086e46ccc6b70f1ef2c9cae480db19cd8ac636"
+      "patched": "4bb8274a042885f356a442cd87c52d957aa7134bee6cc11388cc96f2974309c6"
     },
-    "server/ui-dist/assets/QuotaBar-C6ATflkE.js": {
+    "server/ui-dist/assets/QuotaBar-Y-BzMOJy.js": {
       "original": null,
-      "patched": "badce62ea73a627dc3e62ce1a60476c0d6863663a07c186f74047ef8fb35af9c"
+      "patched": "1f633232f7a115418bccf9e109a0959f3e6d74a68c4e2428388f069f24eaed5d"
     },
-    "server/ui-dist/assets/RepositoryEditor-CVwCP2Lq.js": {
+    "server/ui-dist/assets/RepositoryEditor-CdM_Kdtm.js": {
       "original": null,
-      "patched": "759249187d4b53574bd1f07dbb3c61698a0987242bfc6b300553b5660e2aff59"
+      "patched": "a166bebfaebed8e561923a39ebe4346d98f2da01f03b9edd52c2c014c4b4f247"
     },
-    "server/ui-dist/assets/Responsibilities-CobM3mbi.js": {
+    "server/ui-dist/assets/Responsibilities-CKpdOOsa.js": {
       "original": null,
-      "patched": "ee5872f5913b450ac9ff6cd55153328d978b8ed7433ad25f858937ab1f796c34"
+      "patched": "ccaff7b6f4c6bd0a3a2effd3d4ce176d04038bc9ce69836147eadfab722dcad8"
     },
-    "server/ui-dist/assets/ResponsibilityDetail-DeI8EVCF.js": {
+    "server/ui-dist/assets/ResponsibilityDetail-DGGOYqME.js": {
       "original": null,
-      "patched": "1edfc3215ff7eb80fc61f9b427395eadf15f5361a9cd70ec8e2d0778f4077c28"
+      "patched": "8c1d55183be2f460dc9b7e941a388113de5363e40f4e74181b30347e8be02ef3"
     },
-    "server/ui-dist/assets/ResponsibleUserDenialUxLab-DouaNqcW.js": {
+    "server/ui-dist/assets/ResponsibleUserDenialUxLab-CQkMVkX1.js": {
       "original": null,
-      "patched": "b49f8e92155fb3842f449b940a759ac0112ddca261b9f933885022239f95836f"
+      "patched": "d98a8e9b2b1823f54ce09f2549ce1e8690fc86c2ea14c2d0e36f7c6707071808"
     },
-    "server/ui-dist/assets/ReviewQueueCard-ly5nBzeT.js": {
+    "server/ui-dist/assets/ReviewQueueCard-Dq80Pcru.js": {
       "original": null,
-      "patched": "2e04e4894ec313bd31d8bbb96ef00b4be935671fba5a96311d7c646db6670b57"
+      "patched": "de758eb3aa06a3d1ecfba1af9266c28276f3e6566eaddad08201c0cdbea6cffa"
     },
-    "server/ui-dist/assets/RoutineAuditActivity-CFYpL1n3.js": {
+    "server/ui-dist/assets/RoutineAuditActivity-DYaUW_nV.js": {
       "original": null,
-      "patched": "0923c6cfa66c52887db44e627f30a821a368f4fc8d239e040094b2256fc1f32f"
+      "patched": "4ac171f41afdc75e3decd6a114725b9776f6ab3e43a272210de964f1763593d4"
     },
-    "server/ui-dist/assets/RoutineDetail-DvSDdyP-.js": {
+    "server/ui-dist/assets/RoutineDetail-Cg8dO6F8.js": {
       "original": null,
-      "patched": "3778627ad31dde26a7fe96a57e3a11f83e417646ec8594207ed811751b5f8922"
+      "patched": "d38ad77e7c139e0e3c17da92b96c743eed1a7f6ef8d14dcdfda62e3b7d3f9809"
     },
-    "server/ui-dist/assets/RoutineRunVariablesDialog-NEjdZZjV.js": {
+    "server/ui-dist/assets/RoutineRunVariablesDialog-ClHtgdHn.js": {
       "original": null,
-      "patched": "bd267dd2e0e5362d9eff0993cbec7593d2890ef17f8ea21dfd020548e6257929"
+      "patched": "3d10a1789c973b946c6b1f981a044c05ff4ffa4566b233c1bc43974a7dbbb77a"
     },
-    "server/ui-dist/assets/Routines-F4XFQC2u.js": {
+    "server/ui-dist/assets/Routines-DFNJdiRh.js": {
       "original": null,
-      "patched": "90d736f733066b8d0cc2078ebe39cd0000dc2cf8bab2cb9fda2ccaab127ae34c"
+      "patched": "67c7941a28236d35da7a49fbdeb9a7ae4c080c42194669396fe28daa9bebbd49"
     },
-    "server/ui-dist/assets/Routines.production-Bl-B4dz2.js": {
+    "server/ui-dist/assets/Routines.production-DvgCpTLd.js": {
       "original": null,
-      "patched": "ef16118daf09667072d929855fa174f36ed744d3bb36a8b91f49863514e3b9b0"
+      "patched": "19e46c4309a9ac0af25ae482493cfe6ace6afde2350c76bd73beab20f1ff3678"
     },
-    "server/ui-dist/assets/RoutinesToolbar-Dv-QSVds.js": {
+    "server/ui-dist/assets/RoutinesToolbar-XfJMU4gp.js": {
       "original": null,
-      "patched": "ba7f711932fb3d4721e435288590bf4e8d308f5af7122537bd800b1b6240dda0"
+      "patched": "811d6ddccc5887f740838762520f1f49eb3851c203c906f57286995e3f6cd139"
     },
-    "server/ui-dist/assets/Search-Dhv94dsm.js": {
+    "server/ui-dist/assets/Search-CmD9enBj.js": {
       "original": null,
-      "patched": "41bfb46f40ae674093142ce80180bd04d2c05459a1d6a598c1aeb0eccf6407f2"
+      "patched": "f286a4abaa7600ff49e2f6eb02eaf3ae8debb894f6c62064390d57482de0a683"
     },
-    "server/ui-dist/assets/Secrets-GchGsu4x.js": {
+    "server/ui-dist/assets/Secrets-CNDO43UI.js": {
       "original": null,
-      "patched": "c17ad4ab7cf25c50610592e976e86f6f53bf2d5eb80c13a349468874ad058638"
+      "patched": "f3a0d1d19d942d554f11736b1720d1a063b8bd0daa5dc69438a3c835f82724d6"
     },
-    "server/ui-dist/assets/SkillBinaryFile-D1xfWxI4.js": {
+    "server/ui-dist/assets/SkillBinaryFile-0OUcgK49.js": {
       "original": null,
-      "patched": "69df4337365b5024773d1ca3ea27f596d66e37699a8535178d0afb1feb1f439a"
+      "patched": "5277b9035c4740b46508d11c7dcbcc05a87adba4baa7f1570bc684fc7aa266e7"
     },
-    "server/ui-dist/assets/SkillCardIcon-D6FriHKy.js": {
+    "server/ui-dist/assets/SkillCardIcon-DSTcxqEi.js": {
       "original": null,
-      "patched": "a595001b8faafb6344e8d7947299839c7a7d4d1986a53c705a262a7934871396"
+      "patched": "4591436a90b2c5788dff3df0198a996cffeefc299d0b3e79d2f29591b5238fcf"
     },
-    "server/ui-dist/assets/SkillFolderTree-BuQr0VDn.js": {
+    "server/ui-dist/assets/SkillFolderTree-BjvILw8L.js": {
       "original": null,
-      "patched": "9e0118f79264642b2a5bb952b76d37ba4feda7f337527be308fdf56a435a9ad8"
+      "patched": "a598142bc8fa9c8752455e58dd98453169d1ba2f5c8805f8a9f093d07598b869"
     },
-    "server/ui-dist/assets/SkillSourceTree-Cd2iHna2.js": {
+    "server/ui-dist/assets/SkillSourceTree-Dkjqhvwk.js": {
       "original": null,
-      "patched": "2bb25b77b22d7485463931bf492ec496f88f2f56fbb37b91412dd82113b506d1"
+      "patched": "97fb9d2cf778fe6ba7a06711c2a4fb4d25689063a12bb53d5d0a0a70f4f3fd58"
     },
-    "server/ui-dist/assets/SkillSources-DW1GK6t4.js": {
+    "server/ui-dist/assets/SkillSources-hZhzmpuN.js": {
       "original": null,
-      "patched": "0e5cf6b527e59d73293d142845a8340e6e8131e887020f55a0b121d4cc344900"
+      "patched": "dbd1385bb2925e4567eb8559e425c73dc1a2ae014101a26ab17573a5624ae532"
     },
-    "server/ui-dist/assets/SkillStudio-z7DPl08O.js": {
+    "server/ui-dist/assets/SkillStudio-qT42o0M3.js": {
       "original": null,
-      "patched": "b3878922d5bfbafa54c23013b9a931a07641e8991aa66524b2a55a97a24a50a2"
+      "patched": "fc82f02dd703cdd081015abebabcc2240fa0b67e3e50f1dcd523d4ce3ff40436"
     },
-    "server/ui-dist/assets/SkillsNavigationTabs-DPD_Y35g.js": {
+    "server/ui-dist/assets/SkillsNavigationTabs-CoG5Exgj.js": {
       "original": null,
-      "patched": "a87b8d50d07993ce3fcf5b2713a562a5802ac0250a4e4aa2bbe75d9f160ad5a8"
+      "patched": "4a31a44a819ef28a9ef3cc742a0d987b74974318fdbb7bf99a46a185dc59b63c"
     },
-    "server/ui-dist/assets/SpekoPhoneCallback-DsEaTOWw.js": {
+    "server/ui-dist/assets/SpekoPhoneCallback-D24NADjf.js": {
       "original": null,
-      "patched": "abac5e38a1cdd3b1fcd71c6d0f8b43c04319c7e456ff336fcd7baff107b12880"
+      "patched": "1642bb8f5c5adb6a0f5024b35fecdee968a8fe5aae8eb6a7af4fe3e860134627"
     },
-    "server/ui-dist/assets/SpekoProviderSetup-DlaYHe3O.js": {
+    "server/ui-dist/assets/SpekoProviderSetup-M7MXX77x.js": {
       "original": null,
-      "patched": "808e9a09af770aa9bd4d2bfeb592354a4025c4ff9763f84dbb77a8211483f5b5"
+      "patched": "9b3f0a3ce6e3f24b795dedb45b096bf159c2b43e5571eb59e70a1fdcbfeeef51"
     },
-    "server/ui-dist/assets/StatusCards-B2Wmh6ZT.js": {
+    "server/ui-dist/assets/StatusCards-DL3dE4AJ.js": {
       "original": null,
-      "patched": "b4f395539955c10f02446540efc3de75db133ad89c0972cc3bfc02f7e4cc5164"
+      "patched": "f49d27422ffa715a631519f425035859076da2e019a6c58bc62e7d40db763f5d"
     },
-    "server/ui-dist/assets/SummarySlotCard-CiusAT_e.js": {
+    "server/ui-dist/assets/SummarySlotCard-De657KGa.js": {
       "original": null,
-      "patched": "78a34bd3722c52cfcde0310b9c2a49ff47d6f3ab00feb14e7e56c48c1cdd09e6"
+      "patched": "249bca0ef28212738bf65d12e2da202d67df6d1907df8a7426d4bb04fdb3c9fa"
     },
-    "server/ui-dist/assets/TailscaleConnector-TRnS-PRF.js": {
+    "server/ui-dist/assets/TailscaleConnector-C1D8qaNa.js": {
       "original": null,
-      "patched": "dcc19785c1a1533b72714ff5ef95f1a4faa8f965c3e1c989265164babd0f4b47"
+      "patched": "88657612135485ea17a04dd0f8036ababf356c26562087c535f2ae7f15c3e7ed"
     },
-    "server/ui-dist/assets/TaskChatLab-B3WK6tV0.js": {
+    "server/ui-dist/assets/TaskChatLab-Bl4BXY9K.js": {
       "original": null,
-      "patched": "16dbdb78949af67165185c50ab8e400d74aee63a4aa5fe5fb51ddf0c35089704"
+      "patched": "d2abe92abe5be5090afc3d2a65ad758eb65a272c275d78a3b4a3235f083b9e12"
     },
-    "server/ui-dist/assets/TaskSummaryList-CvBBJxYx.js": {
+    "server/ui-dist/assets/TaskSummaryList-C9MCGjBh.js": {
       "original": null,
-      "patched": "6264a48310c75cd553b091b603db5fd42b131177d5c76c2dddcd2877d17910cb"
+      "patched": "88dd5471fba57ddec50c78ead7e7490370a85441df0add87e7860f0cec216481"
     },
-    "server/ui-dist/assets/Timeline-fvR7gVSc.js": {
+    "server/ui-dist/assets/Timeline-CoSKrgMB.js": {
       "original": null,
-      "patched": "ad8cc51cf0fead2bd936e22fbf72ed3ae668452e994f49aa4327da5f157b7f36"
+      "patched": "ed17bc77c2242965bc9c535fde58454c96786d4b42b10a5bbfffb7a04d820d86"
     },
-    "server/ui-dist/assets/ToolsAdminGate-CvjdE9pf.js": {
+    "server/ui-dist/assets/ToolsAdminGate-DljWy_vj.js": {
       "original": null,
-      "patched": "d3b0264d5b3889b84b15a3d4d3e50bd73517c0b7a1b36b20c4454b5dbd1031c7"
+      "patched": "6682711cad60a53eff2ec5eb21317dfd7ef6a9508a46712120c76392a2b1596b"
     },
-    "server/ui-dist/assets/TrustPresetSection-CnjChGyy.js": {
+    "server/ui-dist/assets/TrustPresetSection-D9qawuK9.js": {
       "original": null,
-      "patched": "7b915e89800733882cab7b66f0b2076b8263d20d6a836b8ac3bc7e59481c2726"
+      "patched": "fd235663e6789500ef997f77182d5255e2210c12a96fa00b9b84054c37055843"
     },
-    "server/ui-dist/assets/UserProfile-BsdKWYCW.js": {
+    "server/ui-dist/assets/UserProfile-Cj9ylwhL.js": {
       "original": null,
-      "patched": "9202e3a19ed94b9f4dd6568ab269ea1d5acd3884d6f9eec9fcf0ab43c4469ac8"
+      "patched": "1668a4793f9a0640eeed381bdceec2b48a59aec073217e215f29eb31f5f1b869"
     },
-    "server/ui-dist/assets/WebhookUrlWarning-B8qCP_Ak.js": {
+    "server/ui-dist/assets/WebhookUrlWarning-BwaXbk8o.js": {
       "original": null,
-      "patched": "979d3ac9cdfc6be576d14bc78d9e76185b8061cd0c9e1527a672fd3e066344bd"
+      "patched": "d951c5995b587a17e5592adf7d1074acab624706b69ffa55c74dbd6dd6e0765c"
     },
-    "server/ui-dist/assets/WhatNeedsMe-DrG7BSR7.js": {
+    "server/ui-dist/assets/WhatNeedsMe-DePfqQAr.js": {
       "original": null,
-      "patched": "0f2e6b9bd6ec4ef088701ca473c9fc8dd8ebc4f7d41957f54262932465185d25"
+      "patched": "6fd9b8601e23a185983a2493bdeaddaf35865aa59db5aa0997c3424c7eb7bfcd"
     },
-    "server/ui-dist/assets/Workspaces-hI849B1W.js": {
+    "server/ui-dist/assets/Workspaces-BnKqxr26.js": {
       "original": null,
-      "patched": "46867013ffacfda9b4fb5e79151a6397cf331dbae64cef002071b5754160bde4"
+      "patched": "0279f6c3768525b8de313b01bae0b891c08fdaa98debafa0dc372413a4040da4"
     },
-    "server/ui-dist/assets/abnfDiagram-YUKMZFIV-DpV-CCL5.js": {
+    "server/ui-dist/assets/abnfDiagram-YUKMZFIV-D3A5j0AZ.js": {
       "original": null,
-      "patched": "78578dcfd1604a109fe23a00e1efa742966c4e99a91d2c2b8f6e8f8c6d265164"
+      "patched": "046178d43a155eb74c9e5f5bc5aad46c5055c54a5d49790381d857ee188f09e9"
     },
-    "server/ui-dist/assets/architecture-WOLXFQ4H-DPfpl-uH.js": {
+    "server/ui-dist/assets/architecture-WOLXFQ4H-C9K33i8_.js": {
       "original": null,
-      "patched": "bb3dd4bcd8510826f0121cb7ba4ac96c964436569e352aa3cabb4f5952c09488"
+      "patched": "d7c938271ff8a5fa39f279bc554e7377f3eb6842c1d3ab17fb241d796d1b48ce"
     },
-    "server/ui-dist/assets/architectureDiagram-47P4ROYG-kaHysf-o.js": {
+    "server/ui-dist/assets/architectureDiagram-47P4ROYG-CbtCh2Mk.js": {
       "original": null,
-      "patched": "479450c53bf5bc4d1ebe1068c5b0eb58cb23f871c507efd17b5eb3a5063cff59"
+      "patched": "a22ecf68d7da99f318e48de62c6cef213ead271b2e78dcc7d6830dd7347a1f50"
     },
-    "server/ui-dist/assets/arrow-down-left-C0HKYGSx.js": {
+    "server/ui-dist/assets/arrow-down-left-C9yNAIYK.js": {
       "original": null,
-      "patched": "e2b5fce2fe49625d202067927ee38263e250319c07cf58e8ec038d1dcd01da5d"
+      "patched": "bcf0ed415a7177247a306c7dff71633324b43468d1e7e26752f4738ee639569a"
     },
-    "server/ui-dist/assets/blockDiagram-E7TT5TSB-6uy7T2y_.js": {
+    "server/ui-dist/assets/blockDiagram-E7TT5TSB-BqdjVof1.js": {
       "original": null,
-      "patched": "8064c7c689dc34b9355362d513f875b105b566ebd7efd15ed90d53e63d6e99dc"
+      "patched": "f5eba594f986b0aca9dcd9a33433d2475fb3707818a3c98de1951a494534deed"
     },
-    "server/ui-dist/assets/budgets-ogsQ0CuO.js": {
+    "server/ui-dist/assets/budgets-DO7gfh0o.js": {
       "original": null,
-      "patched": "a59c0a6fa8ee6011442f8423339794807816d0e88996787d19d9489b9c5eb5af"
+      "patched": "9e8a6bf5e70623b85fa0f6f3a0986e3fcd4d21b570e8ec9a7df83225888b0336"
     },
-    "server/ui-dist/assets/c4Diagram-CRA5TL53-BOkUOL_V.js": {
+    "server/ui-dist/assets/c4Diagram-CRA5TL53-C238u7Ra.js": {
       "original": null,
-      "patched": "db1606dabdfd0f2b5042aaa34367a1f296b9b6d118bab1e234d45b127b04bc9f"
+      "patched": "bb5a6cd05ea29252744451ea6d1e8e9b04a64972599268d02d8f416afad975a4"
     },
-    "server/ui-dist/assets/channel-B7H6s4MY.js": {
+    "server/ui-dist/assets/channel-DsHt01QF.js": {
       "original": null,
-      "patched": "e0192a20d861aae4164925de5eb6d78220999f9e8cf59315eca3b4b9a6d6d98b"
+      "patched": "0e2829158238da79d1788a60044ca98ba29a738ce1bc6d65a7601354d2316a62"
     },
-    "server/ui-dist/assets/chat-channels-BeXadP1b.js": {
+    "server/ui-dist/assets/chat-channels-V10q8AoQ.js": {
       "original": null,
-      "patched": "4ce123b9c68322d3caf99115d4d647b867fc7ea9bbfd49ac9ff5aad81a3e3eab"
+      "patched": "5387bee4dd6684272b361a95c1225e5568fafdd002fa7b5bdc4b85dde0215bab"
     },
-    "server/ui-dist/assets/chunk-2BW5OAIV-ByA3hP0w.js": {
+    "server/ui-dist/assets/chunk-2BW5OAIV-V5k7LZnk.js": {
       "original": null,
-      "patched": "410fc00a96c0c75c7bade49ca622e44be4c117fee35a0e013fe625fede29edf1"
+      "patched": "38f09f249fbbf7b6e2432fa9b2efa2a246c96d70167a1eda6e4bc0a70b67df9c"
     },
-    "server/ui-dist/assets/chunk-3YJQHVM4-CHXjxd12.js": {
+    "server/ui-dist/assets/chunk-3YJQHVM4-Bf77kzHh.js": {
       "original": null,
-      "patched": "7bb55932db9dab5f752bd2b5fa5525a46b8f7a2aaf210473121f4082d940e7c8"
+      "patched": "64c88a39aa3e34ffc55bbea4644ae24a67895591c206fd67001d61a26848f66f"
     },
-    "server/ui-dist/assets/chunk-4EA7E6EY-BWLbQtSk.js": {
+    "server/ui-dist/assets/chunk-4EA7E6EY-FEs4sdvS.js": {
       "original": null,
-      "patched": "cf5b297d87daaebb3f55b75a5b73136a84161b918738c8b5f6c1add347a0208a"
+      "patched": "e363660afe6acd7d9ee14d1804c3c540d74a083be73ce399995b830abc633835"
     },
-    "server/ui-dist/assets/chunk-7TKQ45FW-BhEmRAA4.js": {
+    "server/ui-dist/assets/chunk-7TKQ45FW-CcixdKTu.js": {
       "original": null,
-      "patched": "a3038fd2f3efeeeae3a57055ebd438ec8a0de1cf069c404df27f8d834f3f2157"
+      "patched": "9f09c6ae5947c7e74306e1c094fcc3863d529c73107d13fac91e7036eea206cd"
     },
-    "server/ui-dist/assets/chunk-AW2ZBBNX-CU0SGC3q.js": {
+    "server/ui-dist/assets/chunk-AW2ZBBNX-ErxkhWB6.js": {
       "original": null,
-      "patched": "27ffc80970c64a57f4e6d80c0b6771f8f815927cd985fde1d4d0a49a35bb1bba"
+      "patched": "c2c74aada7f40511ff0242a3276ea1ce4ae03bfc44dd57d12a187047a8712f95"
     },
-    "server/ui-dist/assets/chunk-DBDB3WZW-CM8jn7UQ.js": {
+    "server/ui-dist/assets/chunk-DBDB3WZW-C_xfX6Gu.js": {
       "original": null,
-      "patched": "6f5a798dd980d6483b7c5f1529c0e1b80fc7b39a27545c10dc1b9a88db42c8d9"
+      "patched": "589c146126601399a320479c9b0ec190d9688cea5e4e0f1512a5d70fe8e86c85"
     },
-    "server/ui-dist/assets/chunk-E2ZNV5FY-ow1GhW6L.js": {
+    "server/ui-dist/assets/chunk-E2ZNV5FY-HfGBWjnq.js": {
       "original": null,
-      "patched": "85b367b3146c0a8ee5c248a3e994bfe40e6584cc489c77fbe847637a2c128e1c"
+      "patched": "3986261621647cb28943895a88e7fc6606ee599930cf7d38b490ec229b22838d"
     },
-    "server/ui-dist/assets/chunk-EU5HNXII-FfIqGqKh.js": {
+    "server/ui-dist/assets/chunk-EU5HNXII-DRmEaiA4.js": {
       "original": null,
-      "patched": "eb7446e49d94f954c3cb4252b982c4914057adccf008d319698d0b63090d5a9b"
+      "patched": "dd50cc4d07b7e6fd8038361714d772a79c326ec9244c3e280ed82df31c465740"
     },
-    "server/ui-dist/assets/chunk-FVRAUYC3-CsEALs_C.js": {
+    "server/ui-dist/assets/chunk-FVRAUYC3-P5ihwvkP.js": {
       "original": null,
-      "patched": "59a5c60a025a165dc5066035e7395ba0baa6682959380a371697ff0d40d0f2e3"
+      "patched": "97c38383abb87fdcc1d3330b4dddcefb245b21467d33e97253f6d5b12eb6fd47"
     },
-    "server/ui-dist/assets/chunk-HJ2JQQFS-CwcX2vEo.js": {
+    "server/ui-dist/assets/chunk-HJ2JQQFS-Dhyu6G4Z.js": {
       "original": null,
-      "patched": "697f706952af31f1ea7c01f649e14a010ff7bb72ab5ecdcde9aa054126e44f00"
+      "patched": "8bdd0c6266e62d6a60122b87dcadfd14e26874d67faf9024078386dd774af8db"
     },
-    "server/ui-dist/assets/chunk-HTAEGDNF-DLD7e00D.js": {
+    "server/ui-dist/assets/chunk-HTAEGDNF-oE1e38F7.js": {
       "original": null,
-      "patched": "fc50bdf2dc8f60ee11fed1350fafe9bbaa3d91dd8e0bfd3eff635f564bc74700"
+      "patched": "f69f06a87dd9501cba3e21533a82588175e6368bf0a84d7648812f311a68dfcd"
     },
-    "server/ui-dist/assets/chunk-KQW6MTUR-6jsCTk5Z.js": {
+    "server/ui-dist/assets/chunk-KQW6MTUR-UIB0NKi4.js": {
       "original": null,
-      "patched": "77fb942a927e58bf5f98829781409e1f63d12de25073130dc437a385fd14023a"
+      "patched": "7872f717f85239c6984a840ebccab7dfd6c3e8741429451115fe33227fa08431"
     },
-    "server/ui-dist/assets/chunk-NTY3LDVX-CaCnvJ2U.js": {
+    "server/ui-dist/assets/chunk-NTY3LDVX-DicUAo5F.js": {
       "original": null,
-      "patched": "74896f3501c98118d0a5caf6274556c550539fafdee0a565283e4dfc16f6d21e"
+      "patched": "23ecdb660b749a8d7459ae922f561c245cc47d7e38f0de7243d24170d045a359"
     },
-    "server/ui-dist/assets/chunk-VPRB5NB3-BnFqP9SM.js": {
+    "server/ui-dist/assets/chunk-VPRB5NB3-BMGG5y5l.js": {
       "original": null,
-      "patched": "6ba930a5c6f5413e9c0415ed13b4fba4534708036e82162a5c5b9331c492e6b6"
+      "patched": "11b5b69f79d48c379901681cfe305d7555db8b7e5e9c6c4c1c5ab92b0d954a98"
     },
-    "server/ui-dist/assets/chunk-XC4XBNZT-BHdYunEY.js": {
+    "server/ui-dist/assets/chunk-XC4XBNZT-iBOCOICP.js": {
       "original": null,
-      "patched": "d096235d1e7da3ba251e0e363226f9d0e2d78c918094265f53b688ef73b7c18a"
+      "patched": "ad2ac2fa0ce575750ff7a1d2b681e15a071e5b8cf5dc1f5ff47368c2d1d2d8e2"
     },
-    "server/ui-dist/assets/circle-slash-Zux3GzuX.js": {
+    "server/ui-dist/assets/circle-slash-D5oEtL0A.js": {
       "original": null,
-      "patched": "b0bf83f848b8f2b6b7555cc14cce95629b0a5f5ef95931769301013b6b52980a"
+      "patched": "741f6278c298bdb5f707a676c9ce9ec3014532a7dc4049d071d7ced1835797b3"
     },
-    "server/ui-dist/assets/classDiagram-v2-K4WV4PDN-C4_-gZwj.js": {
+    "server/ui-dist/assets/classDiagram-v2-K4WV4PDN-Curc8Ha7.js": {
       "original": null,
-      "patched": "84f07a9c9978e46553574ac9753d342a49079404b4bf4a949ec986bddd8a2938"
+      "patched": "e58abd70333783bff5c73438f6c11b4426dd0b1aa338670b0741ed906de759fb"
     },
-    "server/ui-dist/assets/coins-NEmEhHmR.js": {
+    "server/ui-dist/assets/coins-DFf3v3wF.js": {
       "original": null,
-      "patched": "965926fb7236ed96f697c3371dcd06abf257e3785bc431319e6de96e32645293"
+      "patched": "8e455a79fc03dfc9ecbf78171a75e7a9d6f87f29bd1864b501874110fb0ab344"
     },
     "server/ui-dist/assets/coliving-wordmark-DNhIoaTY.svg": {
       "original": null,
       "patched": "e09b0af98e36725502509a8d655236534b6da495027b21d530cd1bf38acee057"
     },
-    "server/ui-dist/assets/collections-YnH5qgte.js": {
+    "server/ui-dist/assets/collections-BCszkSDw.js": {
       "original": null,
-      "patched": "b5f2c9b09a570d75dc5bd1bf7f3c73aeac72c65a969c28a50ba03ecf123ccb65"
+      "patched": "0ac10774cf2b6a18bb6662ef4c642e1a0186161d76d78f147c564b7deaa8b774"
     },
-    "server/ui-dist/assets/connection-owner-DzX2mpXY.js": {
+    "server/ui-dist/assets/connection-owner-K-0YAEX0.js": {
       "original": null,
-      "patched": "95e591ea89a0acbe538beff6ca652eb579f1d2cfb89a9392f8daf6cba902476a"
+      "patched": "f3e6dd9c3274e3de321e39b3c24948896877e22ff41643b426c57a146dab7f1b"
     },
-    "server/ui-dist/assets/cynefin-EF2NZ3EQ-DG8U3i4w.js": {
+    "server/ui-dist/assets/cynefin-EF2NZ3EQ-Ue5jGkwS.js": {
       "original": null,
-      "patched": "08657001f30544d7c3f7d0eb44982fae34dabc17301f9f085ceb3b44fb109088"
+      "patched": "3b7b896fad92db9f48ae54c10ddfc6964ca8e24f0b2b2cba09a7a5c9117db8db"
     },
-    "server/ui-dist/assets/cynefinDiagram-3GCD6N5R-C99qTDQv.js": {
+    "server/ui-dist/assets/cynefinDiagram-3GCD6N5R-CRDMPBMZ.js": {
       "original": null,
-      "patched": "b75e68cfc0e0fa07a29b0c66fce2e79afca336e912360a07ae0131791cb7560b"
+      "patched": "c50a2eede02dd37b3fad12d8ec394f4e85577080d9cd230b7cae8b1c181dbf0d"
     },
-    "server/ui-dist/assets/dagre-W4DXFKR2-CpV56t2Z.js": {
+    "server/ui-dist/assets/dagre-W4DXFKR2-C_kB9lqY.js": {
       "original": null,
-      "patched": "2b60d2b70f8a888e9b442515e71cc07e68f7c8f5d52580e48276a2ba212dc610"
+      "patched": "2598a2374b6c4a056e782d83029ed898da95b757a7db61039da18af9a30ed357"
     },
-    "server/ui-dist/assets/diagram-2UJZ2QOL-2szp-EkP.js": {
+    "server/ui-dist/assets/diagram-2UJZ2QOL-CIm3Ek4b.js": {
       "original": null,
-      "patched": "ac7dd4568d58fc2476a13fd2624908beccce0a480bbf075a374d13852d3f8286"
+      "patched": "7753ac79a42d376a3b2375db371420f51be4dc54b138c677eb6ba71ced21a99f"
     },
-    "server/ui-dist/assets/diagram-OVF4WLC6-B1NESlpH.js": {
+    "server/ui-dist/assets/diagram-OVF4WLC6-XBZ5j0J8.js": {
       "original": null,
-      "patched": "f6786b4532e48ad790038133f7f37144388f225b962e6cdb7fec8de3d6348c0e"
+      "patched": "467b8e82bc8d49937c8d381ef9dc808586fe822853eb00749c1ee9d129ecf972"
     },
-    "server/ui-dist/assets/diagram-PFPMY2P6-CaTjZPfJ.js": {
+    "server/ui-dist/assets/diagram-PFPMY2P6-BNqVpzbQ.js": {
       "original": null,
-      "patched": "3387364e2ea5e00f6a95778ae7561ff20921a322abda71205a844ec66c3c79a0"
+      "patched": "f2312c6c10e3f20b7aa56f854e8657010df022dce21d15f0338ea860c5661adc"
     },
-    "server/ui-dist/assets/diagram-UMYRVEAY-B1ijHFsn.js": {
+    "server/ui-dist/assets/diagram-UMYRVEAY-DqbMVuYv.js": {
       "original": null,
-      "patched": "7d5a8f1d1eca6626af5b2f82206429455660cec271cd1f10f99b9cbe48298495"
+      "patched": "31db3e3923154570ab88feb2294ce7398f251fa44a732671e96ca33198277891"
     },
-    "server/ui-dist/assets/diagram-YEKJPTXX-gnZupFjX.js": {
+    "server/ui-dist/assets/diagram-YEKJPTXX-WEn8zRca.js": {
       "original": null,
-      "patched": "4be221778f4d6eeccdd02b0288bd67267b9523a9db6a326385c83a530f06d1d8"
+      "patched": "a36fb5bdef3bcb3b4c74ba38a91445d641cdf6547fe489fbf126f0a65afab1c5"
     },
-    "server/ui-dist/assets/diagram-ZIFT7M5P-DIibfFq0.js": {
+    "server/ui-dist/assets/diagram-ZIFT7M5P-C13QIleS.js": {
       "original": null,
-      "patched": "6d8bfa5264fb7168d55d29035a5f8f513faa558ede0495bd48ca5bbec0c84306"
+      "patched": "e503ddc48d9517bd73dd58ba2b722b3cd8f42620beed6d5a60882559e8a4be1b"
     },
-    "server/ui-dist/assets/dist-B1T_Bmwu.js": {
+    "server/ui-dist/assets/dist-7nPSKysk.js": {
       "original": null,
-      "patched": "dd00f252d4f20cc975163ed96e085f06aefde0ab6fda84da72a09ab2817d98ba"
+      "patched": "c57b6c0d7469ff28ea366947a84c87164a6be861cfdf8493ef786b463f2b94e3"
     },
-    "server/ui-dist/assets/dist-B5N9u2vu.js": {
+    "server/ui-dist/assets/dist-B1Ud-seI.js": {
       "original": null,
-      "patched": "51c10c0e07c70edcee2fd2da70de8b4b0841855356a9bc80ee9e3e1f8886e1ac"
+      "patched": "503b7afe176bfbb56b34ea8ed763343be63e9d086ec11ffb3ea252871d646f0d"
     },
-    "server/ui-dist/assets/dist-BIJ3o1of.js": {
+    "server/ui-dist/assets/dist-B5EeIC7T.js": {
       "original": null,
-      "patched": "44b4cdea5e781abe8321dc3fcdc4b3d86edad5ebcf59b5962c58268afddcbd29"
+      "patched": "c7aa4f6f5da8c4418c28b070e1116d98d6c798952462a00e0220b4fdb75cf6cb"
     },
-    "server/ui-dist/assets/dist-BlVp05A9.js": {
+    "server/ui-dist/assets/dist-BmeKaonX.js": {
       "original": null,
-      "patched": "46e4f9d2931fd6992565afaed600442dd3d70a577baa148e9d6754430f735f28"
+      "patched": "7c3644d5efc418c76ed50a1b1ca0249753add3552e6bcc7e95b319e75004871e"
     },
-    "server/ui-dist/assets/dist-Blt01pEE.js": {
+    "server/ui-dist/assets/dist-BsQ_agJT.js": {
       "original": null,
-      "patched": "abd57ffee0a320ecfc3edf59d0dfcf14f4dc89b1b21b285886f562e47bff6934"
+      "patched": "5c9e145e507d9c8c34550ae721ef516dd129fc8b2363a3be8cdaa84107ff8bbf"
     },
-    "server/ui-dist/assets/dist-BorDcwom.js": {
+    "server/ui-dist/assets/dist-ByePHOdn.js": {
       "original": null,
-      "patched": "e71a28879ebe119c35d38b69f4d6ae6fa1fb7bbfedb5127ca749260820906e29"
+      "patched": "642898b8b3aa47f7c4cba410756ad377406aef26aaaa634fa32bea9679753536"
     },
-    "server/ui-dist/assets/dist-Bu0AaIM4.js": {
+    "server/ui-dist/assets/dist-Byo950hy.js": {
       "original": null,
-      "patched": "bbf34182502d6c7ebabec793b3e79f864848c4fd7d95cf8fbb27cccdde2ee3fc"
+      "patched": "cf932144fb3e5064e1f626a1181d1c0ead9bcc7504cadedeef67d80063fae415"
     },
-    "server/ui-dist/assets/dist-CQzIscin.js": {
+    "server/ui-dist/assets/dist-C2oE-zpf.js": {
       "original": null,
-      "patched": "a5080ed1724f5b8506da67bd9bfae7fd39e3a2b10494ad267fbb9d28a28c63be"
+      "patched": "3402eecec522f1414ab724fd5f02f63df5ea35f80d38ace917fbc97eba15b082"
     },
-    "server/ui-dist/assets/dist-C_qljGso.js": {
+    "server/ui-dist/assets/dist-CG8Dx6Rd.js": {
       "original": null,
-      "patched": "40a987538939400c686c0c756ed635af8bfbc8418ba852f769036f95eab9bc58"
+      "patched": "e0ac8b5ce50546f843cef4f72d246fa45f36788c245dcfc313c0e793cfb4255e"
     },
-    "server/ui-dist/assets/dist-Cc6t3yCu.js": {
+    "server/ui-dist/assets/dist-CZE7u4lV.js": {
       "original": null,
-      "patched": "5cabcbe645ead5a2cfba0b6578fa5370e0746422ffb361fecc3a1c8fe2b57834"
+      "patched": "bce7921b9851a9f8801575a0d230574d01c3be1a28dfe6c15613bbdb10dcb7aa"
     },
-    "server/ui-dist/assets/dist-Cn56ov9i.js": {
+    "server/ui-dist/assets/dist-D6QuGHal.js": {
       "original": null,
-      "patched": "f0fcb024f91bd4b63fd0d1c6c815a41dd4f6b47e108f4c0daf936efad3a74bd9"
+      "patched": "5dbe76fcbb339fe94fdbc88318a7611110823c0c8f62a18631b57e0ad7a574bc"
     },
-    "server/ui-dist/assets/dist-CpSqKzY7.js": {
+    "server/ui-dist/assets/dist-D7biMqo2.js": {
       "original": null,
-      "patched": "ef60066893d4debbc317967ed01d7a889b51b5ed83c59f7ae09ce549b953d635"
+      "patched": "eeb1f9da49c915ff2b86edad4bf6a7c9b9e52fc4f2a7e4b7d524cecd873c17eb"
     },
-    "server/ui-dist/assets/dist-Ctx91iiX.js": {
+    "server/ui-dist/assets/dist-DJ-c9QIQ.js": {
       "original": null,
-      "patched": "fdccfff6f5b05873ad1528e23e22f112ab52896329c74d2f53bf0c08be320eb0"
+      "patched": "7dbad4fa916034adf98658e29a2edd434301792c22d5dac5581ee7ed0920952f"
     },
-    "server/ui-dist/assets/dist-DCs0F4e9.js": {
+    "server/ui-dist/assets/dist-DMmDPiJj.js": {
       "original": null,
-      "patched": "111e2e022f1298e829f3559349bbfa5c04de72e73891b07a074a549a287602e7"
+      "patched": "7c49b8e7ba7b3d46017869210072a6709cf3d4cf21ab3c25f2bb0ef760b9e323"
     },
-    "server/ui-dist/assets/dist-DQFfG6rJ.js": {
+    "server/ui-dist/assets/dist-DtBAbB5J.js": {
       "original": null,
-      "patched": "c477c0636a0b0d64dd5a78e50b141263d1cab6136d2969d98ac79ead7dad404d"
+      "patched": "fbccdce9ebdd93998ae5c229999b3bc407199717d15a19c3e2560b5ed257ffe2"
     },
-    "server/ui-dist/assets/dist-DjtKMIr0.js": {
+    "server/ui-dist/assets/dist-DvdDZoIl.js": {
       "original": null,
-      "patched": "d9ceac98ec77476b5352fb42854c9b274b48faeb9ba876120bb6cd05cbb6488b"
+      "patched": "0a06baf73ee2308b2de00f3afc33c1562767d04d4a66fe551810961b99c987a5"
     },
-    "server/ui-dist/assets/dist-I3M2h_oV.js": {
+    "server/ui-dist/assets/dist-N4UFID4Q.js": {
       "original": null,
-      "patched": "3fb5ad12abeaceeccc930d035c0182e516d29a9ce858ec4aa795bc8ba02de822"
+      "patched": "b2f26e925f2623bc3d86709bc4afd252e381be850d08c3d6d58fcc5f878648ef"
     },
-    "server/ui-dist/assets/dist-KSASCJzA.js": {
+    "server/ui-dist/assets/dist-Xu2pI8Ix.js": {
       "original": null,
-      "patched": "4270dd4d0461aae33c4b6f8c8ac82d1328412908ccc44a9e97c5336e055ed179"
+      "patched": "167a352dca2062ec0b2ece2ce2436030d2731900dafcd28ce59459b407ed1c95"
     },
-    "server/ui-dist/assets/dist-L93BxgB_.js": {
+    "server/ui-dist/assets/dist-_Ip1CHi2.js": {
       "original": null,
-      "patched": "f672b93e708ecd88bea92562779269574e98de1d10a8f66e0f7afcf158af6302"
+      "patched": "624d1b5075333c13fdcd07189a7a6be81e2d2cf19cf9edb47c9b069b22ac396a"
     },
-    "server/ui-dist/assets/dist-ZRLm9eVA.js": {
+    "server/ui-dist/assets/dist-cQSp6WWU.js": {
       "original": null,
-      "patched": "ef49d120530bfd20d41770e58ec56a049d32f448ee87fe95c56b4e53c8ae14a4"
+      "patched": "7b6eb9d5b2ec5d068e87dfd247b7b13beed616d5ca245a2cf09e0597b1bd8d41"
     },
-    "server/ui-dist/assets/dist-ZkyLUTOg.js": {
+    "server/ui-dist/assets/dist-hPdAFTFG.js": {
       "original": null,
-      "patched": "74f91682b7de5aa0b99c35a5d771b83483418ff98ca954a9110f2277b9730599"
+      "patched": "a03c1e95cfc8d3ba490c67d9ff82ad7a2ba5e2426404be13e435f7db0770af96"
     },
-    "server/ui-dist/assets/dist-lbPc6qh4.js": {
+    "server/ui-dist/assets/dist-hWyjSrXc.js": {
       "original": null,
-      "patched": "f3c63eaf2fb4f3be57dc9cbcd74b833e32ce46fd73adc47f9c45c71dfcc77eb0"
+      "patched": "4f82b3c8ec09928abdaa42428de850156f195344cd8344d224c54880b286953a"
     },
-    "server/ui-dist/assets/dist-uppZ_wQn.js": {
+    "server/ui-dist/assets/dist-jDZIMU-6.js": {
       "original": null,
-      "patched": "37f22d3d39c595f70892897b8d55f2c58ef6b15441debc3bfac093f54b507e42"
+      "patched": "971b41be3a146e518d3393400da0823ff472d7a984a76542c051f36320bfb0d0"
     },
-    "server/ui-dist/assets/ebnfDiagram-VR2GEFS7-DjbuRqRf.js": {
+    "server/ui-dist/assets/ebnfDiagram-VR2GEFS7-DZrWB7QY.js": {
       "original": null,
-      "patched": "5ed429817fdd1a782377a45984264968eb7c6eab5ec658b071bee4b8b2f1ef12"
+      "patched": "2178802cafca7e2dccae39a233fdd2e95ffeca9f71b7fd20ad22756c24b7dc75"
     },
-    "server/ui-dist/assets/elk-IJKZMXRS-Qjo7862q.js": {
+    "server/ui-dist/assets/elk-IJKZMXRS-DSOkBFGv.js": {
       "original": null,
-      "patched": "682220f229c8484ea2463ce04de61c1128a110720b392a7b5532eeb9c136f3d0"
+      "patched": "ee168116615b033484dcf8c2ca0a15587599bbdedc2846aa1e8e8bc322caf78e"
     },
-    "server/ui-dist/assets/erDiagram-O2IAPWRE-D3vFNnt7.js": {
+    "server/ui-dist/assets/erDiagram-O2IAPWRE-0uX5FZAh.js": {
       "original": null,
-      "patched": "0d059f6aab57319949e566979070031ec6b35d26004a1049104fe47500bb2acd"
+      "patched": "12bfb5d17bab41fe2eebacd29a94dd871f64482efd155ae35d0ee7d2402912bc"
     },
-    "server/ui-dist/assets/eventmodeling-K75KTNOO-DrkqPI3v.js": {
+    "server/ui-dist/assets/eventmodeling-K75KTNOO-CJL3B9y7.js": {
       "original": null,
-      "patched": "ecc575893f482bc91f54cbf1798f41932079a499ea97d96e4ec19f5d1d0abc13"
+      "patched": "a759e2648904593f59a4d78b9f380db8b29b41a2edb202cf1de7544fb840ac3e"
     },
-    "server/ui-dist/assets/flowDiagram-OXPTDLAJ-DDWKsq2c.js": {
+    "server/ui-dist/assets/flowDiagram-OXPTDLAJ-C8TPQgGm.js": {
       "original": null,
-      "patched": "b06182b8ec398fe16a9fa9a2160ceef5840bad7a91900c58437459921956a4fd"
+      "patched": "af724a43f2682e794dfe47a4d16dadfee808458aa477de81b7c3846a0c912477"
     },
-    "server/ui-dist/assets/folder-plus-CtYa0428.js": {
+    "server/ui-dist/assets/folder-plus-DURVMs01.js": {
       "original": null,
-      "patched": "9e6cc9876e2c21db5e00b5a7013cb80083e2f33df9f1287cb7ee8c8ca45c04f2"
+      "patched": "6da1b885837ddf71bbd79136f262d6848a0d405ef6dba9b5c9ba1c84bb07b33b"
     },
-    "server/ui-dist/assets/ganttDiagram-R7TSEDQI-B0FBFnNW.js": {
+    "server/ui-dist/assets/ganttDiagram-R7TSEDQI-CZkywHRF.js": {
       "original": null,
-      "patched": "c1f773565ebf7c6a1b7ad59a4d859fb7752ee506da56d9196a8bb9a13abbaf42"
+      "patched": "88d9232669cdfb488833ee71b40f80e59a7da2c5b158e1d3e39b55f24086cc8e"
     },
-    "server/ui-dist/assets/gitGraph-VSP46ZUC-BYS8ycT4.js": {
+    "server/ui-dist/assets/gitGraph-VSP46ZUC-CiXpYb2P.js": {
       "original": null,
-      "patched": "3e421f63cf6ff1d63ddaf86a8030646375f0d416e0ba30c204aea2b3a85eeaef"
+      "patched": "7dd0f8b4eb5b32c0089670a3e8cb14bdd198556afa3ce683a9445fa9422377aa"
     },
-    "server/ui-dist/assets/gitGraphDiagram-XJZIOB7I-DVL_PhmY.js": {
+    "server/ui-dist/assets/gitGraphDiagram-XJZIOB7I-C1ssgCo7.js": {
       "original": null,
-      "patched": "1703b125451f4d347273864021e2e411c43dfdae1168d008674618529b722900"
+      "patched": "d03fffae53e9ce0dc28a06f56dde5e52365473f8941e27488e21939ee6755b93"
     },
-    "server/ui-dist/assets/goals-Cp6vkS5t.js": {
+    "server/ui-dist/assets/goals-Dqpcq33X.js": {
       "original": null,
-      "patched": "24977797cfad3837bf0e611a84376158d4b442fcb03b11d6956b912feac9444b"
+      "patched": "655be738102a259c7f2450613cdea34f7e1501e80e9df5c1aa9ddf921de4558d"
     },
-    "server/ui-dist/assets/index-BHOXMKjB.css": {
+    "server/ui-dist/assets/index-DTH83YM0.css": {
       "original": null,
-      "patched": "8f3cf5c15aa2847e9fedb1a984fd070abaace7d7493ef51e94fe9b9360814532"
+      "patched": "d6c074ba370c0621a5a35e590f0076166d01dca895cfc5f60338d415f2a4d4f8"
     },
-    "server/ui-dist/assets/index-BWkE6Igq.js": {
+    "server/ui-dist/assets/index-DttVMqfm.js": {
       "original": null,
-      "patched": "9cdb7adc690dd0790cc0b3ce4eb6713599cfb37392ab77c08c84af3e2ed55c8e"
+      "patched": "b093fc92f5da7de93d43950ffb3cb004e4cae1b4e09c8a882d509df834b946a6"
     },
-    "server/ui-dist/assets/info-OHQRW6UA-Ce4IJiyK.js": {
+    "server/ui-dist/assets/info-OHQRW6UA-D6GL8kAG.js": {
       "original": null,
-      "patched": "50fc15aaa6089654c59fe0ad5b4d36242fec39a9f42025b7100042cb364a418f"
+      "patched": "fed78edad4b5dae73eb0db1699eec697b22c281187fa05a5705852c478f5141c"
     },
-    "server/ui-dist/assets/infoDiagram-5W2HQ5XZ-Dk-w1qh-.js": {
+    "server/ui-dist/assets/infoDiagram-5W2HQ5XZ-ijEHRhxT.js": {
       "original": null,
-      "patched": "7408520cd62efea9e9666de3c6e5ddd869f119b7354d5d54ba714a06b219594f"
+      "patched": "652e7852d61f0b5f7a90fc89154a0ef6e6a954a67b23fe494c6e4087faf66cb5"
     },
-    "server/ui-dist/assets/ishikawaDiagram-K3B6WC7H-vSKm6by5.js": {
+    "server/ui-dist/assets/ishikawaDiagram-K3B6WC7H-CulqGswi.js": {
       "original": null,
-      "patched": "c3ffd43231002984f917850f32f3908fb11f7fd77efa9a60618a55a1588b11ec"
+      "patched": "0a48c682b34043692d2652f42724dd8bd00766396b0212ed18a86868835c7656"
     },
-    "server/ui-dist/assets/issue-detail-uPFc7x8W.js": {
+    "server/ui-dist/assets/issue-detail-DrojHym4.js": {
       "original": null,
-      "patched": "ba4bbe53cb2d8e0380c8942bf35494210fb58f7789dfeffc3b29a8b2152ba1f8"
+      "patched": "e16ea2766afd196855842d0fa541686e196dc7a14ca81d7425f8efc261c64742"
     },
-    "server/ui-dist/assets/journeyDiagram-COXZFDF6-CIEVI7pM.js": {
+    "server/ui-dist/assets/journeyDiagram-COXZFDF6-D2RlAALs.js": {
       "original": null,
-      "patched": "832bffae86ba9672ff90836f4c62a29932b4b144d10d856d5bcd37d00f26ad07"
+      "patched": "6bea89c53ed0e015fb9c9c54477dab4040395799004fe108c67a26cd530ae942"
     },
-    "server/ui-dist/assets/kanban-definition-P3RFRI5V-BUTWocNN.js": {
+    "server/ui-dist/assets/kanban-definition-P3RFRI5V-BXQde0A1.js": {
       "original": null,
-      "patched": "db2e3025b72d56db6a19456a304bfbdb9c72d0d9cb34674ad7a90875abaaa227"
+      "patched": "bd8bd376c2a496e40225f6d69e7d16663705e9a68306e0447209e98890ccde73"
     },
-    "server/ui-dist/assets/line-Ce-WyA3J.js": {
+    "server/ui-dist/assets/line-DOE4t9be.js": {
       "original": null,
-      "patched": "a6bd535e78028f581774d59b15ceadd68dffd2e47e5f387ce5e5829459a8763f"
+      "patched": "407e8ef8097896457038d586b5e4e9dcd8336964fcb42ec938c0b84bf3af0f1d"
     },
-    "server/ui-dist/assets/link-DnkHEQcd.js": {
+    "server/ui-dist/assets/link-zdjYjTnz.js": {
       "original": null,
-      "patched": "367c4cf9a8d1645e9104d04c7c00b890763487bd628e79722b7e24e90c19bc2c"
+      "patched": "bf61dcd5c0bf3f873a6fc0bade60dbd9a071f57cf5c4ed84d2da65cabbfcdadf"
     },
-    "server/ui-dist/assets/list-filter-ngZTcLrF.js": {
+    "server/ui-dist/assets/list-filter-BWHxTr4r.js": {
       "original": null,
-      "patched": "f5ae46b34850b478a2ffcc40b1d578675e2621adf0a5b13d997bdca123279f21"
+      "patched": "fea1d28fe8e4157a1e72475bb89be71d05cd9d520dfa2738d45aea90704eaa06"
     },
-    "server/ui-dist/assets/log-in-duns7GW-.js": {
+    "server/ui-dist/assets/log-in-BHAl26nx.js": {
       "original": null,
-      "patched": "7816023d958eec25eaf7d3904c8c60c9d8452f5215f7d7e42742f67a7d28c15c"
+      "patched": "8cc220a019681d5190a1529bfbcddfb9f23e42c5c11477083dad7ade4d139adb"
     },
-    "server/ui-dist/assets/mcpSkills-Qrka4RsD.js": {
+    "server/ui-dist/assets/mcpSkills-ECJNncAV.js": {
       "original": null,
-      "patched": "f8f597ba1d0c01a07ce18b09a1886f7b168e4953ef8ae22537feece88450d1e2"
+      "patched": "d93449c4ee0e9b8f23ce63eadbf662bac6f1c9229f92d992a966a52d6e9f8179"
     },
-    "server/ui-dist/assets/mermaid-parser.core-xXLmtT0e.js": {
+    "server/ui-dist/assets/mermaid-parser.core-hikJAqUN.js": {
       "original": null,
-      "patched": "36ac708aee797b84621e7bd884fc9b527d19100ad87d6be4265b025af661aa0a"
+      "patched": "8290e96b438c08129b7c293f570217ff8dfb7507d93bb9650430b60b0969fff5"
     },
-    "server/ui-dist/assets/mermaid.core-DOXa2HpG.js": {
+    "server/ui-dist/assets/mermaid.core-xioAOSsi.js": {
       "original": null,
-      "patched": "bbc11d985ffc2968279e4b3a263f564d81782da48a1ba4bfe0ebc799a70e33b2"
+      "patched": "4e76dd597651d818ad5585badbcbb8ed51374cc6036077b1670db67020c7439c"
     },
-    "server/ui-dist/assets/mindmap-definition-LZFPQGKD-Cfev5AcJ.js": {
+    "server/ui-dist/assets/mindmap-definition-LZFPQGKD-gUQNZeq4.js": {
       "original": null,
-      "patched": "2a0e3fd7873033f6e3be2ce03fe20ebb981efc1d968c874747fe30b86cdfa2cd"
+      "patched": "e2dcaf344b8d19051e091fdb41f67124a1b02037fe44a78624e9ca89b87948b8"
     },
-    "server/ui-dist/assets/packet-JDAUHWVQ-CAjvApMJ.js": {
+    "server/ui-dist/assets/packet-JDAUHWVQ-Bh_lKQbQ.js": {
       "original": null,
-      "patched": "6554874f1b1356ff6647bf9b96467175f2f3a5a52bc395f458231ceb6202f23b"
+      "patched": "89ce7e49077e6a086963ec80fc6fade70992bcffecfe0703da3bd496fe25e366"
     },
-    "server/ui-dist/assets/pegDiagram-BGZESJAR-Cz8sM5tz.js": {
+    "server/ui-dist/assets/pegDiagram-BGZESJAR-CkTVn36E.js": {
       "original": null,
-      "patched": "844eba83717660ff91eb08ed7c6138b195fae60fdf3d245b6b0b4681c05442cc"
+      "patched": "62f9316fffb5078011b0626929836833f3e472ba4db2a05a36f9bd7fa4daf52e"
     },
-    "server/ui-dist/assets/pie-XZMESJXO-BfSYifOY.js": {
+    "server/ui-dist/assets/pie-XZMESJXO-DyRByzB-.js": {
       "original": null,
-      "patched": "1cfa837e584477864720606c1967332455ff252f635af74d8f55dc1fc0bb8936"
+      "patched": "706280dd6baedfa45c848922f5d7a9041cebc88d2b4e0cd9154fcc425150581e"
     },
-    "server/ui-dist/assets/pieDiagram-CAPJLFHJ-D750kusz.js": {
+    "server/ui-dist/assets/pieDiagram-CAPJLFHJ-3dkM2Jqb.js": {
       "original": null,
-      "patched": "2c69155950c2a4203ea179b6ab4d6d03b01db585b241c93140e9f67f84df1c05"
+      "patched": "46c1f414bb5a5a80e612f9799b81b31734f47d98cbec5a8c205ffc016bdcd505"
     },
-    "server/ui-dist/assets/power-CufvhVcz.js": {
+    "server/ui-dist/assets/power-D36DkE0m.js": {
       "original": null,
-      "patched": "784e5119099235106ddafe826931e18fa5d72cce3969e902fd4d7013c587990c"
+      "patched": "88d98dc920b7efe41fea5ce92b0dc205d208af25c1621c3e841246d5d832162b"
     },
-    "server/ui-dist/assets/profile-summary-FSQFXFrg.js": {
+    "server/ui-dist/assets/profile-summary-D_vJgr99.js": {
       "original": null,
-      "patched": "ea913984838f024f3dd23145a696b231baf6c52dd64b3bc6f15596124d83fd60"
+      "patched": "4a4c6d7fb9ab544844fc97fa552af6d1fce20ae2d099d8967e8c9bebf7a89c66"
     },
-    "server/ui-dist/assets/quadrantDiagram-GDMTTRAM-D78L0AEM.js": {
+    "server/ui-dist/assets/quadrantDiagram-GDMTTRAM-D2YUb3GP.js": {
       "original": null,
-      "patched": "01c045f42a28f373896fbe0bc43b05894b2836685d82bd400e76ab98f6f980c3"
+      "patched": "15a2532c8704391e98da174949dc85514c8d09a2fd7651c62c7f96f8bea0da93"
     },
-    "server/ui-dist/assets/radar-ABXABTNO-DderY-xK.js": {
+    "server/ui-dist/assets/radar-ABXABTNO-C7j54igW.js": {
       "original": null,
-      "patched": "58b53dd47c5d1e859c2eeff5b375de82a598ee81dfab49aa08f2489bb1f5a266"
+      "patched": "e7d2bd8eb586ccb5ff3bc195728d81f5b263e3dc9028f06072fcaf544355dd16"
     },
-    "server/ui-dist/assets/railroad-I3PHUGI6-Ct5ZVhru.js": {
+    "server/ui-dist/assets/railroad-I3PHUGI6-BjBEbmpr.js": {
       "original": null,
-      "patched": "b44c776f501d29421ee9957441727b7e4cb00e2a828c69fdbd86f49aa185525b"
+      "patched": "4048ad530d4baaeacea9d3f69dfa2b73dc1f5bc30ac727557ef3c47779c3138f"
     },
-    "server/ui-dist/assets/railroad-abnf-LNEFI6M7-DPyXpu_j.js": {
+    "server/ui-dist/assets/railroad-abnf-LNEFI6M7-DeibCjUK.js": {
       "original": null,
-      "patched": "044a1b4ff02fba71c38f9448cdbe9bef9524cd0ced01990327f2a1ecd51d1667"
+      "patched": "4e15edf7e8cd5e744c3126524e058871d578e56ddc09aef22958c9cf914bcce5"
     },
-    "server/ui-dist/assets/railroad-ebnf-DWYD2UWJ-C2rsf45o.js": {
+    "server/ui-dist/assets/railroad-ebnf-DWYD2UWJ-BxsnSgkN.js": {
       "original": null,
-      "patched": "8dd4b533307394505e66a066686a9fc62d50cec8a891b85037f6829fc93c5054"
+      "patched": "7c24f64e349353c1e45f38c28c4611a85b235a0fca959b586dabfc7e760c2dbb"
     },
-    "server/ui-dist/assets/railroad-peg-JR7BVNR7-DxZilslc.js": {
+    "server/ui-dist/assets/railroad-peg-JR7BVNR7-CXiEyFey.js": {
       "original": null,
-      "patched": "371fc38e8aba66e9ccc6c58a541ae65b5afeed2a8976ea71b4d463772b91fb9f"
+      "patched": "1fc403a413b07602db12ca5d5e0ceb99e3877a0955a1e3aacd68d181472d1be4"
     },
-    "server/ui-dist/assets/railroadDiagram-SM67HX2B-DEE_p48u.js": {
+    "server/ui-dist/assets/railroadDiagram-SM67HX2B-CLT-6n7V.js": {
       "original": null,
-      "patched": "131f081a3794591600456429fd4e732cfda07c32bc2d239e329409c5040fe674"
+      "patched": "ae5bef75070fbe79e8826469a7ac3e57e9ebd448ffa7977b0fcf4a26b60b7c21"
     },
-    "server/ui-dist/assets/requirementDiagram-X7JNWC4A-Coh1o6Co.js": {
+    "server/ui-dist/assets/requirementDiagram-X7JNWC4A-Xf4792Q_.js": {
       "original": null,
-      "patched": "ce96c6f7783724ce373a6502603fed104eb4ff7bcc123156c66ee2575855b5cd"
+      "patched": "7db5d677d048b82cdaa8525d93edb29ec4f67406d86d697cc21baf2eae21457c"
     },
-    "server/ui-dist/assets/sankeyDiagram-UM26HJRW-BdlWlzsR.js": {
+    "server/ui-dist/assets/sankeyDiagram-UM26HJRW-BTZ_HWwQ.js": {
       "original": null,
-      "patched": "8b5294de69a119cf8f0d186e881a388647f7bb5c252cfca40a39f073d9ae7241"
+      "patched": "a4d1e9e14acc375da045094b0a211bbc0a891bee576abd4784121c2dcc1c87a3"
     },
-    "server/ui-dist/assets/saved-permissions-DUIUty7q.js": {
+    "server/ui-dist/assets/saved-permissions-CQJhBCtI.js": {
       "original": null,
-      "patched": "d31de620a4e362cf58838eba012826fe4e7812bcbd24923f8a22dff3bc4a0afd"
+      "patched": "1c1e901dfc147c9ca8edb8538c041d802585011f53a5ba91194fe3e643dc6edd"
     },
-    "server/ui-dist/assets/scroll-text-CNfMf2_M.js": {
+    "server/ui-dist/assets/scroll-text-vpXJ8Rr2.js": {
       "original": null,
-      "patched": "e6dd1cb5034e99126f9eb295e7e3bdc34f4ca7a8a3d239d0ccc0ee2698bbbdfc"
+      "patched": "26e800aa7ae4822ea67e4e690292e1937915018b5e0f1396ec4cde95f8040b9c"
     },
     "server/ui-dist/assets/sdk-4gb8D8ok.js": {
       "original": null,
       "patched": "826084d76471a65cf0acad2799bd7965e83651e6ed97b1f2dbb04bbc505e996e"
     },
-    "server/ui-dist/assets/search-BF4GS7RM.js": {
+    "server/ui-dist/assets/search-N_mC47jX.js": {
       "original": null,
-      "patched": "1c687694e423195eba386c43b80255f3f1acf0ce67b3231047662ec44654eecc"
+      "patched": "70426c1b457f2c4992a52bca929934a2d7b5598966f1a2f55f8b8d79cd333d22"
     },
-    "server/ui-dist/assets/send-CTEihd3m.js": {
+    "server/ui-dist/assets/send-DV2P73TA.js": {
       "original": null,
-      "patched": "6653158a03d95f15d2534a761f67459c4434022c2f15ba4a642671236596cbaa"
+      "patched": "f8b63b0c2552828c37a5bd7c27118078a0dd3cf1d102b96a1ce7aa89876ebfe9"
     },
-    "server/ui-dist/assets/sequenceDiagram-ZO4K6R2Y--BIitOi5.js": {
+    "server/ui-dist/assets/sequenceDiagram-ZO4K6R2Y-Bk2G7CA-.js": {
       "original": null,
-      "patched": "0f3769fec580f1626b893ee510d630f0268eb4159c7373312f125ad8f2749adb"
+      "patched": "4d053b7240255e32f20eace87cde2f63781815789536b6473bea94f811bbf65f"
     },
-    "server/ui-dist/assets/shared-DM9dlyJL.js": {
+    "server/ui-dist/assets/shared-BHlvlEvP.js": {
       "original": null,
-      "patched": "753d58e5446e16706372cf270135e2ee955a72f82a2b0255174a9ce89d5d8bb8"
+      "patched": "1d066dc95fa99a3de239f8af69c3e4b80b73f638375559069edffb18018e97e4"
     },
-    "server/ui-dist/assets/smoke-lab-matrix-CLpUHlZ-.js": {
+    "server/ui-dist/assets/smoke-lab-matrix-CvF1IvxJ.js": {
       "original": null,
-      "patched": "0bd844c8c583c8edda0081e1e8aa4538fd007a372439c1d761d809f8d2bdcf3d"
+      "patched": "be6d16770d11e757613ed63ad8c622995ab9768074dfca4c2badd707ea390965"
     },
-    "server/ui-dist/assets/stateDiagram-v2-TBUQTH76-BXJHbH_r.js": {
+    "server/ui-dist/assets/stateDiagram-v2-TBUQTH76-DltA_WOV.js": {
       "original": null,
-      "patched": "9993034c5b73d70fde38da61da1a355c7fe382ea5a5e861351d1e4f110cc3452"
+      "patched": "8e854f9368bb45670f4aab3b01d957387ecc8d4131ad4643a57d867ad9f77afa"
     },
-    "server/ui-dist/assets/swimlanes-N4OXWK64-CZ2IfsRZ.js": {
+    "server/ui-dist/assets/swimlanes-N4OXWK64-DR4GO7n6.js": {
       "original": null,
-      "patched": "f5337b52fc4a4258d7163e9ed1f462c2e81f1448c818a201f2666340747a709b"
+      "patched": "1844251780480147cd8227b3c64f75b2a242d2633fdea26c755e41ed3287e1a7"
     },
-    "server/ui-dist/assets/swimlanesDiagram-K3J5GTZL-BuJ5JQ3K.js": {
+    "server/ui-dist/assets/swimlanesDiagram-K3J5GTZL-B0g8HFPl.js": {
       "original": null,
-      "patched": "bf8b9c3b4a541668c8874cb337f17d556ea9f3e6756cced8fc807094e42e1b4e"
+      "patched": "62c73878aefb4e5f89c59060a4a58b7ab4c63c32cbffc78b16a420b272e3d483"
     },
-    "server/ui-dist/assets/timeline-definition-YOQAKGHF-H_PQRbNr.js": {
+    "server/ui-dist/assets/timeline-definition-YOQAKGHF-BM3HXP0b.js": {
       "original": null,
-      "patched": "2c1cae389dba5f33e32a85417693a4e2ce7df3fbb7a237b6104b32f87e1d248c"
+      "patched": "b87df249a71982d8fab9a8ae760c9e02f634319eca154a097651e89b9ba86f91"
     },
-    "server/ui-dist/assets/tool-access-E7lLfVLz.js": {
+    "server/ui-dist/assets/tool-access-DY0Ngsjo.js": {
       "original": null,
-      "patched": "1a6af26c08efe18b614797a99ada8fc0905da978b2cce6b3d2cc85d853f6a951"
+      "patched": "bc6abdfc29a2ebd95c8105c933d871540f1bd3faab51a4faf1c80a9570686bf3"
     },
-    "server/ui-dist/assets/treeView-D4JQ5SDB-DiAcufPR.js": {
+    "server/ui-dist/assets/treeView-D4JQ5SDB-C__aeKtl.js": {
       "original": null,
-      "patched": "3bd99e26a1bc3f6d1e835f1c428bcf12dd547e207d456e57b00f1d0c780e2b2e"
+      "patched": "2b431e7f2dc83ab4966a1d9396ac950f71ef5d54689fbca517582c75f42e6743"
     },
-    "server/ui-dist/assets/treemap-SAJKECNS-BLcs55e7.js": {
+    "server/ui-dist/assets/treemap-SAJKECNS-CY89vwrk.js": {
       "original": null,
-      "patched": "c35b891d313071ba829afb5db1fb584decef5a418a04c86e93eb9aa31952fed6"
+      "patched": "3c52efefd617525c8860c3eb4183d8cde6591257f1d0e922a02d7d74271d8224"
     },
-    "server/ui-dist/assets/useAgentlessOnboardingAutoOpen-CwSjtfTv.js": {
+    "server/ui-dist/assets/useAgentlessOnboardingAutoOpen-DTQWo-tD.js": {
       "original": null,
-      "patched": "3fc58ea7328b5641ecdc564a6f78114c23c22c46afc91771aa21b04c9f553332"
+      "patched": "d89f81b3b28e67ff3509239c69061161cc775e74a6c44b04b7d40ce8149e7898"
     },
-    "server/ui-dist/assets/useAuthorizationWindow-CQ6g9U9w.js": {
+    "server/ui-dist/assets/useAuthorizationWindow-dVo8PgPm.js": {
       "original": null,
-      "patched": "e3dbf4a0220b00a7bc02caf725e20aada790d806e31b7cb26634f8da3ebb7d5e"
+      "patched": "2abb2b1997915866936601611a0d2c3201ae2afd6976ccad3632823e37958edd"
     },
-    "server/ui-dist/assets/useDateRange-CcDLfmvL.js": {
+    "server/ui-dist/assets/useDateRange-yFj2riEo.js": {
       "original": null,
-      "patched": "de556908df73bac9150041a5d34b8017925e326e345fdf7f2a6d4ccaf1537f40"
+      "patched": "b21005bd98dea9b5fdd03f90d7675593169e030a93429247f81e4956a20bfb46"
     },
-    "server/ui-dist/assets/useFastResponsesEnabled-DNgHMBCV.js": {
+    "server/ui-dist/assets/useFastResponsesEnabled-BYxUdFAk.js": {
       "original": null,
-      "patched": "bf58cadf68c76da91b4fc6a4c40cdcbaa8a06e72fe87539dc1dd0273a38110cb"
+      "patched": "df7ce9edab29cfc217847e61b1e033905b3d0269d23a5b28925c3ead34f647bd"
     },
-    "server/ui-dist/assets/usePageView-dEh6Es4b.js": {
+    "server/ui-dist/assets/usePageView-BlDp7NQ2.js": {
       "original": null,
-      "patched": "fa5bfce3e480bd01e2b62eb34d646a730391c35850ea6fdfb1e2519cbc94deec"
+      "patched": "58714f5a787adfac2d2850b6ccebb1b0ffbc2ebeeb905487adfea54880269012"
     },
-    "server/ui-dist/assets/useProfilesData-BXi8H4GI.js": {
+    "server/ui-dist/assets/useProfilesData-BVf21sQe.js": {
       "original": null,
-      "patched": "b593832dc610e9461cc1bc1a295f85da4337d978ff901c5a296c7cb941b30842"
+      "patched": "ce0f210275798a6147b3c05008d70583882bc7af5b5c145b700a53a7e42a21ce"
     },
-    "server/ui-dist/assets/useReviewCount-DpWwaBWP.js": {
+    "server/ui-dist/assets/useReviewCount-DwtMJTGt.js": {
       "original": null,
-      "patched": "49c63affe231949899cbb6f4d0a129b114a929677afe6fd66d956edbb1005463"
+      "patched": "33fde96ebe67812721425a1e9cd807533c5207144d3d5570a1e91215227583ef"
     },
-    "server/ui-dist/assets/useRoutineFormOptions-BgWBR1To.js": {
+    "server/ui-dist/assets/useRoutineFormOptions-BsSHCVSd.js": {
       "original": null,
-      "patched": "f8db9768ca6cbb0c16eeeec7265ad0791aeb55aa2e939c109d087084327b4bc0"
+      "patched": "87b9eebfbb72713d9cfc6af536cc6bbb2002533644655dc79bb23ff78f83498c"
     },
-    "server/ui-dist/assets/useSummaryDraftStream-L1nFuXdY.js": {
+    "server/ui-dist/assets/useSummaryDraftStream-CoruFQyN.js": {
       "original": null,
-      "patched": "d5bdc9c98ebfa6437559393efa1a971edf97e2afe2def6a9229f216b597e0473"
+      "patched": "8b4f79288c0840b3b8085903c8799edd187c8380d72d53c8945c7d29a26a6476"
     },
-    "server/ui-dist/assets/useTailscaleConnections-Dw58q-hh.js": {
+    "server/ui-dist/assets/useTailscaleConnections-R2ARnWbk.js": {
       "original": null,
-      "patched": "cac41b70891fb4b1b3ead81f612e34057b38ba524ccbd11e6c3b0776de4964a6"
+      "patched": "15ddf2e19e52f912dd51a4c61ca6c14c1a9ce430e64588982db2c953262eef8a"
     },
-    "server/ui-dist/assets/usecaseDiagram-VIAY4XPW-ZNKscNIH.js": {
+    "server/ui-dist/assets/usecaseDiagram-VIAY4XPW-BWzC_FBk.js": {
       "original": null,
-      "patched": "17cadfc3ee34d6a745c2a79cc188ba1a789837ef313c3e8f41dfa3fdabd0b635"
+      "patched": "cc1090769b6ec60c75f4a165c8086f3252854372a359a989405d3e729f2d612e"
     },
-    "server/ui-dist/assets/vennDiagram-BLWOH2XV-CDGQ1WC6.js": {
+    "server/ui-dist/assets/vennDiagram-BLWOH2XV-CQ-0tWR8.js": {
       "original": null,
-      "patched": "070097e444601d31040b344ea44b551effd06f991af3dfa273b7dedd106ae512"
+      "patched": "4c2e321161ca276f15180639060e7f97629d3bc3d306bcb4465e2c25fc07cf4c"
     },
-    "server/ui-dist/assets/wardley-7MLQ67FV-BV2UYx6b.js": {
+    "server/ui-dist/assets/wardley-7MLQ67FV-DMkXCQY1.js": {
       "original": null,
-      "patched": "00550d38ec02b0bad6c5447c9b35da378d3a022555d5d75cd47543108d83794c"
+      "patched": "258126dc62f9feeb77a7a6f80ad70ff5ec1694db914711c2d773d5a898da6d13"
     },
-    "server/ui-dist/assets/wardleyDiagram-YMQ3BMBF-Ct5aGi0D.js": {
+    "server/ui-dist/assets/wardleyDiagram-YMQ3BMBF-B_yitR6P.js": {
       "original": null,
-      "patched": "39741584ff6743aeaaed5877463ca13d26d426ab62d5222902e4dc10a4e98747"
+      "patched": "de874173287fa704a249a7ba5e690a73040f800f1ffcd8c2019288e1500e0d72"
     },
-    "server/ui-dist/assets/xychartDiagram-TAQBALBS-BD9GwRlx.js": {
+    "server/ui-dist/assets/xychartDiagram-TAQBALBS-DrgJqbW6.js": {
       "original": null,
-      "patched": "3381358ebc2c591e8cea3e2fa230cafaa9c3f9988baac8825d64d4c8a4f06a82"
+      "patched": "d1c223df8c175339985b8d5834b439dbbe780216a8dbe5b8e546bc3ff871ce0d"
     },
     "server/ui-dist/fonts/DM-Sans-OFL.txt": {
       "original": null,
@@ -1187,11 +1187,11 @@
     },
     "server/ui-dist/index.html": {
       "original": "dba23b801ef17b85bdcd89ada2cddfca0c1d52f3ed9d8587791d010ba193e307",
-      "patched": "d22a4b1dfd2ef906c5960706b8455d481e6d45f25a4b45f240cf3a812b15d9a0"
+      "patched": "51349583e84e27fe40d05f13081eddd046af6d30680757419366a017303a8a8b"
     },
     "server/ui-dist/sw.js": {
       "original": "4b51c69f4b46b93c1850df007d5988054831f6cc51d4b2fc85b2f0c30ce942b7",
-      "patched": "70241872c3a9010ee33a6eb76e4f46e966df3472ad79b7231d3720a239441a9f"
+      "patched": "cef94ff02c2ec7a1f567538ce0aa15aa386061900964315b20b56d3cce70bbcf"
     },
     "shared/dist/departments.js": {
       "original": null,
