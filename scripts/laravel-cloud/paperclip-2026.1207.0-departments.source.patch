@@ -122,18 +122,117 @@ index 000000000..98245646b
 +--> statement-breakpoint
 +CREATE OR REPLACE TRIGGER "departments_slug_default" BEFORE INSERT ON "departments"
 +FOR EACH ROW EXECUTE FUNCTION "set_department_slug"();
+diff --git a/packages/db/src/migrations/0532_engineering_daily_tasks.sql b/packages/db/src/migrations/0532_engineering_daily_tasks.sql
+new file mode 100644
+index 000000000..eef23973f
+--- /dev/null
++++ b/packages/db/src/migrations/0532_engineering_daily_tasks.sql
+@@ -0,0 +1,61 @@
++-- paperclip:migration-compat online_compatible: Adds a new table. The issue trigger records only existing daily entries and makes no changes to issue rows. A lock timeout bounds trigger installation.
++SET LOCAL lock_timeout = '5s';
++--> statement-breakpoint
++CREATE TABLE IF NOT EXISTS "department_daily_tasks" (
++	"company_id" uuid NOT NULL REFERENCES "public"."companies"("id") ON DELETE CASCADE,
++	"department_id" uuid NOT NULL REFERENCES "public"."departments"("id") ON DELETE CASCADE,
++	"day" date NOT NULL,
++	"user_id" text NOT NULL,
++	"issue_id" uuid NOT NULL REFERENCES "public"."issues"("id") ON DELETE CASCADE,
++	"logged_seconds" integer DEFAULT 0 NOT NULL,
++	"started_at" timestamp with time zone,
++	"completed_at" timestamp with time zone,
++	"blocker" text,
++	"blocked_during_day" boolean DEFAULT false NOT NULL,
++	"revision" integer DEFAULT 0 NOT NULL,
++	CONSTRAINT "department_daily_tasks_company_id_department_id_day_user_id_issue_id_pk" PRIMARY KEY("company_id","department_id","day","user_id","issue_id"),
++	CONSTRAINT "department_daily_tasks_seconds_check" CHECK ("department_daily_tasks"."logged_seconds" between 0 and 90000)
++);
++--> statement-breakpoint
++CREATE INDEX IF NOT EXISTS "department_daily_tasks_issue_day_idx" ON "department_daily_tasks" USING btree ("issue_id","day");--> statement-breakpoint
++CREATE UNIQUE INDEX IF NOT EXISTS "department_daily_tasks_timer_uq" ON "department_daily_tasks" USING btree ("company_id","user_id","day") WHERE "department_daily_tasks"."started_at" is not null;
++
++--> statement-breakpoint
++CREATE OR REPLACE FUNCTION "public"."record_department_daily_task_status"() RETURNS trigger
++LANGUAGE plpgsql
++SET search_path = ''
++AS $$
++DECLARE
++  event_time timestamptz := CASE
++    WHEN NEW.status = 'done' THEN coalesce(NEW.completed_at, statement_timestamp())
++    ELSE statement_timestamp()
++  END;
++  event_day date := (event_time AT TIME ZONE 'Europe/Oslo')::date;
++BEGIN
++  IF NEW.status = 'blocked' THEN
++    UPDATE "public"."department_daily_tasks"
++    SET "blocked_during_day" = true, "revision" = "revision" + 1
++    WHERE "company_id" = NEW.company_id AND "issue_id" = NEW.id AND "day" = event_day
++      AND "user_id" = NEW.assignee_user_id AND NOT "blocked_during_day";
++  ELSE
++    UPDATE "public"."department_daily_tasks"
++    SET "completed_at" = CASE
++          WHEN "user_id" = NEW.assignee_user_id THEN coalesce("completed_at", event_time)
++          ELSE "completed_at"
++        END,
++        "logged_seconds" = least(90000, "logged_seconds" + greatest(0,
++          coalesce(floor(extract(epoch FROM (event_time - "started_at")))::int, 0))),
++        "started_at" = NULL,
++        "revision" = "revision" + 1
++    WHERE "company_id" = NEW.company_id AND "issue_id" = NEW.id AND "day" = event_day
++      AND ("user_id" = NEW.assignee_user_id OR "started_at" IS NOT NULL);
++  END IF;
++  RETURN NEW;
++END;
++$$;
++--> statement-breakpoint
++CREATE OR REPLACE TRIGGER "department_daily_task_status"
++AFTER UPDATE OF "status" ON "public"."issues"
++FOR EACH ROW
++WHEN (OLD.status IS DISTINCT FROM NEW.status AND NEW.status IN ('done', 'blocked'))
++EXECUTE FUNCTION "public"."record_department_daily_task_status"();
 diff --git a/packages/db/src/migrations/meta/_journal.json b/packages/db/src/migrations/meta/_journal.json
-index 2258adff6de37b1b60f34aa49ea938153c4c76c5..44bb9fec7c935f23354a88aa1a0b8dc119fc7786 100644
+index 2258adff6de37b1b60f34aa49ea938153c4c76c5..794547cc55a46b5c33bc4e234866f4094914eb71 100644
 GIT binary patch
-delta 238
-zcmcb1i)HD3mWC~i0lL!-bQm4A&5cbA4Gb;K4J~xI6u>~KBr#pdN<qoM)W{+}Eitns
+delta 303
+zcmcb1i)G&fmWC~i0lL!-bQm4A&5cbA4Gb;K4J~xI6u>~KBr#pdN<qoM)W{+}Eitns
 zBds(iz97GN@<la^>DP1^bvWUgrZZ|X3QHJS#;2qfBo>wArskEzmn0Tv$LHkdXO~W9
 z<gj2eHJm(ASku4~rpL$t(;{O7WCIF{^0QJW7lvCgnof4C*V0F5HN>LT5Ls(+PHFn&
-O#6acg0lJKAj9dT@Z$sb!
+z#6SyXQ$w@KhO0GA%uOxLOpGiI4a~7<HHuHoOV7+pO)bjIOOH=U%*?3-xqkA+Gb+;q
+JbQ#$gxd6f-SDyd?
 
-delta 16
-YcmZ2_pXJ&umWC~i0lL%Y=`*qc06~QYS^xk5
+delta 18
+Zcmdn@faTgPmWC~i0lI8l3JS4YwE#+F20Z`(
 
+diff --git a/packages/db/src/schema/department-daily-tasks.ts b/packages/db/src/schema/department-daily-tasks.ts
+new file mode 100644
+index 000000000..14980eaf6
+--- /dev/null
++++ b/packages/db/src/schema/department-daily-tasks.ts
+@@ -0,0 +1,25 @@
++import { sql } from "drizzle-orm";
++import { boolean, check, date, index, integer, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
++import { companies } from "./companies.js";
++import { departments } from "./departments.js";
++import { issues } from "./issues.js";
++
++export const departmentDailyTasks = pgTable("department_daily_tasks", {
++  companyId: uuid("company_id").notNull().references(() => companies.id, { onDelete: "cascade" }),
++  departmentId: uuid("department_id").notNull().references(() => departments.id, { onDelete: "cascade" }),
++  day: date("day").notNull(),
++  userId: text("user_id").notNull(),
++  issueId: uuid("issue_id").notNull().references(() => issues.id, { onDelete: "cascade" }),
++  loggedSeconds: integer("logged_seconds").notNull().default(0),
++  startedAt: timestamp("started_at", { withTimezone: true }),
++  completedAt: timestamp("completed_at", { withTimezone: true }),
++  blocker: text("blocker"),
++  blockedDuringDay: boolean("blocked_during_day").notNull().default(false),
++  revision: integer("revision").notNull().default(0),
++}, (table) => [
++  primaryKey({ columns: [table.companyId, table.departmentId, table.day, table.userId, table.issueId] }),
++  index("department_daily_tasks_issue_day_idx").on(table.issueId, table.day),
++  uniqueIndex("department_daily_tasks_timer_uq").on(table.companyId, table.userId, table.day)
++    .where(sql`${table.startedAt} is not null`),
++  check("department_daily_tasks_seconds_check", sql`${table.loggedSeconds} between 0 and 90000`),
++]);
 diff --git a/packages/db/src/schema/departments.ts b/packages/db/src/schema/departments.ts
 new file mode 100644
 index 000000000..5e39fbdff
@@ -170,11 +269,12 @@ index 000000000..5e39fbdff
 +  index("department_projects_department_idx").on(table.departmentId),
 +]);
 diff --git a/packages/db/src/schema/index.ts b/packages/db/src/schema/index.ts
-index 4f5288a6d..b3c414829 100644
+index 4f5288a6d..a10a37bb5 100644
 --- a/packages/db/src/schema/index.ts
 +++ b/packages/db/src/schema/index.ts
-@@ -33,0 +34 @@ export { projectMemberships } from "./project_memberships.js";
+@@ -33,0 +34,2 @@ export { projectMemberships } from "./project_memberships.js";
 +export { departments, departmentProjects } from "./departments.js";
++export { departmentDailyTasks } from "./department-daily-tasks.js";
 diff --git a/packages/db/src/schema/issues.ts b/packages/db/src/schema/issues.ts
 index 40e929241..23f07b05b 100644
 --- a/packages/db/src/schema/issues.ts
@@ -185,6 +285,65 @@ index 40e929241..23f07b05b 100644
 +    departmentId: uuid("department_id").references(() => departments.id, { onDelete: "set null" }),
 @@ -149,0 +152 @@ export const issues = pgTable(
 +    departmentIdx: index("issues_company_department_idx").on(table.companyId, table.departmentId),
+diff --git a/packages/shared/src/department-daily-tasks.ts b/packages/shared/src/department-daily-tasks.ts
+new file mode 100644
+index 000000000..ab91441a5
+--- /dev/null
++++ b/packages/shared/src/department-daily-tasks.ts
+@@ -0,0 +1,53 @@
++import { z } from "zod";
++import type { IssueStatus } from "./constants.js";
++
++export const DEPARTMENT_DAILY_TASKS_SLUG = "engineering";
++export const DEPARTMENT_DAILY_TASKS_TIME_ZONE = "Europe/Oslo";
++
++const dailyTaskTarget = {
++  day: z.iso.date().refine((day) => day >= "2000-01-01"),
++  issueId: z.uuid(),
++};
++const dailyTaskUpdate = {
++  ...dailyTaskTarget,
++  revision: z.number().int().nonnegative(),
++};
++export const departmentDailyTaskActionSchema = z.discriminatedUnion("action", [
++  z.strictObject({ ...dailyTaskTarget, action: z.literal("add") }),
++  z.strictObject({ ...dailyTaskUpdate, action: z.literal("start") }),
++  z.strictObject({ ...dailyTaskUpdate, action: z.literal("pause") }),
++  z.strictObject({ ...dailyTaskUpdate, action: z.literal("log"), minutes: z.number().int().min(1).max(1500) }),
++  z.strictObject({ ...dailyTaskUpdate, action: z.literal("blocker"), blocker: z.string().trim().max(1000).nullable() }),
++]);
++export type DepartmentDailyTaskAction = z.infer<typeof departmentDailyTaskActionSchema>;
++
++export interface DepartmentDailyTaskIssue {
++  issueId: string;
++  identifier: string | null;
++  title: string;
++  project: string;
++  status: IssueStatus;
++}
++
++export interface DepartmentDailyTask extends DepartmentDailyTaskIssue {
++  userId: string;
++  revision: number;
++  loggedSeconds: number;
++  startedAt: string | null;
++  completedAt: string | null;
++  blocker: string | null;
++  blockedDuringDay: boolean;
++  canStart: boolean;
++}
++
++export interface DepartmentDailyTasks {
++  day: string;
++  today: string;
++  dayEndsAt: string;
++  teamView: boolean;
++  userId: string;
++  canEdit: boolean;
++  people: { userId: string; name: string }[];
++  tasks: DepartmentDailyTask[];
++  available: DepartmentDailyTaskIssue[];
++}
 diff --git a/packages/shared/src/departments.ts b/packages/shared/src/departments.ts
 new file mode 100644
 index 000000000..f84fe2746
@@ -262,12 +421,13 @@ index 000000000..f84fe2746
 +  canCreateBatch: boolean;
 +};
 diff --git a/packages/shared/src/index.ts b/packages/shared/src/index.ts
-index 076c2aba1..22964b457 100644
+index 076c2aba1..62a432ee8 100644
 --- a/packages/shared/src/index.ts
 +++ b/packages/shared/src/index.ts
-@@ -3201,0 +3202,2 @@ export * from "./headless/index.js";
+@@ -3201,0 +3202,3 @@ export * from "./headless/index.js";
 +
 +export * from "./departments.js";
++export * from "./department-daily-tasks.js";
 diff --git a/packages/shared/src/types/issue.ts b/packages/shared/src/types/issue.ts
 index 1a01870cf..0bd5d15a6 100644
 --- a/packages/shared/src/types/issue.ts
@@ -469,10 +629,11 @@ index bfea3bfb0..4b7a23a63 100644
 +
 diff --git a/server/src/routes/departments.ts b/server/src/routes/departments.ts
 new file mode 100644
-index 000000000..e1e3c6f82
+index 000000000..c5afe295e
 --- /dev/null
 +++ b/server/src/routes/departments.ts
-@@ -0,0 +1,184 @@
+@@ -0,0 +1,223 @@
++import { DEPARTMENT_DAILY_TASKS_SLUG, departmentDailyTaskActionSchema } from "@paperclipai/shared";
 +import { agents, companyMemberships, departments, type Db } from "@paperclipai/db";
 +import { departmentInputSchema, departmentProjectBatchSchema, departmentProjectInputSchema, departmentUpdateSchema, isUuidLike, type DepartmentInput } from "@paperclipai/shared";
 +import { and, eq, inArray, ne, sql } from "drizzle-orm";
@@ -481,6 +642,7 @@ index 000000000..e1e3c6f82
 +import { badRequest, conflict, forbidden, notFound, unprocessable } from "../errors.js";
 +import { validate } from "../middleware/validate.js";
 +import { persistActivity, publishActivity } from "../services/activity-log.js";
++import { loadDepartmentDailyTasks, updateDepartmentDailyTask } from "../services/department-daily-tasks.js";
 +import { loadDepartmentReport } from "../services/department-report.js";
 +import { createDepartmentProjects, listDepartmentProjects } from "../services/department-projects.js";
 +import { loadDepartmentDirectory } from "../services/department-placement.js";
@@ -499,6 +661,26 @@ index 000000000..e1e3c6f82
 +    .where(and(eq(companyMemberships.companyId, companyId), eq(companyMemberships.principalId, actor.userId),
 +      eq(companyMemberships.principalType, "user"), eq(companyMemberships.status, "active")));
 +  return membership?.role;
++}
++
++async function departmentDailyTasksAccess(db: Db, req: Request, companyId: string, id: string) {
++  assertBoard(req);
++  assertCompanyAccess(req, companyId);
++  const role = await departmentMembershipRole(db, req, companyId);
++  const actor = req.actor;
++  if (!role || actor.type !== "board" || !actor.userId) throw forbidden("Daily tasks require an active membership.");
++  if (!isUuidLike(id)) throw notFound("Daily tasks are unavailable.");
++  const [department] = await db.select().from(departments).where(and(
++    eq(departments.companyId, companyId), eq(departments.id, id), eq(departments.slug, DEPARTMENT_DAILY_TASKS_SLUG),
++  ));
++  if (!department) throw notFound("Daily tasks are unavailable.");
++  const team = [...new Set([...department.memberUserIds, ...(department.managerUserId ? [department.managerUserId] : [])])];
++  const onTeam = team.includes(actor.userId);
++  if (!onTeam && role !== "owner") throw notFound("Daily tasks are unavailable.");
++  return {
++    companyId, departmentId: id, userId: actor.userId, actor, team,
++    teamView: role === "owner" || department.managerUserId === actor.userId, canEdit: onTeam && role !== "viewer",
++  };
 +}
 +
 +async function departmentProjectAccess(db: Db, req: Request, companyId: string, id: string) {
@@ -588,6 +770,23 @@ index 000000000..e1e3c6f82
 +    const range = reportRangeSchema.safeParse(req.query);
 +    if (!range.success) throw badRequest("Choose a valid report date range.");
 +    res.json(await loadDepartmentReport(db, req.actor, companyId, department, range.data));
++  });
++
++  router.get("/companies/:companyId/departments/:id/daily-tasks", async (req, res) => {
++    const { companyId, id } = req.params as { companyId: string; id: string };
++    const access = await departmentDailyTasksAccess(db, req, companyId, id);
++    const range = z.strictObject({ day: z.iso.date().refine((day) => day >= "2000-01-01").optional() }).safeParse(req.query);
++    if (!range.success) throw badRequest("Choose a valid date.");
++    res.setHeader("Cache-Control", "no-store");
++    res.json(await loadDepartmentDailyTasks(db, access, range.data.day));
++  });
++
++  router.post("/companies/:companyId/departments/:id/daily-tasks", validate(departmentDailyTaskActionSchema), async (req, res) => {
++    const { companyId, id } = req.params as { companyId: string; id: string };
++    const access = await departmentDailyTasksAccess(db, req, companyId, id);
++    if (!access.canEdit) throw forbidden("Only Engineering team members with edit access can update their daily tasks.");
++    await updateDepartmentDailyTask(db, access, req.body);
++    res.status(204).end();
 +  });
 +
 +  router.get("/companies/:companyId/departments/:id/projects", async (req, res) => {
@@ -691,6 +890,224 @@ index 47762806d..d78442d6a 100644
 @@ -15153 +15167 @@ export function issueRoutes(
 -        ["status", "assigneeAgentId", "assigneeUserId", "blockedByIssueIds", "parentId", "projectId"].some(key => req.body[key] !== undefined);
 +        ["status", "assigneeAgentId", "assigneeUserId", "blockedByIssueIds", "parentId", "projectId", "departmentId"].some(key => req.body[key] !== undefined);
+diff --git a/server/src/services/department-daily-tasks.ts b/server/src/services/department-daily-tasks.ts
+new file mode 100644
+index 000000000..e875c0824
+--- /dev/null
++++ b/server/src/services/department-daily-tasks.ts
+@@ -0,0 +1,212 @@
++import {
++  authUsers, companyMemberships, departmentDailyTasks, departmentProjects, issues, projects, type Db,
++} from "@paperclipai/db";
++import {
++  DEPARTMENT_DAILY_TASKS_TIME_ZONE, type DepartmentDailyTaskAction, type DepartmentDailyTasks,
++  type DepartmentDailyTaskIssue, type IssueStatus,
++} from "@paperclipai/shared";
++import { and, asc, eq, inArray, isNull, notInArray, or, sql } from "drizzle-orm";
++import { badRequest, conflict, notFound } from "../errors.js";
++import { persistActivity, publishActivity } from "./activity-log.js";
++import { issueReadSqlCondition, type AuthorizationActor } from "./authorization.js";
++import { visibleIssueCondition } from "./issue-visibility.js";
++
++export interface DepartmentDailyTasksAccess {
++  companyId: string;
++  departmentId: string;
++  userId: string;
++  team: string[];
++  teamView: boolean;
++  canEdit: boolean;
++  actor: AuthorizationActor;
++}
++
++const issueFields = {
++  issueId: issues.id,
++  identifier: issues.identifier,
++  title: issues.title,
++  status: issues.status,
++  project: sql<string>`coalesce(${projects.name}, 'Former project')`,
++};
++const closedStatuses = ["done", "cancelled"];
++const dayFormatter = new Intl.DateTimeFormat("sv-SE", {
++  timeZone: DEPARTMENT_DAILY_TASKS_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit",
++});
++
++export function dailyTasksDate(now: Date) {
++  return dayFormatter.format(now);
++}
++
++function dayEnd(day: string) {
++  return sql`(${day}::date + 1)::timestamp AT TIME ZONE ${DEPARTMENT_DAILY_TASKS_TIME_ZONE}`;
++}
++
++function taskLocation(access: DepartmentDailyTasksAccess) {
++  return and(
++    eq(projects.companyId, access.companyId),
++    isNull(projects.archivedAt),
++    eq(departmentProjects.departmentId, access.departmentId),
++  );
++}
++
++function issueScope(access: DepartmentDailyTasksAccess) {
++  return and(eq(issues.companyId, access.companyId), eq(issues.scope, "board"), visibleIssueCondition());
++}
++
++function issueSummary(row: { issueId: string; identifier: string | null; title: string; status: string; project: string }): DepartmentDailyTaskIssue {
++  return { ...row, status: row.status as IssueStatus };
++}
++
++export function runningDailyTaskSeconds(startedAt: Date | null, now: Date, endsAt: Date) {
++  return startedAt ? Math.max(0, Math.floor((Math.min(now.getTime(), endsAt.getTime()) - startedAt.getTime()) / 1000)) : 0;
++}
++
++export async function loadDepartmentDailyTasks(db: Db, access: DepartmentDailyTasksAccess, day?: string): Promise<DepartmentDailyTasks> {
++  const { companyId, departmentId, userId, team, teamView, canEdit, actor } = access;
++  const today = dailyTasksDate(new Date());
++  day ??= today;
++  if (day > today) throw badRequest("Choose today or an earlier date.");
++  const canAdd = canEdit && day === today;
++  const readCondition = await issueReadSqlCondition(db, actor);
++  const [people, entries, available, [clock]] = await Promise.all([
++    db.select({
++      userId: companyMemberships.principalId,
++      name: sql<string>`coalesce(nullif(${authUsers.name}, ''), 'Company member')`,
++    }).from(companyMemberships).leftJoin(authUsers, eq(authUsers.id, companyMemberships.principalId))
++      .where(and(
++        eq(companyMemberships.companyId, companyId), eq(companyMemberships.principalType, "user"),
++        eq(companyMemberships.status, "active"),
++        inArray(companyMemberships.principalId, teamView ? [...new Set([...team, userId])] : [userId]),
++      )).orderBy(asc(authUsers.name), asc(companyMemberships.principalId)),
++    db.select({
++      ...issueFields,
++      userId: departmentDailyTasks.userId,
++      startedAt: departmentDailyTasks.startedAt,
++      completedAt: departmentDailyTasks.completedAt,
++      blocker: departmentDailyTasks.blocker,
++      blockedDuringDay: departmentDailyTasks.blockedDuringDay,
++      loggedSeconds: departmentDailyTasks.loggedSeconds,
++      revision: departmentDailyTasks.revision,
++      canStart: sql<boolean>`coalesce(${taskLocation(access)} AND ${issues.assigneeUserId} = ${userId}
++        AND ${issues.status} NOT IN ('done', 'cancelled'), false)`,
++    }).from(departmentDailyTasks)
++      .innerJoin(issues, eq(issues.id, departmentDailyTasks.issueId))
++      .leftJoin(projects, eq(projects.id, issues.projectId))
++      .leftJoin(departmentProjects, eq(departmentProjects.projectId, projects.id))
++      .innerJoin(companyMemberships, and(
++        eq(companyMemberships.companyId, companyId), eq(companyMemberships.principalType, "user"),
++        eq(companyMemberships.status, "active"), eq(companyMemberships.principalId, departmentDailyTasks.userId),
++      ))
++      .where(and(
++        eq(departmentDailyTasks.companyId, companyId), eq(departmentDailyTasks.departmentId, departmentId),
++        eq(departmentDailyTasks.day, day), issueScope(access), readCondition,
++        or(
++          eq(departmentDailyTasks.userId, userId),
++          teamView ? and(
++            inArray(departmentDailyTasks.userId, team), eq(issues.visibility, "open"),
++            or(isNull(projects.id), eq(projects.visibility, "open")),
++          ) : undefined,
++        ),
++      )).orderBy(asc(issues.title), asc(issues.id)),
++    canAdd ? db.select(issueFields).from(issues)
++      .innerJoin(projects, eq(projects.id, issues.projectId))
++      .innerJoin(departmentProjects, eq(departmentProjects.projectId, projects.id))
++      .leftJoin(departmentDailyTasks, and(
++        eq(departmentDailyTasks.companyId, companyId), eq(departmentDailyTasks.departmentId, departmentId),
++        eq(departmentDailyTasks.day, day), eq(departmentDailyTasks.userId, userId), eq(departmentDailyTasks.issueId, issues.id),
++      ))
++      .where(and(
++        issueScope(access), readCondition, taskLocation(access), eq(issues.assigneeUserId, userId),
++        notInArray(issues.status, closedStatuses), isNull(departmentDailyTasks.issueId),
++      )).orderBy(asc(issues.title), asc(issues.id)) : [],
++    db.select({ end: sql<string>`to_char((${dayEnd(day)}) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')` })
++      .from(sql`(select 1) as clock`),
++  ]);
++  const peopleIds = new Set(people.map(({ userId }) => userId));
++  return {
++    day, today, dayEndsAt: clock!.end, teamView, userId, canEdit, people,
++    tasks: entries.filter((entry) => peopleIds.has(entry.userId)).map((entry) => ({
++      ...entry, status: entry.status as IssueStatus, canStart: canAdd && entry.canStart,
++      startedAt: entry.startedAt?.toISOString() ?? null, completedAt: entry.completedAt?.toISOString() ?? null,
++    })),
++    available: available.map(issueSummary),
++  };
++}
++
++export async function updateDepartmentDailyTask(db: Db, access: DepartmentDailyTasksAccess, input: DepartmentDailyTaskAction) {
++  const { companyId, departmentId, userId, actor } = access;
++  const key = { companyId, departmentId, day: input.day, userId, issueId: input.issueId };
++  const where = and(
++    eq(departmentDailyTasks.companyId, companyId), eq(departmentDailyTasks.departmentId, departmentId),
++    eq(departmentDailyTasks.day, input.day), eq(departmentDailyTasks.userId, userId),
++    eq(departmentDailyTasks.issueId, input.issueId),
++  );
++  const publication = await db.transaction(async (tx) => {
++    const now = new Date();
++    const today = dailyTasksDate(now);
++    if (input.day > today) throw badRequest("Choose today or an earlier date.");
++    const needsActiveAssignment = input.action === "add" || input.action === "start";
++    if (needsActiveAssignment && input.day !== today) throw badRequest("Add tasks and start timers on today’s plan.");
++
++    // Lock the issue first so a completion cannot race the daily task insert or timer.
++    const [task] = await tx.select({ id: issues.id, status: issues.status }).from(issues)
++      .leftJoin(projects, eq(projects.id, issues.projectId))
++      .leftJoin(departmentProjects, eq(departmentProjects.projectId, projects.id))
++      .where(and(
++        eq(issues.id, input.issueId), issueScope(access), await issueReadSqlCondition(tx, actor),
++        needsActiveAssignment ? and(taskLocation(access), eq(issues.assigneeUserId, userId),
++          notInArray(issues.status, closedStatuses)) : undefined,
++      )).for("share", { of: issues });
++    if (!task) throw notFound("This task is unavailable for your daily plan.");
++
++    if (input.action === "add") {
++      const [added] = await tx.insert(departmentDailyTasks).values({ ...key, blockedDuringDay: task.status === "blocked" }).onConflictDoNothing().returning({ id: departmentDailyTasks.issueId });
++      if (!added) return null;
++    } else {
++      const [entry] = await tx.select().from(departmentDailyTasks).where(where).for("update");
++      if (!entry) throw notFound("This task is not on your daily plan.");
++      if (entry.revision !== input.revision) throw conflict("The daily task changed. Review the latest values and try again.");
++      const changes: Partial<typeof departmentDailyTasks.$inferInsert> = { revision: entry.revision + 1 };
++      switch (input.action) {
++        case "start": {
++          if (entry.startedAt) return null;
++          if (entry.loggedSeconds >= 90000) throw badRequest("The maximum time for this task has been logged.");
++          changes.startedAt = now;
++          break;
++        }
++        case "pause": {
++          if (!entry.startedAt) return null;
++          const [clock] = await tx.select({
++            end: sql<string>`to_char((${dayEnd(input.day)}) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')`,
++          }).from(sql`(select 1) as clock`);
++          changes.loggedSeconds = Math.min(90000, entry.loggedSeconds + runningDailyTaskSeconds(entry.startedAt, now, new Date(clock!.end)));
++          changes.startedAt = null;
++          break;
++        }
++        case "log":
++          if (entry.startedAt) throw conflict("Pause this timer before logging time manually.");
++          changes.loggedSeconds = entry.loggedSeconds + input.minutes * 60;
++          if (changes.loggedSeconds > 90000) throw badRequest("The maximum time for one task is 25 hours per day.");
++          break;
++        case "blocker":
++          changes.blocker = input.blocker || null;
++          changes.blockedDuringDay = entry.blockedDuringDay || Boolean(input.blocker);
++          break;
++      }
++      await tx.update(departmentDailyTasks).set(changes).where(where);
++    }
++
++    const activity = await persistActivity(tx as unknown as Db, {
++      companyId, actorType: "user", actorId: userId, action: `department.daily_task.${input.action}`,
++      entityType: "issue", entityId: input.issueId, details: { departmentId, day: input.day },
++    });
++    return activity.publication;
++  }).catch((error: unknown) => {
++    const failure = error as { constraint_name?: string; cause?: { constraint_name?: string } };
++    if ((failure.cause ?? failure).constraint_name === "department_daily_tasks_timer_uq") {
++      throw conflict("Pause your running timer before starting another.");
++    }
++    throw error;
++  });
++  if (publication) publishActivity(publication);
++}
 diff --git a/server/src/services/department-placement.ts b/server/src/services/department-placement.ts
 new file mode 100644
 index 000000000..f3f751ad3
@@ -2525,11 +2942,11 @@ index 2333e7bcc..4a12a40c5 100644
 +
 diff --git a/ui/src/api/departments.ts b/ui/src/api/departments.ts
 new file mode 100644
-index 000000000..8dce5dbc6
+index 000000000..cf9a5e2f9
 --- /dev/null
 +++ b/ui/src/api/departments.ts
-@@ -0,0 +1,22 @@
-+import type { Department, DepartmentDirectory, DepartmentInput, DepartmentProject, DepartmentProjectInput, DepartmentProjects, DepartmentReport } from "@paperclipai/shared";
+@@ -0,0 +1,26 @@
++import type { Department, DepartmentDailyTaskAction, DepartmentDailyTasks, DepartmentDirectory, DepartmentInput, DepartmentProject, DepartmentProjectInput, DepartmentProjects, DepartmentReport } from "@paperclipai/shared";
 +import { api } from "./client";
 +
 +export const departmentsApi = {
@@ -2540,6 +2957,10 @@ index 000000000..8dce5dbc6
 +    if (range.through) query.set("through", range.through);
 +    return api.get<DepartmentReport>(`/companies/${companyId}/departments/${id}/report?${query}`, { signal });
 +  },
++  dailyTasks: (companyId: string, id: string, day: string, signal: AbortSignal) =>
++    api.get<DepartmentDailyTasks>(`/companies/${companyId}/departments/${id}/daily-tasks${day ? `?day=${day}` : ""}`, { signal }),
++  updateDailyTask: (companyId: string, id: string, action: DepartmentDailyTaskAction) =>
++    api.post<void>(`/companies/${companyId}/departments/${id}/daily-tasks`, action),
 +  projects: (companyId: string, id: string, signal: AbortSignal) =>
 +    api.get<DepartmentProjects>(`/companies/${companyId}/departments/${id}/projects`, { signal }),
 +  createProject: (companyId: string, id: string, data: DepartmentProjectInput) =>
@@ -2700,6 +3121,239 @@ index 000000000..88c394083
 +        );
 +      })}
 +    </ul>
++  );
++}
+diff --git a/ui/src/components/DepartmentDailyTasksPanel.tsx b/ui/src/components/DepartmentDailyTasksPanel.tsx
+new file mode 100644
+index 000000000..7e39f1461
+--- /dev/null
++++ b/ui/src/components/DepartmentDailyTasksPanel.tsx
+@@ -0,0 +1,227 @@
++import { useEffect, useId, useState, type FormEvent } from "react";
++import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
++import {
++  DEPARTMENT_DAILY_TASKS_TIME_ZONE, type DepartmentDailyTask, type DepartmentDailyTaskAction, type DepartmentDailyTasks,
++} from "@paperclipai/shared";
++import { departmentsApi } from "@/api/departments";
++import { Link } from "@/lib/router";
++import { formatDuration } from "@/lib/issue-output";
++import { issueUrl } from "@/lib/utils";
++import { QueryErrorState } from "./QueryView";
++import { Badge } from "./ui/badge";
++import { Button } from "./ui/button";
++import { Card, CardContent, CardHeader } from "./ui/card";
++import { Input } from "./ui/input";
++import { Label } from "./ui/label";
++import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
++import { NativeSelect } from "./ui/select";
++import { Textarea } from "./ui/textarea";
++
++type SaveAction = (action: DepartmentDailyTaskAction) => Promise<boolean>;
++
++function DailyTaskNote({ kind, task, day, disabled, save }: {
++  kind: "log" | "blocker";
++  task: DepartmentDailyTask;
++  day: string;
++  disabled: boolean;
++  save: SaveAction;
++}) {
++  const fieldId = useId();
++  const [open, setOpen] = useState(false);
++  const [value, setValue] = useState("");
++  const [revision, setRevision] = useState(task.revision);
++  const isLog = kind === "log";
++  const label = isLog ? "Minutes worked" : "What do you need help with?";
++  const show = (next: boolean) => {
++    if (next) {
++      setValue(isLog ? "" : task.blocker ?? "");
++      setRevision(task.revision);
++    }
++    setOpen(next);
++  };
++
++  async function submit(event: FormEvent) {
++    event.preventDefault();
++    const target = { day, issueId: task.issueId, revision };
++    const saved = await save(isLog
++      ? { ...target, action: "log", minutes: Number(value) }
++      : { ...target, action: "blocker", blocker: value.trim() || null });
++    if (saved) setOpen(false);
++  }
++
++  return (
++    <Popover open={open} onOpenChange={show}>
++      <PopoverTrigger asChild>
++        <Button size="sm" variant="outline" disabled={disabled || (isLog && Boolean(task.startedAt))}>
++          {isLog ? "Log time" : task.blocker ? "Edit blocker" : "Add blocker"}
++        </Button>
++      </PopoverTrigger>
++      <PopoverContent align="end">
++        <form className="grid gap-3" onSubmit={(event) => void submit(event)}>
++          <Label htmlFor={fieldId}>{label}</Label>
++          {isLog ? (
++            <Input id={fieldId} type="number" min={1} max={1500} step={1} required value={value}
++              onChange={(event) => setValue(event.target.value)} />
++          ) : (
++            <Textarea id={fieldId} rows={3} maxLength={1000} value={value} onChange={(event) => setValue(event.target.value)} />
++          )}
++          {revision !== task.revision && (
++            <p role="status" className="text-sm text-muted-foreground">This task changed. Close and reopen to use the latest values.</p>
++          )}
++          <Button size="sm" type="submit" disabled={disabled || revision !== task.revision || (isLog && Boolean(task.startedAt))}>
++            {isLog ? "Save time" : !value.trim() && task.blocker ? "Clear blocker" : "Save blocker"}
++          </Button>
++        </form>
++      </PopoverContent>
++    </Popover>
++  );
++}
++
++function secondsWorked(task: DepartmentDailyTask, now: number, end: number) {
++  const active = task.startedAt ? Math.max(0, Math.floor((Math.min(now, end) - Date.parse(task.startedAt)) / 1000)) : 0;
++  return Math.min(90000, task.loggedSeconds + active);
++}
++
++function DailyPlan({ data, pending, save }: { data: DepartmentDailyTasks; pending: boolean; save: SaveAction }) {
++  const pickerId = useId();
++  const [picked, setPicked] = useState("");
++  const [now, setNow] = useState(Date.now);
++  const end = Date.parse(data.dayEndsAt);
++  const ticking = data.tasks.some((task) => task.startedAt) && data.day === data.today;
++  useEffect(() => {
++    if (!ticking) return;
++    setNow(Date.now());
++    const timer = window.setInterval(() => setNow(Date.now()), 1000);
++    return () => window.clearInterval(timer);
++  }, [ticking]);
++  const selected = data.available.some((task) => task.issueId === picked) ? picked : "";
++  const alreadyRunning = data.tasks.some((task) => task.userId === data.userId && task.startedAt);
++
++  return (
++    <>
++      {data.canEdit && data.day === data.today && (
++        data.available.length ? (
++          <form className="flex flex-wrap items-end gap-2" onSubmit={async (event) => {
++            event.preventDefault();
++            if (selected && await save({ action: "add", day: data.day, issueId: selected })) setPicked("");
++          }}>
++            <div className="grid min-w-0 grow gap-1">
++              <Label htmlFor={pickerId}>Add a task assigned to you</Label>
++              <NativeSelect id={pickerId} value={selected} onChange={(event) => setPicked(event.target.value)}>
++                <option value="">Choose an Engineering project task</option>
++                {data.available.map((task) => (
++                  <option key={task.issueId} value={task.issueId}>{task.title} · {task.project}{task.identifier ? ` · ${task.identifier}` : ""}</option>
++                ))}
++              </NativeSelect>
++            </div>
++            <Button type="submit" size="sm" disabled={!selected || pending}>Add task</Button>
++          </form>
++        ) : <p className="text-sm text-muted-foreground">No other open Engineering project tasks are assigned to you.</p>
++      )}
++      {data.people.length === 0 && <p className="text-sm text-muted-foreground">No team members to show.</p>}
++      {data.people.map((person) => {
++        const tasks = data.tasks.filter((task) => task.userId === person.userId);
++        const own = person.userId === data.userId;
++        const blocked = (task: DepartmentDailyTask) => task.blockedDuringDay || Boolean(task.blocker);
++        const seconds = tasks.reduce((sum, task) => sum + secondsWorked(task, now, end), 0);
++        return (
++          <section key={person.userId} aria-label={own ? "Your daily tasks" : `${person.name}’s daily tasks`} className="grid gap-2">
++            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
++              <h3 className="text-sm font-semibold">{own && !data.teamView ? "My daily tasks" : person.name}</h3>
++              <p className="flex flex-wrap gap-x-3 text-sm tabular-nums text-muted-foreground">
++                <span>{formatDuration(seconds)} worked</span>
++                <span>{tasks.filter((task) => task.completedAt).length} finished</span>
++                <span>{tasks.filter(blocked).length} with blockers</span>
++              </p>
++            </div>
++            {tasks.length ? (
++              <ul className="divide-y rounded-md border">
++                {tasks.map((task) => (
++                  <li key={task.issueId} className="flex flex-wrap items-start justify-between gap-3 p-3">
++                    <div className="grid min-w-0 gap-1">
++                      <Link to={issueUrl({ id: task.issueId, identifier: task.identifier })} className="break-words text-sm font-medium hover:underline">
++                        {task.identifier && <span className="mr-2 text-muted-foreground">{task.identifier}</span>}
++                        {task.title}
++                      </Link>
++                      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
++                        <span>{task.project}</span>
++                        <span className="tabular-nums">{formatDuration(secondsWorked(task, now, end))}</span>
++                        {task.completedAt && <Badge variant="secondary">Finished</Badge>}
++                        {blocked(task) && <Badge variant="outline">{task.blocker || (data.day === data.today && task.status === "blocked") ? "Blocker" : "Blocker recorded"}</Badge>}
++                        {task.startedAt && <Badge variant="secondary">{now < end ? "Timer running" : "Timer ended at midnight"}</Badge>}
++                      </div>
++                      {task.blocker && <p className="whitespace-pre-wrap break-words text-sm">{task.blocker}</p>}
++                    </div>
++                    {own && data.canEdit && (
++                      <div className="flex flex-wrap gap-2">
++                        {(task.startedAt || task.canStart) && (
++                          <Button size="sm" variant="outline" disabled={pending || (!task.startedAt && alreadyRunning)}
++                            onClick={() => void save({
++                              action: task.startedAt ? "pause" : "start", day: data.day, issueId: task.issueId, revision: task.revision,
++                            })}>
++                            {task.startedAt ? "Stop timer" : "Start timer"}
++                          </Button>
++                        )}
++                        <DailyTaskNote kind="log" task={task} day={data.day} disabled={pending} save={save} />
++                        <DailyTaskNote kind="blocker" task={task} day={data.day} disabled={pending} save={save} />
++                      </div>
++                    )}
++                  </li>
++                ))}
++              </ul>
++            ) : <p className="text-sm text-muted-foreground">No tasks added for this day.</p>}
++          </section>
++        );
++      })}
++    </>
++  );
++}
++
++export function DepartmentDailyTasksPanel({ companyId, departmentId }: { companyId: string; departmentId: string }) {
++  const headingId = useId();
++  const dateId = useId();
++  const [day, setDay] = useState("");
++  const client = useQueryClient();
++  const prefix = ["department-daily-tasks", companyId, departmentId];
++  const query = useQuery({
++    queryKey: [...prefix, day],
++    queryFn: ({ signal }) => departmentsApi.dailyTasks(companyId, departmentId, day, signal),
++    refetchInterval: 30_000,
++  });
++  const mutation = useMutation({
++    mutationFn: (action: DepartmentDailyTaskAction) => departmentsApi.updateDailyTask(companyId, departmentId, action),
++    onSettled: () => client.invalidateQueries({ queryKey: prefix }),
++  });
++  const data = query.data;
++
++  return (
++    <Card role="region" aria-labelledby={headingId}>
++      <CardHeader className="flex flex-wrap items-center justify-between gap-3">
++        <h2 id={headingId} className="text-base font-semibold">Today’s Tasks</h2>
++        <div className="flex flex-wrap items-center gap-2">
++          <Label htmlFor={dateId}>Date</Label>
++          <Input id={dateId} className="w-auto" type="date" min="2000-01-01" max={data?.today} value={day || data?.day || ""}
++            onChange={(event) => {
++              mutation.reset();
++              setDay(event.target.value);
++            }} />
++          {day && day !== data?.today && <Button variant="outline" size="sm" onClick={() => { mutation.reset(); setDay(""); }}>Today</Button>}
++          <span className="text-xs text-muted-foreground">{DEPARTMENT_DAILY_TASKS_TIME_ZONE}</span>
++        </div>
++      </CardHeader>
++      <CardContent className="grid gap-4">
++        {mutation.isError && <p role="alert" className="text-sm text-destructive">{mutation.error.message}</p>}
++        {query.isError && <QueryErrorState size="inline" error={query.error} action="load daily tasks" onRetry={() => void query.refetch()} />}
++        {query.isPending && <p role="status" className="text-sm text-muted-foreground">Loading daily tasks…</p>}
++        {data && <DailyPlan key={data.day} data={data} pending={mutation.isPending} save={async (action) => {
++          try {
++            await mutation.mutateAsync(action);
++            return true;
++          } catch {
++            return false;
++          }
++        }} />}
++      </CardContent>
++    </Card>
 +  );
 +}
 diff --git a/ui/src/components/DepartmentDashboardRosters.tsx b/ui/src/components/DepartmentDashboardRosters.tsx
@@ -4744,12 +5398,13 @@ index 5ce670917..c3b4c45e3 100644
 +        <Chevron aria-hidden className="size-4 shrink-0" />
 diff --git a/ui/src/components/SingleCompanyRouting.tsx b/ui/src/components/SingleCompanyRouting.tsx
 new file mode 100644
-index 000000000..31dcdccc4
+index 000000000..e8bab9fd1
 --- /dev/null
 +++ b/ui/src/components/SingleCompanyRouting.tsx
-@@ -0,0 +1,71 @@
+@@ -0,0 +1,76 @@
 +import { useContext, useEffect, useMemo, type ReactNode } from "react";
 +import { UNSAFE_LocationContext, UNSAFE_NavigationContext, type To } from "react-router-dom";
++import { useAccountIdentity } from "@/api/companies-query";
 +import { useCompany } from "@/context/CompanyContext";
 +import { useDepartments } from "@/hooks/useDepartments";
 +import { needsDepartmentPaths, singleCompanyPaths } from "@/lib/single-company-paths";
@@ -4762,6 +5417,7 @@ index 000000000..31dcdccc4
 + */
 +export function SingleCompanyRouting({ children }: { children: ReactNode }) {
 +  const { companies, loading } = useCompany();
++  const account = useAccountIdentity();
 +  const configuredPrefix = import.meta.env.VITE_PAPERCLIP_SINGLE_COMPANY_PREFIX?.trim().toUpperCase();
 +  const company = !loading && companies.length === 1 && companies[0]?.status !== "archived"
 +    && companies[0]?.issuePrefix.toUpperCase() === configuredPrefix ? companies[0] : undefined;
@@ -4771,7 +5427,10 @@ index 000000000..31dcdccc4
 +  const navigationContext = useContext(UNSAFE_NavigationContext);
 +  const { location } = locationContext;
 +  const { navigator } = navigationContext;
-+  const waiting = Boolean(companyPrefix && departments.isPending && needsDepartmentPaths(location.pathname, companyPrefix));
++  // A short department URL otherwise matches the company index before the bootstrap
++  // resolves, and the company index can redirect it to a different page.
++  const needsDirectory = configuredPrefix && needsDepartmentPaths(location.pathname, configuredPrefix);
++  const waiting = Boolean(needsDirectory && ((loading && !account.failed) || (companyPrefix && departments.isPending)));
 +  const paths = useMemo(() => companyPrefix ? singleCompanyPaths(companyPrefix, departments.data?.departments ?? []) : null,
 +    [companyPrefix, departments.data?.departments]);
 +  const routedLocation = useMemo(() => paths ? {
@@ -5854,15 +6513,16 @@ index 000000000..4f602b2ce
 +}
 diff --git a/ui/src/pages/Departments.tsx b/ui/src/pages/Departments.tsx
 new file mode 100644
-index 000000000..9d951c32e
+index 000000000..0e599befd
 --- /dev/null
 +++ b/ui/src/pages/Departments.tsx
-@@ -0,0 +1,229 @@
+@@ -0,0 +1,233 @@
 +import { useEffect, useState, type FormEvent } from "react";
 +import { useMutation, useQueryClient } from "@tanstack/react-query";
 +import { Building2, House, LayoutDashboard, Plus } from "lucide-react";
-+import type { Department, DepartmentInput } from "@paperclipai/shared";
++import { DEPARTMENT_DAILY_TASKS_SLUG, type Department, type DepartmentInput } from "@paperclipai/shared";
 +import { departmentsApi } from "../api/departments";
++import { DepartmentDailyTasksPanel } from "../components/DepartmentDailyTasksPanel";
 +import { DepartmentDashboardRosters } from "../components/DepartmentDashboardRosters";
 +import { DepartmentCards } from "../components/DepartmentCards";
 +import { EmptyState } from "../components/EmptyState";
@@ -6057,6 +6717,9 @@ index 000000000..9d951c32e
 +      ) : departments.length > 0 ? (
 +        <DepartmentCards departments={departments} />
 +      ) : <EmptyState icon={Building2} message={canManage ? "Create a department to organize your team and tasks." : "You have no department assignments."} />}
++      {showRoster && department?.slug === DEPARTMENT_DAILY_TASKS_SLUG && (
++        <DepartmentDailyTasksPanel key={`${selectedCompanyId}:${department.id}`} companyId={selectedCompanyId} departmentId={department.id} />
++      )}
 +      {showRoster && department && (
 +        <DepartmentDashboardRosters
 +          companyId={selectedCompanyId}

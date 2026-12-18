@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Building2, House, LayoutDashboard, Plus } from "lucide-react";
-import type { Department, DepartmentInput } from "@paperclipai/shared";
+import { DEPARTMENT_DAILY_TASKS_SLUG, type Department, type DepartmentInput } from "@paperclipai/shared";
 import { departmentsApi } from "../api/departments";
+import { DepartmentDailyTasksPanel } from "../components/DepartmentDailyTasksPanel";
 import { DepartmentDashboardRosters } from "../components/DepartmentDashboardRosters";
 import { DepartmentCards } from "../components/DepartmentCards";
 import { EmptyState } from "../components/EmptyState";
@@ -197,6 +198,9 @@ export function Departments() {
       ) : departments.length > 0 ? (
         <DepartmentCards departments={departments} />
       ) : <EmptyState icon={Building2} message={canManage ? "Create a department to organize your team and tasks." : "You have no department assignments."} />}
+      {showRoster && department?.slug === DEPARTMENT_DAILY_TASKS_SLUG && (
+        <DepartmentDailyTasksPanel key={`${selectedCompanyId}:${department.id}`} companyId={selectedCompanyId} departmentId={department.id} />
+      )}
       {showRoster && department && (
         <DepartmentDashboardRosters
           companyId={selectedCompanyId}

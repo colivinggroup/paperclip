@@ -1,4 +1,4 @@
-import type { Department, DepartmentDirectory, DepartmentInput, DepartmentProject, DepartmentProjectInput, DepartmentProjects, DepartmentReport } from "@paperclipai/shared";
+import type { Department, DepartmentDailyTaskAction, DepartmentDailyTasks, DepartmentDirectory, DepartmentInput, DepartmentProject, DepartmentProjectInput, DepartmentProjects, DepartmentReport } from "@paperclipai/shared";
 import { api } from "./client";
 
 export const departmentsApi = {
@@ -9,6 +9,10 @@ export const departmentsApi = {
     if (range.through) query.set("through", range.through);
     return api.get<DepartmentReport>(`/companies/${companyId}/departments/${id}/report?${query}`, { signal });
   },
+  dailyTasks: (companyId: string, id: string, day: string, signal: AbortSignal) =>
+    api.get<DepartmentDailyTasks>(`/companies/${companyId}/departments/${id}/daily-tasks${day ? `?day=${day}` : ""}`, { signal }),
+  updateDailyTask: (companyId: string, id: string, action: DepartmentDailyTaskAction) =>
+    api.post<void>(`/companies/${companyId}/departments/${id}/daily-tasks`, action),
   projects: (companyId: string, id: string, signal: AbortSignal) =>
     api.get<DepartmentProjects>(`/companies/${companyId}/departments/${id}/projects`, { signal }),
   createProject: (companyId: string, id: string, data: DepartmentProjectInput) =>

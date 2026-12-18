@@ -32,3 +32,9 @@ pnpm --filter @paperclipai/ui build
 ```
 
 Use the template file from the Coliving checkout when building in a separate pinned-release checkout. It adds empty projects through the owner-only department batch API. After startup, verify the project and slug migrations, open `/engineering/inbox`, and confirm that the old department link redirects and `/settings` opens organization settings.
+
+## Engineering daily tasks
+
+Today's Tasks appears below the task list on the Engineering dashboard. Team members with edit access can add open tasks assigned to them from Engineering projects, run one timer at a time, log minutes, and record blockers. Marking the original task Done records the completion on the assignee's plan for that date. Dates and timer cutoffs use Europe/Oslo. The Engineering manager and company owners can review shared work by person and date.
+
+The overlay includes the additive daily task table and an issue-status trigger installed by Paperclip's startup migrations. Before promoting a build, test it against a database from the previous overlay. Confirm that an existing task still loads, adding a daily entry works, and marking the original task Done records completion. The previous release can still use the database with the additive schema in place.

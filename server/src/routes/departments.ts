@@ -1,3 +1,4 @@
+import { DEPARTMENT_DAILY_TASKS_SLUG, departmentDailyTaskActionSchema } from "@paperclipai/shared";
 import { agents, companyMemberships, departments, type Db } from "@paperclipai/db";
 import { departmentInputSchema, departmentProjectBatchSchema, departmentProjectInputSchema, departmentUpdateSchema, isUuidLike, type DepartmentInput } from "@paperclipai/shared";
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
@@ -6,6 +7,7 @@ import { z } from "zod";
 import { badRequest, conflict, forbidden, notFound, unprocessable } from "../errors.js";
 import { validate } from "../middleware/validate.js";
 import { persistActivity, publishActivity } from "../services/activity-log.js";
+import { loadDepartmentDailyTasks, updateDepartmentDailyTask } from "../services/department-daily-tasks.js";
 import { loadDepartmentReport } from "../services/department-report.js";
 import { createDepartmentProjects, listDepartmentProjects } from "../services/department-projects.js";
 import { loadDepartmentDirectory } from "../services/department-placement.js";
@@ -24,6 +26,26 @@ async function departmentMembershipRole(db: Db, req: Request, companyId: string)
     .where(and(eq(companyMemberships.companyId, companyId), eq(companyMemberships.principalId, actor.userId),
       eq(companyMemberships.principalType, "user"), eq(companyMemberships.status, "active")));
   return membership?.role;
+}
+
+async function departmentDailyTasksAccess(db: Db, req: Request, companyId: string, id: string) {
+  assertBoard(req);
+  assertCompanyAccess(req, companyId);
+  const role = await departmentMembershipRole(db, req, companyId);
+  const actor = req.actor;
+  if (!role || actor.type !== "board" || !actor.userId) throw forbidden("Daily tasks require an active membership.");
+  if (!isUuidLike(id)) throw notFound("Daily tasks are unavailable.");
+  const [department] = await db.select().from(departments).where(and(
+    eq(departments.companyId, companyId), eq(departments.id, id), eq(departments.slug, DEPARTMENT_DAILY_TASKS_SLUG),
+  ));
+  if (!department) throw notFound("Daily tasks are unavailable.");
+  const team = [...new Set([...department.memberUserIds, ...(department.managerUserId ? [department.managerUserId] : [])])];
+  const onTeam = team.includes(actor.userId);
+  if (!onTeam && role !== "owner") throw notFound("Daily tasks are unavailable.");
+  return {
+    companyId, departmentId: id, userId: actor.userId, actor, team,
+    teamView: role === "owner" || department.managerUserId === actor.userId, canEdit: onTeam && role !== "viewer",
+  };
 }
 
 async function departmentProjectAccess(db: Db, req: Request, companyId: string, id: string) {
@@ -113,6 +135,23 @@ export function departmentRoutes(db: Db) {
     const range = reportRangeSchema.safeParse(req.query);
     if (!range.success) throw badRequest("Choose a valid report date range.");
     res.json(await loadDepartmentReport(db, req.actor, companyId, department, range.data));
+  });
+
+  router.get("/companies/:companyId/departments/:id/daily-tasks", async (req, res) => {
+    const { companyId, id } = req.params as { companyId: string; id: string };
+    const access = await departmentDailyTasksAccess(db, req, companyId, id);
+    const range = z.strictObject({ day: z.iso.date().refine((day) => day >= "2000-01-01").optional() }).safeParse(req.query);
+    if (!range.success) throw badRequest("Choose a valid date.");
+    res.setHeader("Cache-Control", "no-store");
+    res.json(await loadDepartmentDailyTasks(db, access, range.data.day));
+  });
+
+  router.post("/companies/:companyId/departments/:id/daily-tasks", validate(departmentDailyTaskActionSchema), async (req, res) => {
+    const { companyId, id } = req.params as { companyId: string; id: string };
+    const access = await departmentDailyTasksAccess(db, req, companyId, id);
+    if (!access.canEdit) throw forbidden("Only Engineering team members with edit access can update their daily tasks.");
+    await updateDepartmentDailyTask(db, access, req.body);
+    res.status(204).end();
   });
 
   router.get("/companies/:companyId/departments/:id/projects", async (req, res) => {
