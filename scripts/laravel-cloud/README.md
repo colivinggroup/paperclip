@@ -22,6 +22,8 @@ The unified theme and board scrolling update only the browser assets. Verify the
 
 ## Coliving workspace settings
 
+The pinned release installer gives Codex runs with a blank model the Coliving fallback `gpt-6.1-sol`. It uses Medium thinking when the run has no explicit thinking effort. Verify a new Codex agent with the model picker left at **Default** by checking the requested and reported models on a completed run.
+
 Build the overlay UI with these deployment settings. Keep the template file on the deployment side so organizations using the shared application do not receive Coliving's project names.
 
 ```sh
