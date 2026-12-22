@@ -9,23 +9,24 @@ const anchor = "    onFailureSecretsResolved(() => collectRunFailureSecretValues
 const defaults = `    if (!persistedNativeExecutionInput && !isCloudTrial
         && agentHarnessType(agent.adapterType, resolvedConfig) === "codex_local"
         && !(typeof resolvedConfig.model === "string" && resolvedConfig.model.trim())) {
-        resolvedConfig.model = "gpt-6.1-sol";
+        resolvedConfig.model = "gpt-6.2-sol";
         const effortFields = ["modelReasoningEffort", "reasoningEffort", "thinkingEffort", "effort"];
         if (!effortFields.some((field) => typeof resolvedConfig[field] === "string" && resolvedConfig[field].trim())) {
             resolvedConfig.modelReasoningEffort = "medium";
         }
     }
 `;
+const previousDefaults = defaults.replace('"gpt-6.2-sol"', '"gpt-6.1-sol"');
 
 export function installCodexDefaults(serverRoot) {
   const filename = path.join(serverRoot, "dist/services/heartbeat/execution-configuration.js");
   const source = readFileSync(filename, "utf8");
-  const isPatched = source.includes(defaults + anchor);
-  const original = isPatched ? source.replace(defaults + anchor, anchor) : source;
+  const original = source.replace(defaults + anchor, anchor).replace(previousDefaults + anchor, anchor);
   const digest = createHash("sha256").update(original).digest("hex");
   if (digest !== originalDigest || original.split(anchor).length !== 2) {
     throw new Error("The Codex defaults require the pinned Paperclip execution configuration.");
   }
-  if (!isPatched) writeFileSync(filename, original.replace(anchor, defaults + anchor));
+  const patched = original.replace(anchor, defaults + anchor);
+  if (source !== patched) writeFileSync(filename, patched);
   console.log("Verified the Paperclip Codex fallback model and thinking effort.");
 }

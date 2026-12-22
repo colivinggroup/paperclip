@@ -22,9 +22,9 @@ The unified theme and board scrolling update only the browser assets. Verify the
 
 ## Coliving workspace settings
 
-The pinned release installer gives Codex runs with a blank model the Coliving fallback `gpt-6.1-sol`. It uses Medium thinking when the run has no explicit thinking effort. Verify a new Codex agent with the model picker left at **Default** by checking the requested and reported models on a completed run.
+The pinned release installer gives Codex runs with a blank model the Coliving fallback `gpt-6.2-sol`. It uses Medium thinking when the run has no explicit thinking effort. Verify a new Codex agent with the model picker left at **Default** by checking the requested and reported models on a completed run.
 
-The installer also adds the [GPT-6.2 Sol rate](https://developers.openai.com/api/docs/models/gpt-6.2-sol) to the pinned Codex rate card. Check a completed API-key run for a numeric estimated cost and `rate_card` provenance before promoting the model to the default.
+The installer also adds the [GPT-6.2 Sol rate](https://developers.openai.com/api/docs/models/gpt-6.2-sol) to the pinned Codex rate card. Before promoting a future fallback model, check a completed API-key run for a numeric estimated cost and `rate_card` provenance.
 
 Build the overlay UI with these deployment settings. Keep the template file on the deployment side so organizations using the shared application do not receive Coliving's project names.
 
