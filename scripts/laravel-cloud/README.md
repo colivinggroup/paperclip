@@ -26,6 +26,8 @@ The pinned release installer gives Codex runs with a blank model the Coliving fa
 
 The installer also adds the [GPT-6.2 Sol rate](https://developers.openai.com/api/docs/models/gpt-6.2-sol) to the pinned Codex rate card. Before promoting a future fallback model, check a completed API-key run for a numeric estimated cost and `rate_card` provenance.
 
+The deployment compacts repeated automatic retry notices and equivalent automatic recovery records in continuation prompts. It keeps the latest record in each group, records linked to the current request, and all human decisions. The task history stays intact. Verify the retry's `adapter.invoke` prompt metrics and check that the original task can still show its full history.
+
 Build the overlay UI with these deployment settings. Keep the template file on the deployment side so organizations using the shared application do not receive Coliving's project names.
 
 ```sh
