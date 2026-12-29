@@ -3545,6 +3545,7 @@ registry.registerPath({
       size: z.enum(AGENT_AVATAR_SIZES.map(String)).optional().default("512"),
       scale: z.enum(["1", "2"]).optional().default("1"),
       background: z.enum(["transparent", "paperclip-dark"]).optional().default("transparent"),
+      v: z.literal("2").optional().describe("Dark-background cache version"),
       view: z.enum(["front", "portrait"]).optional().default("front"),
     }).strict(),
   },

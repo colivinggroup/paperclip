@@ -8,7 +8,7 @@ parentPort!.on("message", async (request: AgentAvatarRequest) => {
   try {
     const svg = renderAgentSvg(request.appearance, request.size, request.scale, request.pose, request.muted, request.view);
     const image = sharp(Buffer.from(svg));
-    if (request.background === "paperclip-dark") image.flatten({ background: PAPERCLIP_DARK_AVATAR_BACKGROUND });
+    if (request.background === "paperclip-dark") image.flatten({ background: request.backgroundVersion === 2 ? PAPERCLIP_DARK_AVATAR_BACKGROUND : "#171717" });
     const png = await image.png().toBuffer();
     parentPort!.postMessage({ png });
   } catch (error) {
