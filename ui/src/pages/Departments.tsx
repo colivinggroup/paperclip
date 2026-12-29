@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Building2, House, LayoutDashboard, Plus } from "lucide-react";
 import { DEPARTMENT_DAILY_TASKS_SLUG, type Department, type DepartmentInput } from "@paperclipai/shared";
 import { departmentsApi } from "../api/departments";
+import { describeError, isTransientError } from "../api/errors";
 import { DepartmentDailyTasksPanel } from "../components/DepartmentDailyTasksPanel";
 import { DepartmentDashboardRosters } from "../components/DepartmentDashboardRosters";
 import { DepartmentCards } from "../components/DepartmentCards";
@@ -114,7 +115,7 @@ function DepartmentEditor({ companyId, department, humans, agents, close }: {
               </div>
             ) : <p className="text-muted-foreground">Choose the department agent to add bots.</p>}
           </fieldset>
-          {save.error && <p role="alert" className="text-sm text-destructive">{save.error.message}</p>}
+          {save.error && <p role="alert" className="text-sm text-destructive">{describeError(save.error).body}</p>}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={close} disabled={save.isPending}>Cancel</Button>
             <Button type="submit" disabled={save.isPending || !draft.name.trim() || (!draft.leadAgentId && draft.botAgentIds.length > 0)}>Save department</Button>
@@ -171,7 +172,7 @@ export function Departments() {
     return <DepartmentReports key={department.id} companyId={selectedCompanyId} department={department} />;
   }
   if (reportsView) return <EmptyState icon={Building2} message="This department report is unavailable." />;
-  const directoryUsers = userQuery.data?.users ?? [];
+  const directoryUsers = userQuery.error && !isTransientError(userQuery.error) ? [] : userQuery.data?.users ?? [];
   const humans = directoryUsers.map(({ principalId, user }) => ({
     id: principalId, name: departmentMemberName(user),
   })).sort(byName);
@@ -210,14 +211,14 @@ export function Departments() {
           people={directoryUsers
             .filter(({ principalId }) => principalId === department.managerUserId || department.memberUserIds.includes(principalId))
             .map(({ principalId, user }) => ({ id: principalId, name: user?.name?.trim() || "Company member", image: user?.image }))}
-          peopleStatus={userQuery.isError
+          peopleStatus={userQuery.error && (!userQuery.data || !isTransientError(userQuery.error))
             ? <QueryErrorState size="inline" error={userQuery.error} action="load department team" onRetry={() => void userQuery.refetch()} />
             : userQuery.isPending
               ? <p role="status" className="text-sm text-muted-foreground">Loading department team…</p>
               : null}
         />
       )}
-      {editing && !userQuery.isError && !agentQuery.isError && (!userQuery.isSuccess || !agentQuery.isSuccess) && (
+      {editing && !userQuery.error && !agentQuery.error && (!userQuery.isSuccess || !agentQuery.isSuccess) && (
         <p role="status" className="text-sm text-muted-foreground">Loading people and agents…</p>
       )}
       {editing && (userQuery.isError || agentQuery.isError) && (

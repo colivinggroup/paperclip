@@ -34,9 +34,9 @@ export function MemberPreview() {
     queryFn: ({ signal }) => accessApi.previewMember(company!.id, memberId!, view, departmentId, { signal }),
     enabled: Boolean(accountCurrent && company && memberId),
     gcTime: 0,
-    retry: false,
+    retry: false, // query-error-ok: access failures should revoke the preview immediately
   });
-  const data = accountCurrent && !preview.isError ? preview.data : undefined;
+  const data = accountCurrent && !preview.isError ? preview.data : undefined; // query-error-ok: do not show cached private data after an access failure
   const department = data?.directory.departments.find(({ id }) => id === data.selectedDepartmentId);
   const dashboard = requestedView == null;
   const viewLabel = view === "inbox" ? "Inbox" : view === "mine" ? "My tasks" : "All tasks";
@@ -71,7 +71,7 @@ export function MemberPreview() {
       {(loading || (company && (!accountCurrent || preview.isPending))) && <p role="status" className="p-6 text-sm text-muted-foreground">Loading member view…</p>}
       {error && !company && <QueryErrorState error={error} action="load organization" onRetry={() => void retryCompanies()} />}
       {!loading && !error && !company && <EmptyState icon={Building2} message="This organization is unavailable." />}
-      {preview.isError && <QueryErrorState error={preview.error} action="load member view" onRetry={() => void preview.refetch()} />}
+      {preview.error && <QueryErrorState error={preview.error} action="load member view" onRetry={() => void preview.refetch()} />}
       {data && (
         <div className="flex flex-1 flex-col md:flex-row">
           <aside className="flex flex-col gap-5 border-b bg-sidebar px-4 py-5 md:w-60 md:shrink-0 md:border-r md:border-b-0 xl:w-64">
