@@ -34,6 +34,7 @@ The installer applies the OIDC overlay after the existing approval, department,
 and Codex overlays. It checks the pinned server version and every input and output
 checksum. A partial or unexpected installation fails instead of overwriting it.
 The overlay is inactive until the OIDC settings are configured and enabled.
+The bundled sign-in page uses the Coliving account layout on desktop and mobile.
 
 To rebuild, start with source revision `89c6e38ad182962d6deb99f58580b822131316f2`.
 Apply the department source patch and the approval changes for
