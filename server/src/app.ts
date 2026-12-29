@@ -1,3 +1,4 @@
+import { externalOidcAuthGuard } from "./auth/external-oidc.js";
 import { authorizationReadScope } from "./services/authorization-read-scope.js";
 import type { IdleDeadlineOwners } from "./services/idle-deadline-types.js";
 import { startMcpClientMirrorSync } from "./services/public-mcp/client-mirror-sync.js";
@@ -732,6 +733,7 @@ export async function createApp(
   app.use(skillAccessRequestContext);
   app.use("/api/auth", authRoutes(db));
   if (opts.betterAuthHandler) {
+    app.use("/api/auth", externalOidcAuthGuard);
     app.all("/api/auth/{*authPath}", opts.betterAuthHandler);
   }
   app.use(llmRoutes(db));

@@ -374,6 +374,23 @@ describe("GET /health", () => {
     });
   });
 
+  it("exposes the configured sign-in method in anonymous health responses", async () => {
+    const db = {
+      execute: vi.fn().mockResolvedValue([{ "?column?": 1 }]),
+      select: vi.fn(() => ({ from: vi.fn(() => ({ where: vi.fn().mockResolvedValue([{ count: 1 }]) })) })),
+    } as unknown as Db;
+    const app = express();
+    app.use((req, _res, next) => { (req as any).actor = { type: "none", source: "none" }; next(); });
+    app.use("/health", healthRoutes(db, {
+      deploymentMode: "authenticated", deploymentExposure: "public", authReady: true,
+      companyDeletionEnabled: false, serverInfo: testServerInfo,
+      runtimeEnv: { PAPERCLIP_OIDC_ENABLED: "true", PAPERCLIP_OIDC_LABEL: "Coliving" },
+    }));
+    const response = await request(app).get("/health");
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({ externalOidc: true, externalOidcLabel: "Coliving" });
+  });
+
   it("surfaces redacted database backup warnings for anonymous authenticated probes", async () => {
     const backupDir = fs.mkdtempSync(path.join(os.tmpdir(), "paperclip-health-redacted-backups-"));
     const backupFile = path.join(backupDir, "paperclip-20260705-031702.sql.gz");

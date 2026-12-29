@@ -127,6 +127,35 @@ describe("AuthPage", () => {
     return { root, queryClient };
   }
 
+  it("offers only organization sign-in when external OIDC is required", async () => {
+    healthMock.mockResolvedValue({ status: "ok", deploymentMode: "authenticated", externalOidc: true, externalOidcLabel: "Coliving.com", cloud: { managed: true, managedBy: "paperclip-cloud", cloudBaseUrl: "https://my.paperclip.app", stackSlug: "team" } });
+    const { root } = await mount();
+    expect(container.textContent).toContain("Log in with Coliving.com");
+    expect(container.textContent).not.toContain("Create one");
+    expect(beginCloudSignInMock).not.toHaveBeenCalled();
+    expect(container.querySelector('input[type="password"]')).toBeNull();
+    await act(() => root.unmount());
+  });
+
+  it("starts organization sign-in and reports an unavailable provider", async () => {
+    healthMock.mockResolvedValue({ status: "ok", deploymentMode: "authenticated", externalOidc: true });
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ error: "unavailable" }), { status: 503 }));
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const { root } = await mount("/auth?next=%2Fdashboard");
+      const button = Array.from(container.querySelectorAll("button")).find((element) => element.textContent?.includes("Log in with"));
+      await act(async () => { button?.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
+      await flushReact();
+      expect(fetchMock).toHaveBeenCalledWith("/api/auth/sign-in/social", expect.objectContaining({
+        method: "POST", body: JSON.stringify({ provider: "organization", callbackURL: "/dashboard" }),
+      }));
+      expect(container.textContent).toContain("Unable to start sign-in");
+      await act(() => root.unmount());
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it.each(["https://my.paperclip.app", "https://my-staging.paperclip.app"])("recovers Cloud auth through %s without rendering an instance form", async (origin) => {
     healthMock.mockResolvedValue({ cloud: { managed: true, managedBy: "paperclip-cloud", cloudBaseUrl: origin, stackSlug: "team" } });
     const { root } = await mount("/auth?next=%2FTEST%2Fissues%2FTEST-1%3Ftab%3Dactivity%23comment");

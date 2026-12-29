@@ -245,6 +245,9 @@ export function healthRoutes(
       opts.deploymentMode,
     );
     const runtimeEnv = opts.runtimeEnv ?? process.env;
+    const externalOidcPublic = runtimeEnv.PAPERCLIP_OIDC_ENABLED === "true"
+      ? { externalOidc: true, externalOidcLabel: runtimeEnv.PAPERCLIP_OIDC_LABEL || "organization" }
+      : {};
     const startupRecovery = getStartupRecoveryState();
     const healthStatus =
       startupRecovery.phase === "ready" ? "ok" : "starting";
@@ -285,6 +288,7 @@ export function healthRoutes(
         exposeFullDetails
           ? {
               status: healthStatus,
+              ...externalOidcPublic,
               version: serverVersion,
               serverVersion: serverVersion,
               commit,
@@ -296,6 +300,7 @@ export function healthRoutes(
           : {
               status: healthStatus,
               deploymentMode: opts.deploymentMode,
+              ...externalOidcPublic,
               commit,
               ...(cloud ? { cloud } : {}),
               ...(hiddenSettings.length ? { hiddenSettings } : {}),
@@ -312,6 +317,7 @@ export function healthRoutes(
       res.json({
         status: healthStatus,
         deploymentMode: opts.deploymentMode,
+        ...externalOidcPublic,
         deploymentExposure: opts.deploymentExposure,
         commit,
         warmStandby: true,
@@ -420,6 +426,7 @@ export function healthRoutes(
       res.json({
         status: healthStatus,
         deploymentMode: opts.deploymentMode,
+        ...externalOidcPublic,
         deploymentExposure: opts.deploymentExposure,
         localAiLoginSupported: supportsLocalAiLogin(opts),
         hostedGoogleAiLoginSupported: supportsHostedGoogleAiLogin(opts),
@@ -446,6 +453,7 @@ export function healthRoutes(
       serverVersion,
       commit,
       deploymentMode: opts.deploymentMode,
+      ...externalOidcPublic,
       deploymentExposure: opts.deploymentExposure,
       localAiLoginSupported: supportsLocalAiLogin(opts),
       hostedGoogleAiLoginSupported: supportsHostedGoogleAiLogin(opts),

@@ -1,8 +1,8 @@
 import { EventEmitter } from "node:events";
 import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { setupLiveEventsWebSocketServer } from "../realtime/live-events-ws.js";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { coalesceLiveSessionChecks, setupLiveEventsWebSocketServer } from "../realtime/live-events-ws.js";
 import { logger } from "../middleware/logger.js";
 import { idleWorkSnapshot, startTaskDrain, stopTaskDrain } from "../services/task-admission.js";
 import { readIdleSleepSafety } from "../services/idle-sleep-safety.js";
@@ -65,9 +65,25 @@ async function flushPromises() {
 }
 
 describe("setupLiveEventsWebSocketServer", () => {
+  it("coalesces live authorization and rechecks after one second", async () => {
+    let now = 1000;
+    let finish!: (valid: boolean) => void;
+    const check = vi.fn().mockImplementationOnce(() => new Promise<boolean>(resolve => { finish = resolve; })).mockResolvedValue(false);
+    const allowed = coalesceLiveSessionChecks(check, () => now);
+    const concurrent = Array.from({ length: 100 }, () => allowed());
+    expect(check).toHaveBeenCalledTimes(1);
+    finish(true);
+    expect(await Promise.all(concurrent)).toEqual(Array(100).fill(true));
+    now += 999;
+    expect(await allowed()).toBe(true);
+    now += 1;
+    expect(await allowed()).toBe(false);
+    expect(check).toHaveBeenCalledTimes(2);
+  });
   beforeEach(() => {
     vi.clearAllMocks();
   });
+  afterEach(() => vi.unstubAllEnvs());
 
   it.each([false, true])("counts accepted upgrade authentication after disconnect (failure=%s)", async (fail) => {
     const server = new EventEmitter();
@@ -181,6 +197,22 @@ describe("setupLiveEventsWebSocketServer", () => {
 
     expect(socket.endedChunks).toEqual([]);
     expect(resolveSessionFromHeaders).not.toHaveBeenCalled();
+  });
+
+  it("does not accept cloud actor headers when external OIDC is required", async () => {
+    vi.stubEnv("PAPERCLIP_OIDC_ENABLED", "true");
+    const server = new EventEmitter();
+    const resolveCloudActor = vi.fn(async () => ({ userId: "cloud-user", companyIds: ["company-1"] }));
+    const resolveSessionFromHeaders = vi.fn(async () => null);
+    setupLiveEventsWebSocketServer(server as never, {} as never, { deploymentMode: "authenticated", resolveCloudActor, resolveSessionFromHeaders });
+    const socket = new FakeUpgradeSocket();
+    server.emit("upgrade", createUpgradeRequest(), socket as unknown as Duplex, Buffer.alloc(0));
+    await flushPromises();
+    await flushPromises();
+    expect(resolveCloudActor).not.toHaveBeenCalled();
+    expect(resolveSessionFromHeaders).toHaveBeenCalled();
+    expect(socket.endedChunks[0]).toContain("403 Forbidden");
+    server.emit("close");
   });
 
   it("rejects a cloud actor for a company outside its membership scope", async () => {

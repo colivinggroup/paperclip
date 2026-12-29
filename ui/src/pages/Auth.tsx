@@ -114,6 +114,32 @@ export function AuthPage() {
     );
   }
 
+  if (healthQuery.data?.externalOidc) {
+    return (
+      <div className="fixed inset-0 flex items-center justify-center bg-background p-8">
+        <div className="w-full max-w-md space-y-6">
+          <PaperclipLockup className="h-5 w-auto" />
+          <h1 className="text-xl font-semibold">Sign in to Paperclip</h1>
+          <p className="text-sm text-muted-foreground">Sign in with your organization account.</p>
+          {(error || searchParams.has("error")) && <p role="alert" className="text-xs text-destructive">{error || "Unable to sign in. Check that your organization account has access."}</p>}
+          <Button className="w-full" onClick={async () => {
+            try {
+              const response = await fetch("/api/auth/sign-in/social", {
+                method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include",
+                body: JSON.stringify({ provider: "organization", callbackURL: nextPath }),
+              });
+              const result = await response.json();
+              if (!response.ok || typeof result.url !== "string") throw new Error("Unable to start sign-in.");
+              window.location.assign(result.url);
+            } catch {
+              setError("Unable to start sign-in. Please try again.");
+            }
+          }}>Log in with {healthQuery.data.externalOidcLabel || "organization"}</Button>
+        </div>
+      </div>
+    );
+  }
+
   if (healthQuery.data?.cloud) {
     return <CloudSignIn cloud={healthQuery.data.cloud} returnTo={nextPath} />;
   }

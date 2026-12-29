@@ -41,6 +41,8 @@ export type HealthStatus = {
   localAiLoginSupported?: boolean;
   hostedGoogleAiLoginSupported?: boolean;
   authReady?: boolean;
+  externalOidc?: boolean;
+  externalOidcLabel?: string;
   bootstrapStatus?: "ready" | "bootstrap_pending";
   bootstrapInviteActive?: boolean;
   /** The unclaimed Cloud app is ready; this response did not probe SQL. */
