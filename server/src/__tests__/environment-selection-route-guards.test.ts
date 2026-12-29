@@ -1,4 +1,9 @@
 import type { Server } from "node:http";
+
+vi.mock("../services/department-placement.js", () => ({
+  defaultDepartmentPlacement: vi.fn(async () => null),
+  projectDepartmentPlacement: vi.fn(async () => null),
+}));
 import express from "express";
 import request from "supertest";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
