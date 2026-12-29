@@ -5,6 +5,10 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { departmentsIssueRouteDigest, installDepartments } from "./apply-paperclip-departments.mjs";
+import { installCodexDefaults } from "./apply-paperclip-codex-defaults.mjs";
+import { installSolPricing } from "./apply-paperclip-sol-pricing.mjs";
+import { installContinuationCompaction } from "./apply-paperclip-continuation-compaction.mjs";
+import { installOidc } from "./apply-paperclip-oidc.mjs";
 
 // Laravel Cloud starts the published server, so ship this backport inside
 // that installation while the deployment is pinned to the December 7 release.
@@ -56,3 +60,7 @@ if (patched) {
 }
 
 installDepartments(root);
+installCodexDefaults(root);
+installSolPricing(root);
+installContinuationCompaction(root);
+installOidc(root);

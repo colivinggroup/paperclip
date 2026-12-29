@@ -4,6 +4,7 @@ import {
   DEPARTMENT_DAILY_TASKS_TIME_ZONE, type DepartmentDailyTask, type DepartmentDailyTaskAction, type DepartmentDailyTasks,
 } from "@paperclipai/shared";
 import { departmentsApi } from "@/api/departments";
+import { describeError, isTransientError } from "@/api/errors";
 import { Link } from "@/lib/router";
 import { formatDuration } from "@/lib/issue-output";
 import { issueUrl } from "@/lib/utils";
@@ -192,7 +193,7 @@ export function DepartmentDailyTasksPanel({ companyId, departmentId }: { company
     mutationFn: (action: DepartmentDailyTaskAction) => departmentsApi.updateDailyTask(companyId, departmentId, action),
     onSettled: () => client.invalidateQueries({ queryKey: prefix }),
   });
-  const data = query.data;
+  const data = query.error && !isTransientError(query.error) ? undefined : query.data;
 
   return (
     <Card role="region" aria-labelledby={headingId}>
@@ -210,8 +211,8 @@ export function DepartmentDailyTasksPanel({ companyId, departmentId }: { company
         </div>
       </CardHeader>
       <CardContent className="grid gap-4">
-        {mutation.isError && <p role="alert" className="text-sm text-destructive">{mutation.error.message}</p>}
-        {query.isError && <QueryErrorState size="inline" error={query.error} action="load daily tasks" onRetry={() => void query.refetch()} />}
+        {mutation.error && <p role="alert" className="text-sm text-destructive">{describeError(mutation.error).body}</p>}
+        {!data && query.error && <QueryErrorState size="inline" error={query.error} action="load daily tasks" onRetry={() => void query.refetch()} />}
         {query.isPending && <p role="status" className="text-sm text-muted-foreground">Loading daily tasks…</p>}
         {data && <DailyPlan key={data.day} data={data} pending={mutation.isPending} save={async (action) => {
           try {

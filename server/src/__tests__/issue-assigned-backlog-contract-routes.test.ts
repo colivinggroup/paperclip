@@ -2,6 +2,11 @@ import express from "express";
 import request from "supertest";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("../services/department-placement.js", () => ({
+  defaultDepartmentPlacement: vi.fn(async () => null),
+  projectDepartmentPlacement: vi.fn(async () => null),
+}));
+
 const assigneeAgentId = "22222222-2222-4222-8222-222222222222";
 
 const mockRetainBacklogAssignment = vi.hoisted(() => vi.fn(async () => undefined));

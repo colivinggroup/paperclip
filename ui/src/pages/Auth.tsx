@@ -15,6 +15,8 @@ import { PaperclipLoading } from "@/components/AnimatedPaperclipIcon";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { PaperclipLockup } from "../components/PaperclipLockup";
 import { QueryErrorState, useQueryView } from "../components/QueryView";
+import colivingWordmark from "@/assets/coliving-wordmark.svg";
+import "./organization-auth.css";
 
 type AuthMode = "sign_in" | "sign_up";
 
@@ -115,28 +117,59 @@ export function AuthPage() {
   }
 
   if (healthQuery.data?.externalOidc) {
+    const isColiving = healthQuery.data.externalOidcLabel === "Coliving.com";
     return (
-      <div className="fixed inset-0 flex items-center justify-center bg-background p-8">
-        <div className="w-full max-w-md space-y-6">
-          <PaperclipLockup className="h-5 w-auto" />
-          <h1 className="text-xl font-semibold">Sign in to Paperclip</h1>
-          <p className="text-sm text-muted-foreground">Sign in with your organization account.</p>
-          {(error || searchParams.has("error")) && <p role="alert" className="text-xs text-destructive">{error || "Unable to sign in. Check that your organization account has access."}</p>}
-          <Button className="w-full" onClick={async () => {
-            try {
-              const response = await fetch("/api/auth/sign-in/social", {
-                method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include",
-                body: JSON.stringify({ provider: "organization", callbackURL: nextPath }),
-              });
-              const result = await response.json();
-              if (!response.ok || typeof result.url !== "string") throw new Error("Unable to start sign-in.");
-              window.location.assign(result.url);
-            } catch {
-              setError("Unable to start sign-in. Please try again.");
-            }
-          }}>Log in with {healthQuery.data.externalOidcLabel || "organization"}</Button>
+      <main className="organization-auth">
+        <div className="organization-auth-grid">
+          <section className="organization-auth-story" aria-labelledby="organization-auth-story">
+            {isColiving ? (
+              <a className="organization-auth-logo" href="https://coliving.com" aria-label="Coliving.com home">
+                <img src={colivingWordmark} alt="Coliving.com" />
+              </a>
+            ) : <PaperclipLockup className="organization-auth-logo" />}
+            <p className="organization-auth-eyebrow">
+              {isColiving ? "Your Coliving account" : "Your organization account"}
+            </p>
+            <h2 id="organization-auth-story" className="organization-auth-headline">
+              Everything in <em>one place.</em>
+            </h2>
+            <p className="organization-auth-lead">
+              Stay connected, keep track of your work, and manage your account with ease.
+            </p>
+          </section>
+          <section className="organization-auth-panel" aria-labelledby="organization-auth-title">
+            <div className="organization-auth-form">
+              {isColiving ? (
+                <a className="organization-auth-mobile-logo" href="https://coliving.com" aria-label="Coliving.com home">
+                  <img src={colivingWordmark} alt="Coliving.com" />
+                </a>
+              ) : <PaperclipLockup className="organization-auth-mobile-logo" />}
+              <h1 id="organization-auth-title" className="organization-auth-title">Log in to Paperclip</h1>
+              <p className="organization-auth-description">
+                Use your {isColiving ? "Coliving.com" : "organization"} account to continue.
+              </p>
+              {(error || searchParams.has("error")) && (
+                <p role="alert" className="text-xs text-destructive">
+                  {error || "Unable to sign in. Check that your organization account has access."}
+                </p>
+              )}
+              <Button className="organization-auth-button" onClick={async () => {
+                try {
+                  const response = await fetch("/api/auth/sign-in/social", {
+                    method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include",
+                    body: JSON.stringify({ provider: "organization", callbackURL: nextPath }),
+                  });
+                  const result = await response.json();
+                  if (!response.ok || typeof result.url !== "string") throw new Error("Unable to start sign-in.");
+                  window.location.assign(result.url);
+                } catch {
+                  setError("Unable to start sign-in. Please try again.");
+                }
+              }}>Log in with {healthQuery.data.externalOidcLabel || "organization"}</Button>
+            </div>
+          </section>
         </div>
-      </div>
+      </main>
     );
   }
 

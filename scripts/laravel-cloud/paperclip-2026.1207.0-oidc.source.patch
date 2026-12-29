@@ -1,0 +1,767 @@
+diff --git a/doc/DEPLOYMENT-MODES.md b/doc/DEPLOYMENT-MODES.md
+index eb8791a..e63f53a 100644
+--- a/doc/DEPLOYMENT-MODES.md
++++ b/doc/DEPLOYMENT-MODES.md
+@@ -240,0 +241,41 @@ future public-hosted setup design explicitly changes this policy.
++
++## External OIDC-only browser sign-in
++
++An authenticated deployment may require a configured OpenID Connect provider for
++browser sign-in. Set `PAPERCLIP_OIDC_ENABLED=true` only after all of these values
++are configured together:
++
++- `PAPERCLIP_OIDC_ISSUER`: the exact HTTPS issuer origin.
++- `PAPERCLIP_OIDC_CLIENT_ID` and `PAPERCLIP_OIDC_CLIENT_SECRET`: a confidential
++  authorization-code client registered with callback
++  `/api/auth/callback/organization` on the public Paperclip origin.
++- `PAPERCLIP_OIDC_USERINFO_URL`: the HTTPS user-info endpoint on the issuer origin.
++- `PAPERCLIP_OIDC_ACCESS_CHECK_URL`: an HTTPS endpoint on that origin which
++  validates the bearer token and returns `{ "sub": "..." }` only while the
++  subject may access the deployment.
++- `PAPERCLIP_OIDC_SCOPES`: space-separated scopes including `openid`, `profile`
++  and `email`, plus any scope required by the access-check endpoint.
++- `PAPERCLIP_OIDC_SESSION_CUTOFF`: an ISO 8601 timestamp at the cutover; browser
++  sessions created before it are denied. `PAPERCLIP_OIDC_LABEL` is an optional
++  sign-in button label.
++
++This mode disables password sign-in, public credential sign-up, and unrelated
++Better Auth endpoints. OAuth sign-in requires an explicitly provisioned
++provider-subject link to an existing user. It does
++not create or match accounts by email or name.
++Provider access and refresh tokens are encrypted using Better Auth's configured
++secret and key rotation. Each session is bound to its own token version. Each
++browser request checks current access; live events coalesce checks for at most
++one second. The check fails closed when the issuer is unavailable or the token
++expires; the provider must return a token expiry and the person must sign in
++again after expiry. Machine credentials keep
++their existing authorization path. This mode is independent of company
++membership and does not grant new company or instance roles.
++
++Prepare and test the issuer, callback, role policy, account mapping and an
++operator recovery path before switching production to OIDC-only mode. Deploy
++and verify the issuer first. Configure all settings together and use a fresh
++cutoff at the cutover. Do not rely on a hidden sign-up link as an enforcement
++control. Existing browser sessions will be invalidated for access; communicate
++the cutover to affected users. Rollback must restore the previous auth settings
++and be reviewed against the deployment's registration policy.
+diff --git a/server/src/__tests__/external-oidc.integration.test.ts b/server/src/__tests__/external-oidc.integration.test.ts
+new file mode 100644
+index 0000000..44b1339
+--- /dev/null
++++ b/server/src/__tests__/external-oidc.integration.test.ts
+@@ -0,0 +1,144 @@
++import { generateKeyPairSync, sign } from "node:crypto";
++import express from "express";
++import request from "supertest";
++import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
++import { authAccounts, authSessions, authUsers, authVerifications, createDb } from "@paperclipai/db";
++import { getEmbeddedPostgresTestSupport, startEmbeddedPostgresTestDatabase } from "./helpers/embedded-postgres.js";
++import { createBetterAuthHandler, createBetterAuthInstance, resolveBetterAuthSessionFromHeaders } from "../auth/better-auth.js";
++import { externalOidcAuthGuard, externalOidcConfig, externalOidcSessionAllowed } from "../auth/external-oidc.js";
++import type { Config } from "../config.js";
++
++const origin = "http://127.0.0.1:41998";
++const issuer = "https://identity.example";
++const support = await getEmbeddedPostgresTestSupport();
++const suite = support.supported ? describe : describe.skip;
++const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
++
++suite("external OIDC login", () => {
++  let database: Awaited<ReturnType<typeof startEmbeddedPostgresTestDatabase>>;
++  let db: ReturnType<typeof createDb>;
++  let app: express.Express;
++  let auth: ReturnType<typeof createBetterAuthInstance>;
++  let nonce = "";
++  let allowed = true;
++  let profileSubject = "4";
++  let profileName: string | undefined = "Admin";
++  let invalidSignature = false;
++  let verifiedEmail = true;
++  let tokenVersion = 0;
++  let discoveryAvailable = false;
++  const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
++  const jwk = { ...publicKey.export({ format: "jwk" }), kid: "fixture-key", use: "sig", alg: "RS256" };
++
++  beforeAll(async () => {
++    vi.stubEnv("BETTER_AUTH_SECRET", "external-oidc-integration-test-secret");
++    vi.stubEnv("PAPERCLIP_AUTH_RATE_LIMIT_ENABLED", "false");
++    for (const [name, value] of Object.entries({
++      PAPERCLIP_OIDC_ENABLED: "true", PAPERCLIP_OIDC_ISSUER: issuer,
++      PAPERCLIP_OIDC_CLIENT_ID: "client", PAPERCLIP_OIDC_CLIENT_SECRET: "client-secret",
++      PAPERCLIP_OIDC_USERINFO_URL: `${issuer}/userinfo`, PAPERCLIP_OIDC_ACCESS_CHECK_URL: `${issuer}/admin`,
++      PAPERCLIP_OIDC_SCOPES: "openid profile email app:identity", PAPERCLIP_OIDC_SESSION_CUTOFF: "2025-01-01T00:00:00Z",
++    })) vi.stubEnv(name, value);
++    vi.stubGlobal("fetch", vi.fn(async (input: string | URL | Request) => {
++      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
++      if (url === `${issuer}/.well-known/openid-configuration`) return discoveryAvailable ? Response.json({
++        issuer, authorization_endpoint: `${issuer}/authorize`, token_endpoint: `${issuer}/token`,
++        userinfo_endpoint: `${issuer}/userinfo`, jwks_uri: `${issuer}/jwks`, id_token_signing_alg_values_supported: ["RS256"],
++      }) : new Response(null, { status: 503 });
++      if (url === `${issuer}/jwks`) return Response.json({ keys: [jwk] });
++      if (url === `${issuer}/token`) {
++        const head = encode({ alg: "RS256", kid: "fixture-key", typ: "JWT" });
++        const body = encode({ iss: issuer, aud: "client", sub: "4", nonce, iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 300 });
++        const signature = invalidSignature ? "invalid" : sign("RSA-SHA256", Buffer.from(`${head}.${body}`), privateKey).toString("base64url");
++        return Response.json({ access_token: `fixture-access-${++tokenVersion}`, id_token: `${head}.${body}.${signature}`, token_type: "Bearer", expires_in: 1209600 });
++      }
++      if (url === `${issuer}/userinfo`) return Response.json({ sub: profileSubject, name: profileName, email: "admin@example.test", email_verified: verifiedEmail });
++      if (url === `${issuer}/admin`) return allowed ? Response.json({ sub: "4" }) : new Response(null, { status: 403 });
++      throw new Error(`Unexpected request: ${url}`);
++    }));
++    database = await startEmbeddedPostgresTestDatabase("paperclip-oidc-integration-");
++    db = createDb(database.connectionString);
++    const config = { deploymentMode: "authenticated", deploymentExposure: "private", authBaseUrlMode: "explicit", authPublicBaseUrl: origin, authDisableSignUp: true, allowedHostnames: ["127.0.0.1"], port: 41998 } as unknown as Config;
++    auth = createBetterAuthInstance(db, config, [origin]);
++    await auth.$context;
++    discoveryAvailable = true;
++    app = express();
++    app.use("/api/auth", externalOidcAuthGuard);
++    app.all("/api/auth/{*authPath}", createBetterAuthHandler(auth));
++  });
++  afterAll(async () => {
++    await database?.cleanup();
++    vi.unstubAllGlobals();
++    vi.unstubAllEnvs();
++  });
++
++  it("creates an OAuth session only for an authorized administrator and rejects it after access is revoked", async () => {
++    await db.insert(authUsers).values({ id: "existing-founder", name: "Admin", email: "admin@example.test", emailVerified: false, createdAt: new Date(), updatedAt: new Date() });
++    const unlinkedStart = await request(app).post("/api/auth/sign-in/social").set("origin", origin).send({ provider: "organization", callbackURL: "/" });
++    const unlinkedAuthorization = new URL(unlinkedStart.body.url);
++    nonce = unlinkedAuthorization.searchParams.get("nonce") ?? "";
++    const unlinked = await request(app).get(`/api/auth/callback/organization?code=fixture&state=${encodeURIComponent(unlinkedAuthorization.searchParams.get("state")!)}`).set("cookie", (unlinkedStart.headers["set-cookie"] as unknown as string[]).map((cookie) => cookie.split(";")[0]).join("; "));
++    expect((unlinked.headers["set-cookie"] as unknown as string[] | undefined)?.some((cookie) => cookie.includes("session_token"))).not.toBe(true);
++    await db.insert(authAccounts).values({ id: "approved-link", userId: "existing-founder", accountId: "4", providerId: "organization", issuer, createdAt: new Date(), updatedAt: new Date() });
++    const passwordLogin = await request(app).post("/api/auth/sign-in/email").set("origin", origin).send({ email: "admin@example.test", password: "irrelevant" });
++    expect(passwordLogin.status).not.toBe(200);
++    const signUp = await request(app).post("/api/auth/sign-up/email").set("origin", origin).send({ name: "New", email: "new@example.test", password: "long-enough-password" });
++    expect(signUp.status).toBe(404);
++    const tokenRetrieval = await request(app).post("/api/auth/get-access-token").set("origin", origin).send({ providerId: "organization" });
++    expect(tokenRetrieval.status).toBe(404);
++    const start = await request(app).post("/api/auth/sign-in/social").set("origin", origin).send({ provider: "organization", callbackURL: "/" });
++    expect(start.status).toBe(200);
++    const authorization = new URL(start.body.url);
++    nonce = authorization.searchParams.get("nonce") ?? "";
++    expect(nonce).not.toBe("");
++    const state = authorization.searchParams.get("state");
++    const cookies = start.headers["set-cookie"] as unknown as string[];
++    const callback = await request(app).get(`/api/auth/callback/organization?code=fixture&state=${encodeURIComponent(state!)}`).set("cookie", cookies.map((cookie) => cookie.split(";")[0]).join("; "));
++    expect(callback.status).toBe(302);
++    const sessionCookie = (callback.headers["set-cookie"] as unknown as string[]).find((cookie) => cookie.includes("session_token"));
++    expect(sessionCookie).toBeTruthy();
++    const headers = new Headers({ cookie: sessionCookie! });
++    const session = await resolveBetterAuthSessionFromHeaders(auth, headers);
++    expect(session?.user?.id).toBe("existing-founder");
++    const [linkedAccount] = await db.select().from(authAccounts);
++    expect(linkedAccount.accessToken).toBeTruthy();
++    expect(linkedAccount.accessToken).not.toBe("fixture-access");
++    expect(session?.session).toBeTruthy();
++    const [binding] = await db.select().from(authVerifications);
++    const [storedSession] = await db.select().from(authSessions);
++    expect(binding.expiresAt.getTime()).toBeGreaterThan(storedSession.expiresAt.getTime());
++    expect(await externalOidcSessionAllowed(db, externalOidcConfig()!, session!.session!, (await auth.$context).secretConfig)).toBe(true);
++    allowed = false;
++    expect(await externalOidcSessionAllowed(db, externalOidcConfig()!, session!.session!, (await auth.$context).secretConfig)).toBe(false);
++    const anotherStart = await request(app).post("/api/auth/sign-in/social").set("origin", origin).send({ provider: "organization", callbackURL: "/" });
++    const anotherAuthorization = new URL(anotherStart.body.url);
++    nonce = anotherAuthorization.searchParams.get("nonce") ?? "";
++    const rejected = await request(app).get(`/api/auth/callback/organization?code=fixture&state=${encodeURIComponent(anotherAuthorization.searchParams.get("state")!)}`).set("cookie", (anotherStart.headers["set-cookie"] as unknown as string[]).map((cookie) => cookie.split(";")[0]).join("; "));
++    expect((rejected.headers["set-cookie"] as unknown as string[] | undefined)?.some((cookie) => cookie.includes("session_token"))).not.toBe(true);
++    allowed = true;
++    profileName = undefined;
++    const noNameStart = await request(app).post("/api/auth/sign-in/social").set("origin", origin).send({ provider: "organization", callbackURL: "/" });
++    const noNameAuthorization = new URL(noNameStart.body.url);
++    nonce = noNameAuthorization.searchParams.get("nonce") ?? "";
++    const noNameCallback = await request(app).get(`/api/auth/callback/organization?code=fixture&state=${encodeURIComponent(noNameAuthorization.searchParams.get("state")!)}`).set("cookie", (noNameStart.headers["set-cookie"] as unknown as string[]).map((cookie) => cookie.split(";")[0]).join("; "));
++    expect((noNameCallback.headers["set-cookie"] as unknown as string[] | undefined)?.some((cookie) => cookie.includes("session_token"))).toBe(true);
++    expect(await externalOidcSessionAllowed(db, externalOidcConfig()!, session!.session!, (await auth.$context).secretConfig)).toBe(false);
++    profileName = "Admin";
++    verifiedEmail = false;
++    const unverifiedStart = await request(app).post("/api/auth/sign-in/social").set("origin", origin).send({ provider: "organization", callbackURL: "/" });
++    const unverifiedAuthorization = new URL(unverifiedStart.body.url);
++    nonce = unverifiedAuthorization.searchParams.get("nonce") ?? "";
++    const unverifiedCallback = await request(app).get(`/api/auth/callback/organization?code=fixture&state=${encodeURIComponent(unverifiedAuthorization.searchParams.get("state")!)}`).set("cookie", (unverifiedStart.headers["set-cookie"] as unknown as string[]).map((cookie) => cookie.split(";")[0]).join("; "));
++    expect((unverifiedCallback.headers["set-cookie"] as unknown as string[] | undefined)?.some((cookie) => cookie.includes("session_token"))).toBe(true);
++    for (const failure of ["subject", "signature"]) {
++      profileSubject = failure === "subject" ? "5" : "4";
++      invalidSignature = failure === "signature";
++      verifiedEmail = true;
++      const start = await request(app).post("/api/auth/sign-in/social").set("origin", origin).send({ provider: "organization", callbackURL: "/" });
++      const authorization = new URL(start.body.url);
++      nonce = authorization.searchParams.get("nonce") ?? "";
++      const response = await request(app).get(`/api/auth/callback/organization?code=fixture&state=${encodeURIComponent(authorization.searchParams.get("state")!)}`).set("cookie", (start.headers["set-cookie"] as unknown as string[]).map((cookie) => cookie.split(";")[0]).join("; "));
++      expect((response.headers["set-cookie"] as unknown as string[] | undefined)?.some((cookie) => cookie.includes("session_token"))).not.toBe(true);
++    }
++  });
++});
+diff --git a/server/src/__tests__/health.test.ts b/server/src/__tests__/health.test.ts
+index 5874e18..87fab59 100644
+--- a/server/src/__tests__/health.test.ts
++++ b/server/src/__tests__/health.test.ts
+@@ -351,0 +352,17 @@ describe("GET /health", () => {
++  it("exposes the configured sign-in method in anonymous health responses", async () => {
++    const db = {
++      execute: vi.fn().mockResolvedValue([{ "?column?": 1 }]),
++      select: vi.fn(() => ({ from: vi.fn(() => ({ where: vi.fn().mockResolvedValue([{ count: 1 }]) })) })),
++    } as unknown as Db;
++    const app = express();
++    app.use((req, _res, next) => { (req as any).actor = { type: "none", source: "none" }; next(); });
++    app.use("/health", healthRoutes(db, {
++      deploymentMode: "authenticated", deploymentExposure: "public", authReady: true,
++      companyDeletionEnabled: false, serverInfo: testServerInfo,
++      runtimeEnv: { PAPERCLIP_OIDC_ENABLED: "true", PAPERCLIP_OIDC_LABEL: "Coliving" },
++    }));
++    const response = await request(app).get("/health");
++    expect(response.status).toBe(200);
++    expect(response.body).toMatchObject({ externalOidc: true, externalOidcLabel: "Coliving" });
++  });
++
+diff --git a/server/src/__tests__/live-events-ws.test.ts b/server/src/__tests__/live-events-ws.test.ts
+index bdcb462..2386dc8 100644
+--- a/server/src/__tests__/live-events-ws.test.ts
++++ b/server/src/__tests__/live-events-ws.test.ts
+@@ -4,2 +4,2 @@ import type { Duplex } from "node:stream";
+-import { beforeEach, describe, expect, it, vi } from "vitest";
+-import { setupLiveEventsWebSocketServer } from "../realtime/live-events-ws.js";
++import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
++import { coalesceLiveSessionChecks, setupLiveEventsWebSocketServer } from "../realtime/live-events-ws.js";
+@@ -67,0 +68,15 @@ describe("setupLiveEventsWebSocketServer", () => {
++  it("coalesces live authorization and rechecks after one second", async () => {
++    let now = 1000;
++    let finish!: (valid: boolean) => void;
++    const check = vi.fn().mockImplementationOnce(() => new Promise<boolean>(resolve => { finish = resolve; })).mockResolvedValue(false);
++    const allowed = coalesceLiveSessionChecks(check, () => now);
++    const concurrent = Array.from({ length: 100 }, () => allowed());
++    expect(check).toHaveBeenCalledTimes(1);
++    finish(true);
++    expect(await Promise.all(concurrent)).toEqual(Array(100).fill(true));
++    now += 999;
++    expect(await allowed()).toBe(true);
++    now += 1;
++    expect(await allowed()).toBe(false);
++    expect(check).toHaveBeenCalledTimes(2);
++  });
+@@ -70,0 +86 @@ describe("setupLiveEventsWebSocketServer", () => {
++  afterEach(() => vi.unstubAllEnvs());
+@@ -185,0 +202,16 @@ describe("setupLiveEventsWebSocketServer", () => {
++  it("does not accept cloud actor headers when external OIDC is required", async () => {
++    vi.stubEnv("PAPERCLIP_OIDC_ENABLED", "true");
++    const server = new EventEmitter();
++    const resolveCloudActor = vi.fn(async () => ({ userId: "cloud-user", companyIds: ["company-1"] }));
++    const resolveSessionFromHeaders = vi.fn(async () => null);
++    setupLiveEventsWebSocketServer(server as never, {} as never, { deploymentMode: "authenticated", resolveCloudActor, resolveSessionFromHeaders });
++    const socket = new FakeUpgradeSocket();
++    server.emit("upgrade", createUpgradeRequest(), socket as unknown as Duplex, Buffer.alloc(0));
++    await flushPromises();
++    await flushPromises();
++    expect(resolveCloudActor).not.toHaveBeenCalled();
++    expect(resolveSessionFromHeaders).toHaveBeenCalled();
++    expect(socket.endedChunks[0]).toContain("403 Forbidden");
++    server.emit("close");
++  });
++
+diff --git a/server/src/app.ts b/server/src/app.ts
+index daad228..9221fe3 100644
+--- a/server/src/app.ts
++++ b/server/src/app.ts
+@@ -0,0 +1 @@
++import { externalOidcAuthGuard } from "./auth/external-oidc.js";
+@@ -690,0 +692 @@ export async function createApp(
++    app.use("/api/auth", externalOidcAuthGuard);
+diff --git a/server/src/auth/better-auth.ts b/server/src/auth/better-auth.ts
+index 0dd51a7..48fac2b 100644
+--- a/server/src/auth/better-auth.ts
++++ b/server/src/auth/better-auth.ts
+@@ -3,0 +4 @@ import { betterAuth, type Auth } from "better-auth";
++import { bindExternalOidcSession, externalOidcConfig, externalOidcPlugin, externalOidcSessionHook, type ExternalOidcSecret } from "./external-oidc.js";
+@@ -33 +34 @@ export type BetterAuthSessionResult = {
+-  session: { id: string; userId: string } | null;
++  session: { id: string; userId: string; createdAt?: Date | string } | null;
+@@ -47 +48 @@ type BetterAuthSessionResolver = {
+-type BetterAuthInstance = BetterAuthHandlerTarget & BetterAuthSessionResolver;
++type BetterAuthInstance = BetterAuthHandlerTarget & BetterAuthSessionResolver & { $context: Promise<{ secretConfig: ExternalOidcSecret }> };
+@@ -264,0 +266,2 @@ export function createBetterAuthInstance(db: Db, config: Config, trustedOrigins:
++  const externalOidc = externalOidcConfig();
++  if (externalOidc && !baseUrl) throw new Error("External OIDC requires an explicit public auth URL");
+@@ -266,0 +270 @@ export function createBetterAuthInstance(db: Db, config: Config, trustedOrigins:
++    ...(externalOidc ? { onAPIError: { errorURL: `${baseUrl}/auth` } } : {}),
+@@ -278,0 +283 @@ export function createBetterAuthInstance(db: Db, config: Config, trustedOrigins:
++      ...(externalOidc ? { encryptOAuthTokens: true } : {}),
+@@ -283,0 +289,3 @@ export function createBetterAuthInstance(db: Db, config: Config, trustedOrigins:
++      ...(externalOidc ? { session: { create: { before: async (_session: unknown, context: { path?: string; params?: Record<string, string | undefined> } | null) => {
++        if (!externalOidcSessionHook(context?.path, context?.params?.id)) return false as const;
++      }, after: async (session: { id: string; userId: string; expiresAt: Date }) => { await bindExternalOidcSession(db, session); } } } } : {}),
+@@ -287 +295 @@ export function createBetterAuthInstance(db: Db, config: Config, trustedOrigins:
+-            data: { ...account, issuer: legacyAccountIssuerForCreate(account) },
++            data: { ...account, issuer: externalOidc && account.providerId === "organization" ? externalOidc.issuer : legacyAccountIssuerForCreate(account) },
+@@ -293 +301 @@ export function createBetterAuthInstance(db: Db, config: Config, trustedOrigins:
+-      enabled: true,
++      enabled: !externalOidc,
+@@ -306,19 +314,9 @@ export function createBetterAuthInstance(db: Db, config: Config, trustedOrigins:
+-    ...(resolveWorkspaceHandoffIdentity(config)
+-      ? {
+-          plugins: [
+-            workspaceLoginHandoffPlugin({
+-              db,
+-              // Re-resolved per exchange so a hot restart cannot keep validating
+-              // against an origin the control plane has since republished.
+-              resolveExpectedIdentity: () =>
+-                resolveWorkspaceHandoffIdentity(config) ?? {
+-                  key: null,
+-                  instanceId: null,
+-                  executionWorkspaceId: null,
+-                  companyId: null,
+-                  origin: null,
+-                },
+-            }),
+-          ],
+-        }
+-      : {}),
++    plugins: [
++      ...(externalOidc ? [externalOidcPlugin(externalOidc, db)] : []),
++      ...(resolveWorkspaceHandoffIdentity(config) && !externalOidc ? [workspaceLoginHandoffPlugin({
++        db,
++        resolveExpectedIdentity: () => resolveWorkspaceHandoffIdentity(config) ?? {
++          key: null, instanceId: null, executionWorkspaceId: null, companyId: null, origin: null,
++        },
++      })] : []),
++    ],
+@@ -355,0 +354 @@ export function createBetterAuthInstance(db: Db, config: Config, trustedOrigins:
++    $context: defaultAuth.$context,
+@@ -395 +394 @@ export async function resolveBetterAuthSessionFromHeaders(
+-    session?: { id?: string; userId?: string } | null;
++    session?: { id?: string; userId?: string; createdAt?: Date | string } | null;
+@@ -399 +398 @@ export async function resolveBetterAuthSessionFromHeaders(
+-    ? { id: value.session.id, userId: value.session.userId }
++    ? { id: value.session.id, userId: value.session.userId, ...(value.session.createdAt ? { createdAt: value.session.createdAt } : {}) }
+diff --git a/server/src/auth/external-oidc.ts b/server/src/auth/external-oidc.ts
+new file mode 100644
+index 0000000..21c00cf
+--- /dev/null
++++ b/server/src/auth/external-oidc.ts
+@@ -0,0 +1,136 @@
++import type { RequestHandler } from "express";
++import { and, eq } from "drizzle-orm";
++import { authAccounts, authVerifications, type Db } from "@paperclipai/db";
++import { createHash, randomUUID } from "node:crypto";
++import { AsyncLocalStorage } from "node:async_hooks";
++import { genericOAuth } from "better-auth/plugins";
++import { symmetricDecrypt } from "better-auth/crypto";
++
++/** Deployment-owned OIDC provider configuration. Disabled unless explicitly enabled. */
++export function externalOidcConfig(env: NodeJS.ProcessEnv = process.env) {
++  if (env.PAPERCLIP_OIDC_ENABLED !== "true") return null;
++  const issuer = env.PAPERCLIP_OIDC_ISSUER;
++  const clientId = env.PAPERCLIP_OIDC_CLIENT_ID;
++  const clientSecret = env.PAPERCLIP_OIDC_CLIENT_SECRET;
++  const accessCheckUrl = env.PAPERCLIP_OIDC_ACCESS_CHECK_URL;
++  const userInfoUrl = env.PAPERCLIP_OIDC_USERINFO_URL;
++  const scopes = env.PAPERCLIP_OIDC_SCOPES?.trim().split(/\s+/);
++  const sessionCutoff = env.PAPERCLIP_OIDC_SESSION_CUTOFF;
++  if (!issuer || !clientId || !clientSecret || !accessCheckUrl || !userInfoUrl || !["openid", "profile", "email"].every(scope => scopes?.includes(scope)) || !sessionCutoff) {
++    throw new Error("External OIDC configuration is incomplete");
++  }
++  try {
++    const identityOrigin = new URL(issuer);
++    const check = new URL(accessCheckUrl);
++    const userInfo = new URL(userInfoUrl);
++    const safeEndpoint = (url: URL) => url.protocol === "https:" && url.origin === issuer
++      && !url.username && !url.password && !url.search && !url.hash;
++    if (identityOrigin.protocol !== "https:" || identityOrigin.origin !== issuer
++      || !safeEndpoint(check) || !safeEndpoint(userInfo)
++      || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(sessionCutoff)
++      || !Number.isFinite(Date.parse(sessionCutoff))) throw new Error();
++  } catch {
++    throw new Error("Invalid external OIDC configuration");
++  }
++  return { issuer, clientId, clientSecret, accessCheckUrl, userInfoUrl, scopes: scopes!, sessionCutoff: new Date(sessionCutoff) };
++}
++
++export type ExternalOidcSecret = Parameters<typeof symmetricDecrypt>[0]["key"];
++export type ExternalOidcConfig = NonNullable<ReturnType<typeof externalOidcConfig>>;
++const providerId = "organization";
++const callbackContext = new AsyncLocalStorage<{ accessToken?: string; expiresAt?: Date }>();
++
++async function readJson(url: string, token: string): Promise<Record<string, unknown> | null> {
++  try {
++    const response = await fetch(url, {
++      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
++      redirect: "error",
++      signal: AbortSignal.timeout(5000),
++    });
++    if (!response.ok) return null;
++    const result: unknown = await response.json();
++    return result && typeof result === "object" ? result as Record<string, unknown> : null;
++  } catch {
++    return null;
++  }
++}
++
++export async function externalOidcSubject(config: ExternalOidcConfig, accessToken: string): Promise<string | null> {
++  const response = await readJson(config.accessCheckUrl, accessToken);
++  return typeof response?.sub === "string" && response.sub.length > 0 && response.sub.length <= 255 ? response.sub : null;
++}
++
++export function externalOidcPlugin(config: ExternalOidcConfig, db: Db) {
++  return genericOAuth({ config: [{
++    providerId,
++    discoveryUrl: `${config.issuer}/.well-known/openid-configuration`,
++    requireIdTokenVerification: true,
++    clientId: config.clientId,
++    clientSecret: config.clientSecret,
++    scopes: config.scopes,
++    pkce: true,
++    disableSignUp: true,
++    getUserInfo: async (tokens) => {
++      if (!tokens.idToken || !tokens.accessToken || !tokens.accessTokenExpiresAt || tokens.accessTokenExpiresAt <= new Date()) return null;
++      const [info, subject] = await Promise.all([
++        readJson(config.userInfoUrl, tokens.accessToken),
++        externalOidcSubject(config, tokens.accessToken),
++      ]);
++      if (!subject || info?.sub !== subject || typeof info.email !== "string" || !info.email.trim()) return null;
++      const links = await db.select({ issuer: authAccounts.issuer }).from(authAccounts)
++        .where(and(eq(authAccounts.providerId, providerId), eq(authAccounts.accountId, subject)));
++      if (links.length !== 1 || links[0].issuer !== config.issuer) return null;
++      const context = callbackContext.getStore();
++      if (!context) return null;
++      context.accessToken = tokens.accessToken;
++      context.expiresAt = tokens.accessTokenExpiresAt;
++      const name = typeof info.name === "string" && info.name.trim() ? info.name : info.email;
++      return { id: subject, sub: subject, email: info.email, emailVerified: info.email_verified === true, name };
++    },
++  }] });
++}
++
++export function externalOidcAuthRouteAllowed(method: string, path: string): boolean {
++  return (method === "POST" && (path === "/sign-in/social" || path === "/sign-out"))
++    || (method === "GET" && path === "/callback/organization");
++}
++
++export const externalOidcAuthGuard: RequestHandler = (req, res, next) => {
++  if (process.env.PAPERCLIP_OIDC_ENABLED === "true" && !externalOidcAuthRouteAllowed(req.method, req.path)) {
++    res.status(404).json({ error: "Not found" });
++    return;
++  }
++  if (process.env.PAPERCLIP_OIDC_ENABLED === "true") callbackContext.run({}, next);
++  else next();
++};
++
++export function externalOidcSessionHook(path: string | undefined, provider: string | undefined): boolean {
++  return path === "/callback/:id" && provider === providerId;
++}
++
++const sessionBindingKey = (id: string) => `external-oidc-session:${id}`;
++const tokenFingerprint = (token: string) => createHash("sha256").update(token).digest("hex");
++
++export async function bindExternalOidcSession(db: Db, session: { id: string; userId: string; expiresAt: Date }): Promise<void> {
++  const context = callbackContext.getStore();
++  if (!context?.accessToken || !context.expiresAt) return;
++  await db.insert(authVerifications).values({ id: randomUUID(), identifier: sessionBindingKey(session.id), value: tokenFingerprint(context.accessToken), expiresAt: context.expiresAt, createdAt: new Date(), updatedAt: new Date() });
++}
++
++export async function externalOidcSessionAllowed(db: Db, config: ExternalOidcConfig, session: { id: string; userId: string; createdAt?: Date | string }, secret: ExternalOidcSecret): Promise<boolean> {
++  const createdAt = new Date(session.createdAt ?? 0);
++  if (!Number.isFinite(createdAt.getTime()) || createdAt < config.sessionCutoff) return false;
++  const accounts = await db.select({ accountId: authAccounts.accountId, issuer: authAccounts.issuer, accessToken: authAccounts.accessToken, expiresAt: authAccounts.accessTokenExpiresAt })
++    .from(authAccounts).where(and(eq(authAccounts.userId, session.userId), eq(authAccounts.providerId, providerId)));
++  if (accounts.length !== 1 || accounts[0].issuer !== config.issuer || !accounts[0].accessToken || !accounts[0].expiresAt || accounts[0].expiresAt <= new Date()) return false;
++  const bindings = await db.select({ value: authVerifications.value, expiresAt: authVerifications.expiresAt }).from(authVerifications)
++    .where(eq(authVerifications.identifier, sessionBindingKey(session.id)));
++  if (bindings.length !== 1 || bindings[0].expiresAt <= new Date()) return false;
++  try {
++    const accessToken = await symmetricDecrypt({ key: secret, data: accounts[0].accessToken });
++    if (bindings[0].value !== tokenFingerprint(accessToken)) return false;
++    return (await externalOidcSubject(config, accessToken)) === accounts[0].accountId;
++  } catch {
++    return false;
++  }
++}
+diff --git a/server/src/index.ts b/server/src/index.ts
+index eed4c10..7dafd5f 100644
+--- a/server/src/index.ts
++++ b/server/src/index.ts
+@@ -793,0 +794,3 @@ async function startServerWithDatabaseTeardown(
++  if (process.env.PAPERCLIP_OIDC_ENABLED === "true" && config.deploymentMode !== "authenticated") {
++    throw new Error("External OIDC requires authenticated deployment mode");
++  }
+@@ -898,2 +901,8 @@ async function startServerWithDatabaseTeardown(
+-    resolveSession = (req) => resolveBetterAuthSession(auth, req);
+-    resolveSessionFromHeaders = (headers) => resolveBetterAuthSessionFromHeaders(auth, headers);
++    const { externalOidcConfig, externalOidcSessionAllowed } = await import("./auth/external-oidc.js");
++    const externalOidc = externalOidcConfig();
++    const authorizeSession = async (session: Awaited<ReturnType<typeof resolveBetterAuthSessionFromHeaders>>) => {
++      if (externalOidc && (!session?.session || !(await externalOidcSessionAllowed(db, externalOidc, session.session, (await auth.$context).secretConfig)))) return null;
++      return session;
++    };
++    resolveSessionFromHeaders = async (headers) => authorizeSession(await resolveBetterAuthSessionFromHeaders(auth, headers));
++    resolveSession = async (req) => authorizeSession(await resolveBetterAuthSession(auth, req));
+diff --git a/server/src/middleware/auth.ts b/server/src/middleware/auth.ts
+index 9760b1f..fb51827 100644
+--- a/server/src/middleware/auth.ts
++++ b/server/src/middleware/auth.ts
+@@ -320 +320 @@ export function actorMiddleware(db: Db, opts: ActorMiddlewareOptions): RequestHa
+-        const cloudTenantActor = await resolveCloudTenantActor(db, req);
++        const cloudTenantActor = process.env.PAPERCLIP_OIDC_ENABLED === "true" ? null : await resolveCloudTenantActor(db, req);
+diff --git a/server/src/middleware/cloud-tenant-actor.test.ts b/server/src/middleware/cloud-tenant-actor.test.ts
+index ee447d1..a2adaba 100644
+--- a/server/src/middleware/cloud-tenant-actor.test.ts
++++ b/server/src/middleware/cloud-tenant-actor.test.ts
+@@ -170,0 +171,15 @@ describe("resolveCloudTenantActor (shared-pool hardening)", () => {
++  it("does not accept cloud actor headers when external OIDC is required", async () => {
++    vi.stubEnv("PAPERCLIP_OIDC_ENABLED", "true");
++    try {
++      const { db, insertedTables } = createFakeDb();
++      const app = express();
++      app.use(actorMiddleware(db, { deploymentMode: "authenticated", resolveSession: async () => null }));
++      app.get("/actor", (req, res) => res.json({ source: req.actor.source }));
++      const response = await request(app).get("/actor").set(VALID_HEADERS);
++      expect(response.body.source).toBe("none");
++      expect(insertedTables).toHaveLength(0);
++    } finally {
++      vi.unstubAllEnvs();
++    }
++  });
++
+diff --git a/server/src/realtime/live-events-ws.ts b/server/src/realtime/live-events-ws.ts
+index c1f2854..3625145 100644
+--- a/server/src/realtime/live-events-ws.ts
++++ b/server/src/realtime/live-events-ws.ts
+@@ -81,0 +82,15 @@ function hashToken(token: string) {
++export function coalesceLiveSessionChecks(check: () => Promise<boolean>, now: () => number = Date.now) {
++  let pending: Promise<boolean> | null = null;
++  let validUntil = 0;
++  return async (): Promise<boolean> => {
++    if (now() < validUntil) return true;
++    if (!pending) {
++      pending = check().catch(() => false).then(valid => {
++        if (valid) validUntil = now() + 1000;
++        return valid;
++      }).finally(() => { pending = null; });
++    }
++    return pending;
++  };
++}
++
+@@ -175 +190 @@ async function authorizeUpgrade(
+-    if (opts.resolveCloudActor) {
++    if (opts.resolveCloudActor && process.env.PAPERCLIP_OIDC_ENABLED !== "true") {
+@@ -289,0 +305,4 @@ export function setupLiveEventsWebSocketServer(
++    const sessionStillAllowed = coalesceLiveSessionChecks(async () => {
++      const session = await opts.resolveSessionFromHeaders?.(headersFromIncomingMessage(req));
++      return !!session?.user?.id && session.user.id === context!.actor.userId;
++    });
+@@ -290,0 +310,6 @@ export function setupLiveEventsWebSocketServer(
++      if (process.env.PAPERCLIP_OIDC_ENABLED === "true" && context!.actor.source === "session") {
++        if (!(await sessionStillAllowed())) {
++          socket.close(1008, "session unavailable");
++          return null;
++        }
++      }
+diff --git a/server/src/routes/health.ts b/server/src/routes/health.ts
+index 6d1880b..33b519c 100644
+--- a/server/src/routes/health.ts
++++ b/server/src/routes/health.ts
+@@ -242,0 +243,3 @@ export function healthRoutes(
++    const externalOidcPublic = runtimeEnv.PAPERCLIP_OIDC_ENABLED === "true"
++      ? { externalOidc: true, externalOidcLabel: runtimeEnv.PAPERCLIP_OIDC_LABEL || "organization" }
++      : {};
+@@ -281,0 +285 @@ export function healthRoutes(
++              ...externalOidcPublic,
+@@ -291,0 +296 @@ export function healthRoutes(
++              ...externalOidcPublic,
+@@ -307,0 +313 @@ export function healthRoutes(
++        ...externalOidcPublic,
+@@ -414,0 +421 @@ export function healthRoutes(
++        ...externalOidcPublic,
+@@ -439,0 +447 @@ export function healthRoutes(
++      ...externalOidcPublic,
+diff --git a/ui/src/api/health.ts b/ui/src/api/health.ts
+index 0863ca3..baea189 100644
+--- a/ui/src/api/health.ts
++++ b/ui/src/api/health.ts
+@@ -40,0 +41,2 @@ export type HealthStatus = {
++  externalOidc?: boolean;
++  externalOidcLabel?: string;
+diff --git a/ui/src/pages/Auth.test.tsx b/ui/src/pages/Auth.test.tsx
+index 099abfc..d244b9a 100644
+--- a/ui/src/pages/Auth.test.tsx
++++ b/ui/src/pages/Auth.test.tsx
+@@ -129,0 +130,29 @@ describe("AuthPage", () => {
++  it("offers only organization sign-in when external OIDC is required", async () => {
++    healthMock.mockResolvedValue({ status: "ok", deploymentMode: "authenticated", externalOidc: true, externalOidcLabel: "Coliving.com", cloud: { managed: true, managedBy: "paperclip-cloud", cloudBaseUrl: "https://my.paperclip.app", stackSlug: "team" } });
++    const { root } = await mount();
++    expect(container.textContent).toContain("Log in with Coliving.com");
++    expect(container.textContent).not.toContain("Create one");
++    expect(beginCloudSignInMock).not.toHaveBeenCalled();
++    expect(container.querySelector('input[type="password"]')).toBeNull();
++    await act(() => root.unmount());
++  });
++
++  it("starts organization sign-in and reports an unavailable provider", async () => {
++    healthMock.mockResolvedValue({ status: "ok", deploymentMode: "authenticated", externalOidc: true });
++    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ error: "unavailable" }), { status: 503 }));
++    vi.stubGlobal("fetch", fetchMock);
++    try {
++      const { root } = await mount("/auth?next=%2Fdashboard");
++      const button = Array.from(container.querySelectorAll("button")).find((element) => element.textContent?.includes("Log in with"));
++      await act(async () => { button?.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
++      await flushReact();
++      expect(fetchMock).toHaveBeenCalledWith("/api/auth/sign-in/social", expect.objectContaining({
++        method: "POST", body: JSON.stringify({ provider: "organization", callbackURL: "/dashboard" }),
++      }));
++      expect(container.textContent).toContain("Unable to start sign-in");
++      await act(() => root.unmount());
++    } finally {
++      vi.unstubAllGlobals();
++    }
++  });
++
+diff --git a/ui/src/pages/Auth.tsx b/ui/src/pages/Auth.tsx
+index a00042d..72e1461 100644
+--- a/ui/src/pages/Auth.tsx
++++ b/ui/src/pages/Auth.tsx
+@@ -116,0 +117,26 @@ export function AuthPage() {
++  if (healthQuery.data?.externalOidc) {
++    return (
++      <div className="fixed inset-0 flex items-center justify-center bg-background p-8">
++        <div className="w-full max-w-md space-y-6">
++          <PaperclipLockup className="h-5 w-auto" />
++          <h1 className="text-xl font-semibold">Sign in to Paperclip</h1>
++          <p className="text-sm text-muted-foreground">Sign in with your organization account.</p>
++          {(error || searchParams.has("error")) && <p role="alert" className="text-xs text-destructive">{error || "Unable to sign in. Check that your organization account has access."}</p>}
++          <Button className="w-full" onClick={async () => {
++            try {
++              const response = await fetch("/api/auth/sign-in/social", {
++                method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include",
++                body: JSON.stringify({ provider: "organization", callbackURL: nextPath }),
++              });
++              const result = await response.json();
++              if (!response.ok || typeof result.url !== "string") throw new Error("Unable to start sign-in.");
++              window.location.assign(result.url);
++            } catch {
++              setError("Unable to start sign-in. Please try again.");
++            }
++          }}>Log in with {healthQuery.data.externalOidcLabel || "organization"}</Button>
++        </div>
++      </div>
++    );
++  }
++
+diff --git a/ui/src/pages/Auth.tsx b/ui/src/pages/Auth.tsx
+index 72e1461cd..c9b4d4213 100644
+--- a/ui/src/pages/Auth.tsx
++++ b/ui/src/pages/Auth.tsx
+@@ -17,0 +18,2 @@ import { QueryErrorState, useQueryView } from "../components/QueryView";
++import colivingWordmark from "@/assets/coliving-wordmark.svg";
++import "./organization-auth.css";
+@@ -117,0 +120 @@ export function AuthPage() {
++    const isColiving = healthQuery.data.externalOidcLabel === "Coliving.com";
+@@ -119,19 +122,49 @@ export function AuthPage() {
+-      <div className="fixed inset-0 flex items-center justify-center bg-background p-8">
+-        <div className="w-full max-w-md space-y-6">
+-          <PaperclipLockup className="h-5 w-auto" />
+-          <h1 className="text-xl font-semibold">Sign in to Paperclip</h1>
+-          <p className="text-sm text-muted-foreground">Sign in with your organization account.</p>
+-          {(error || searchParams.has("error")) && <p role="alert" className="text-xs text-destructive">{error || "Unable to sign in. Check that your organization account has access."}</p>}
+-          <Button className="w-full" onClick={async () => {
+-            try {
+-              const response = await fetch("/api/auth/sign-in/social", {
+-                method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include",
+-                body: JSON.stringify({ provider: "organization", callbackURL: nextPath }),
+-              });
+-              const result = await response.json();
+-              if (!response.ok || typeof result.url !== "string") throw new Error("Unable to start sign-in.");
+-              window.location.assign(result.url);
+-            } catch {
+-              setError("Unable to start sign-in. Please try again.");
+-            }
+-          }}>Log in with {healthQuery.data.externalOidcLabel || "organization"}</Button>
++      <main className="organization-auth">
++        <div className="organization-auth-grid">
++          <section className="organization-auth-story" aria-labelledby="organization-auth-story">
++            {isColiving ? (
++              <a className="organization-auth-logo" href="https://coliving.com" aria-label="Coliving.com home">
++                <img src={colivingWordmark} alt="Coliving.com" />
++              </a>
++            ) : <PaperclipLockup className="organization-auth-logo" />}
++            <p className="organization-auth-eyebrow">
++              {isColiving ? "Your Coliving account" : "Your organization account"}
++            </p>
++            <h2 id="organization-auth-story" className="organization-auth-headline">
++              Everything in <em>one place.</em>
++            </h2>
++            <p className="organization-auth-lead">
++              Stay connected, keep track of your work, and manage your account with ease.
++            </p>
++          </section>
++          <section className="organization-auth-panel" aria-labelledby="organization-auth-title">
++            <div className="organization-auth-form">
++              {isColiving ? (
++                <a className="organization-auth-mobile-logo" href="https://coliving.com" aria-label="Coliving.com home">
++                  <img src={colivingWordmark} alt="Coliving.com" />
++                </a>
++              ) : <PaperclipLockup className="organization-auth-mobile-logo" />}
++              <h1 id="organization-auth-title" className="organization-auth-title">Log in to Paperclip</h1>
++              <p className="organization-auth-description">
++                Use your {isColiving ? "Coliving.com" : "organization"} account to continue.
++              </p>
++              {(error || searchParams.has("error")) && (
++                <p role="alert" className="text-xs text-destructive">
++                  {error || "Unable to sign in. Check that your organization account has access."}
++                </p>
++              )}
++              <Button className="organization-auth-button" onClick={async () => {
++                try {
++                  const response = await fetch("/api/auth/sign-in/social", {
++                    method: "POST", headers: { "Content-Type": "application/json" }, credentials: "include",
++                    body: JSON.stringify({ provider: "organization", callbackURL: nextPath }),
++                  });
++                  const result = await response.json();
++                  if (!response.ok || typeof result.url !== "string") throw new Error("Unable to start sign-in.");
++                  window.location.assign(result.url);
++                } catch {
++                  setError("Unable to start sign-in. Please try again.");
++                }
++              }}>Log in with {healthQuery.data.externalOidcLabel || "organization"}</Button>
++            </div>
++          </section>
+@@ -139 +172 @@ export function AuthPage() {
+-      </div>
++      </main>
+diff --git a/ui/src/pages/organization-auth.css b/ui/src/pages/organization-auth.css
+new file mode 100644
+index 000000000..ba9a6cbd3
+--- /dev/null
++++ b/ui/src/pages/organization-auth.css
+@@ -0,0 +1,24 @@
++.organization-auth { min-height: 100svh; display: flex; background: var(--background); color: var(--foreground); }
++.organization-auth-grid { flex: 1; display: grid; width: min(100%, 90rem); margin: auto; padding: 3rem; gap: 4rem; grid-template-columns: 1.1fr 1fr; align-content: center; align-items: center; }
++.organization-auth-story { min-height: 36rem; align-self: stretch; display: flex; flex-direction: column; justify-content: center; background: var(--muted); border-radius: var(--radius-xl); padding: clamp(2rem, 5vw, 5rem); }
++.organization-auth-logo, .organization-auth-mobile-logo { display: inline-block; width: 9rem; }
++.organization-auth-logo { align-self: flex-start; margin-bottom: 3rem; }
++.organization-auth-logo img, .organization-auth-mobile-logo img { display: block; width: 100%; height: auto; }
++.organization-auth-mobile-logo { display: none; }
++.organization-auth-eyebrow { color: var(--muted-foreground); font-size: .75rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
++.organization-auth-headline { margin: 1.5rem 0 0; font-size: clamp(2.75rem, 5vw, 4.75rem); font-weight: 500; letter-spacing: -.04em; line-height: 1.05; max-width: 9em; }
++.organization-auth-headline em { font-family: Georgia, serif; font-weight: 400; }
++.organization-auth-lead { margin-top: 1.5rem; color: var(--muted-foreground); font-size: 1.125rem; line-height: 1.7; max-width: 30rem; }
++.organization-auth-panel { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: 3rem 2rem; }
++.organization-auth-form { width: 100%; max-width: 26rem; margin: auto; }
++.organization-auth-title { margin: 0; font-size: 1.875rem; line-height: 1.15; letter-spacing: -.01em; font-weight: 500; }
++.organization-auth-description { color: var(--muted-foreground); font-size: 1rem; line-height: 1.6; margin: 1rem 0 2rem; }
++.organization-auth-button { width: 100%; min-height: 3rem; border-radius: 999px; font-weight: 600; }
++.organization-auth-logo:focus-visible, .organization-auth-mobile-logo:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
++.dark .organization-auth-logo img, .dark .organization-auth-mobile-logo img { filter: invert(1); }
++@media (max-width: 1023px) {
++  .organization-auth-grid { display: flex; padding: 0; }
++  .organization-auth-story { display: none; }
++  .organization-auth-panel { flex: 1; min-height: 100svh; display: flex; align-items: center; border: 0; border-radius: 0; padding: 2rem 1.5rem; }
++  .organization-auth-mobile-logo { display: inline-block; margin-bottom: 2.5rem; }
++}
+diff --git a/ui/src/components/CloudAccessGate.tsx b/ui/src/components/CloudAccessGate.tsx
+index d6e8a85aa..9c8064e55 100644
+--- a/ui/src/components/CloudAccessGate.tsx
++++ b/ui/src/components/CloudAccessGate.tsx
+@@ -220 +220 @@ export function CloudAccessGate({ allowMembershipRequest = false }: { allowMembe
+-    const next = encodeURIComponent(`${location.pathname}${location.search}`);
++    const next = encodeURIComponent(`${location.pathname}${location.search}${location.hash}`);
