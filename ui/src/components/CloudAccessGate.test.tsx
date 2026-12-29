@@ -312,6 +312,6 @@ describe("CloudAccessGate restart recovery", () => {
     await flushReact();
     expect(container.querySelector("textarea")).toBeNull();
     expect(container.querySelector("[data-redirect]")?.getAttribute("data-redirect"))
-      .toBe("/auth?next=%2FCON%2Fagents%2Fconan%2Finstructions%3Ftab%3Dedit");
+      .toBe("/auth?next=%2FCON%2Fagents%2Fconan%2Finstructions%3Ftab%3Dedit%23draft");
   });
 });

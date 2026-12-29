@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChartNoAxesCombined } from "lucide-react";
 import type { Department, DepartmentReport } from "@paperclipai/shared";
 import { departmentsApi } from "@/api/departments";
+import { isTransientError } from "@/api/errors";
 import { QueryErrorState } from "@/components/QueryView";
 import { WorkspacePageHeader } from "@/components/TaskWorkspaceToolbar";
 import { Input } from "@/components/ui/input";
@@ -48,7 +49,7 @@ export function DepartmentReports({ companyId, department }: { companyId: string
     enabled: !invalidRange,
     gcTime: 0,
   });
-  const people = query.data?.people;
+  const people = query.error && !isTransientError(query.error) ? undefined : query.data?.people;
   const totals = people?.reduce(({ open, blocked, completed }, person) => ({
     open: open + person.open, blocked: blocked + person.blocked, completed: completed + person.completed,
   }), { open: 0, blocked: 0, completed: 0 });
@@ -71,9 +72,7 @@ export function DepartmentReports({ companyId, department }: { companyId: string
           ? <p role="alert" className="text-sm text-destructive sm:col-span-2">Choose an end date on or after the start date.</p>
           : <p className="text-sm text-muted-foreground sm:col-span-2">Dates apply to completions in UTC. Open and blocked counts show the current workload.</p>}
       </section>
-      {!invalidRange && (query.isError
-        ? <QueryErrorState error={query.error} action="load reports" onRetry={() => void query.refetch()} retrying={query.isFetching} />
-        : people && totals ? (
+      {!invalidRange && (people && totals ? (
           <>
             <dl className="grid gap-3 sm:grid-cols-3">
               {([
@@ -132,7 +131,8 @@ export function DepartmentReports({ companyId, department }: { companyId: string
               )}
             </section>
           </>
-        ) : <p role="status" className="text-sm text-muted-foreground">Loading reports…</p>)}
+        ) : query.error ? <QueryErrorState error={query.error} action="load reports" onRetry={() => void query.refetch()} retrying={query.isFetching} />
+          : <p role="status" className="text-sm text-muted-foreground">Loading reports…</p>)}
     </div>
   );
 }
