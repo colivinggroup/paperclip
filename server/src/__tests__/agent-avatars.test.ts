@@ -149,21 +149,24 @@ describe("on-demand agent avatars", () => {
   }, 20_000);
   it("serves Slack exports on the Paperclip dark-mode color in a separate cache", async () => {
     const css = await readFile(new URL("../../../ui/src/index.css", import.meta.url), "utf8");
-    const lightness = Number(css.match(/\.dark\s*\{\s*--background:\s*oklch\(([\d.]+) 0 0\)/)?.[1]);
-    // Neutral OKLCH converts to equal sRGB channels; PNG rounds to 8-bit color.
-    const linear = lightness ** 3;
-    const channel = Math.round((linear <= 0.0031308 ? 12.92 * linear : 1.055 * linear ** (1 / 2.4) - 0.055) * 255);
-    expect(PAPERCLIP_DARK_AVATAR_BACKGROUND).toBe(`#${channel.toString(16).padStart(2, "0").repeat(3)}`);
+    const background = css.match(/\.dark\s*\{\s*--background:\s*(#[0-9a-f]{6})/i)?.[1];
+    expect(background).toBeDefined();
+    expect(PAPERCLIP_DARK_AVATAR_BACKGROUND).toBe(background);
+    const channels = [1, 3, 5].map(offset => parseInt(background!.slice(offset, offset + 2), 16));
     const service = createAgentAvatarService(await storage()); cleanups.push(() => service.close());
     const url = await serve(service);
     const clear = await fetch(url + "?size=512&scale=1");
-    const dark = await fetch(url + "?size=512&scale=1&background=paperclip-dark");
+    const legacy = await fetch(url + "?size=512&scale=1&background=paperclip-dark");
+    const dark = await fetch(url + "?size=512&scale=1&background=paperclip-dark&v=2");
     expect(dark.status).toBe(200);
     expect(dark.headers.get("etag")).not.toBe(clear.headers.get("etag"));
     const clearPixels = await sharp(Buffer.from(await clear.arrayBuffer())).ensureAlpha().raw().toBuffer();
     const darkPixels = await sharp(Buffer.from(await dark.arrayBuffer())).ensureAlpha().raw().toBuffer();
+    const legacyPixels = await sharp(Buffer.from(await legacy.arrayBuffer())).ensureAlpha().raw().toBuffer();
     expect(Array.from(clearPixels.subarray(0, 4))).toEqual([0, 0, 0, 0]);
-    expect(Array.from(darkPixels.subarray(0, 4))).toEqual([channel, channel, channel, 255]);
+    expect(Array.from(darkPixels.subarray(0, 4))).toEqual([...channels, 255]);
+    expect(Array.from(legacyPixels.subarray(0, 4))).toEqual([23, 23, 23, 255]);
+    expect(avatarCacheKey({ ...request, background: "paperclip-dark", backgroundVersion: 2 })).not.toBe(avatarCacheKey({ ...request, background: "paperclip-dark" }));
     expect(avatarCacheKey({ ...request, background: "paperclip-dark" })).not.toBe(avatarCacheKey(request));
     const invalid = await fetch(url + "?background=white");
     expect(invalid.status).toBe(400); await invalid.text();
@@ -178,7 +181,7 @@ describe("on-demand agent avatars", () => {
     await first.arrayBuffer();
     const second = await fetch(url + "?size=24&scale=2", { headers: { "If-None-Match": first.headers.get("etag")! } });
     expect(second.status).toBe(304);
-    for (const suffix of ["?size=99999", "?scale=3", "?color=red", "?size=24&size=32", "?view=invalid"]) {
+    for (const suffix of ["?size=99999", "?scale=3", "?color=red", "?size=24&size=32", "?view=invalid", "?v=3"]) {
       const invalid = await fetch(url + suffix); expect(invalid.status).toBe(400); await invalid.text();
     }
     expect(render).toHaveBeenCalledTimes(1);

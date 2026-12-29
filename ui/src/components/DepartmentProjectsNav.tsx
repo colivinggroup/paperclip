@@ -4,7 +4,7 @@ import { ChevronDown, ChevronRight, Lock, Plus } from "lucide-react";
 import { departmentProjectTemplateSchema, type DepartmentProjectInput } from "@paperclipai/shared";
 import { useCompany } from "@/context/CompanyContext";
 import { departmentsApi } from "@/api/departments";
-import { describeError } from "@/api/errors";
+import { describeError, isTransientError } from "@/api/errors";
 import { useNavigate } from "@/lib/router";
 import { queryKeys } from "@/lib/queryKeys";
 import { departmentProjectsKey, useDepartmentProjects } from "@/hooks/useDepartmentProjects";
@@ -40,9 +40,10 @@ export function DepartmentProjectsNav({ base, companyId, departmentId, departmen
   const [open, setOpen] = useState(false);
   const [projectsExpanded, setProjectsExpanded] = useState(true);
   const projectsId = useId();
-  const projects = query.data?.projects ?? [];
+  const visibleData = query.error && !isTransientError(query.error) ? undefined : query.data;
+  const projects = visibleData?.projects ?? [];
   const Chevron = projectsExpanded ? ChevronDown : ChevronRight;
-  const template = query.data?.canCreateBatch && configuredTemplate
+  const template = visibleData?.canCreateBatch && configuredTemplate
     && configuredTemplate.companyPrefix.toUpperCase() === selectedCompany?.issuePrefix.toUpperCase()
     && configuredTemplate.departmentSlug === departmentSlug ? configuredTemplate : undefined;
 
@@ -50,7 +51,7 @@ export function DepartmentProjectsNav({ base, companyId, departmentId, departmen
     <section aria-label="Department projects" className="mt-2 grid gap-1">
       <div className="flex min-h-7 items-center gap-1 px-4">
         <h3 className="mr-auto text-xs font-medium uppercase tracking-wide text-muted-foreground">Projects</h3>
-        {query.data?.canCreate && <Button type="button" size="icon-sm" variant="ghost" aria-label="Add project"
+        {visibleData?.canCreate && <Button type="button" size="icon-sm" variant="ghost" aria-label="Add project"
           onClick={() => setOpen(true)}><Plus className="size-4" /></Button>}
         {projects.length > 0 && (
           <Button type="button" size="icon-sm" variant="ghost"
@@ -69,8 +70,8 @@ export function DepartmentProjectsNav({ base, companyId, departmentId, departmen
             trailing={project.visibility === "private" && <Lock className="size-3 text-muted-foreground" aria-label="Private project" />} />
         ))}
       </div>
-      {query.isError && <Button type="button" variant="ghost" size="sm" onClick={() => void query.refetch()}>Retry projects</Button>}
-      {open && query.data?.canCreate && <NewDepartmentProject companyId={companyId} departmentId={departmentId}
+      {!visibleData && query.error && <Button type="button" variant="ghost" size="sm" onClick={() => void query.refetch()}>Retry projects</Button>}
+      {open && visibleData?.canCreate && <NewDepartmentProject companyId={companyId} departmentId={departmentId}
         base={base} template={template} close={() => setOpen(false)} />}
     </section>
   );

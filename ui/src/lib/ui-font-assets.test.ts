@@ -7,7 +7,7 @@ const uiRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..
 const fontDir = path.join(uiRoot, "public", "fonts");
 const cssPath = path.join(uiRoot, "src", "index.css");
 
-const fontFiles = ["InterVariable.woff2", "InterVariable-Italic.woff2", "PaperMono-Variable.woff2"];
+const fontFiles = ["InterVariable.woff2", "InterVariable-Italic.woff2", "PaperMono-Variable.woff2", "DM-Sans-Variable.woff2", "Manrope-Variable.woff2"];
 
 describe("bundled UI font assets", () => {
   it("ships the variable font files used by the CSS", () => {
@@ -21,7 +21,8 @@ describe("bundled UI font assets", () => {
       expect(css).toContain(`url("/fonts/${fileName}")`);
     }
 
-    expect(css).toContain('--font-sans: "InterVariable"');
+    expect(css).toContain('--font-sans: "DM Sans", "InterVariable"');
+    expect(css).toContain('--font-heading: Manrope, var(--font-sans)');
   });
 
   it("includes redistribution notice text for the bundled Inter files", () => {

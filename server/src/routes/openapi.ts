@@ -1,3 +1,4 @@
+import { departmentInputSchema, departmentUpdateSchema, departmentProjectInputSchema, departmentProjectBatchSchema, departmentDailyTaskActionSchema } from "@paperclipai/shared";
 import { createAgentSetupProgressSchema, createComputerFileUploadSessionSchema, setAgentSetupChecklistSchema, updateAgentSetupItemSchema, finishAgentSetupSchema } from "@paperclipai/shared";
 import {
   agentIdentityPolicySchema,
@@ -1505,7 +1506,22 @@ const mcpSkillsBoardOperations = [
   ["post", "/api/companies/{companyId}/mcp-skills/{skillId}/decline", "Decline or turn off a connected app skill", undefined],
 ] as const;
 
+const departmentOperations = [
+  { method: "get", path: "/api/companies/{companyId}/departments", summary: "List visible departments" },
+  { method: "post", path: "/api/companies/{companyId}/departments", summary: "Create a department", body: departmentInputSchema, status: 201 },
+  { method: "put", path: "/api/companies/{companyId}/departments/{id}", summary: "Update a department", body: departmentUpdateSchema },
+  { method: "get", path: "/api/companies/{companyId}/departments/{id}/report", summary: "Read a department report", query: z.object({ from: z.iso.date().optional(), through: z.iso.date().optional() }) },
+  { method: "get", path: "/api/companies/{companyId}/departments/{id}/daily-tasks", summary: "Read daily tasks", query: z.object({ day: z.iso.date().optional() }) },
+  { method: "post", path: "/api/companies/{companyId}/departments/{id}/daily-tasks", summary: "Update a daily task", body: departmentDailyTaskActionSchema, status: 204 },
+  { method: "get", path: "/api/companies/{companyId}/departments/{id}/projects", summary: "List department projects" },
+  { method: "post", path: "/api/companies/{companyId}/departments/{id}/projects", summary: "Create a department project", body: departmentProjectInputSchema, status: 201 },
+  { method: "post", path: "/api/companies/{companyId}/departments/{id}/projects/batch", summary: "Create department projects from a template", body: departmentProjectBatchSchema },
+] as const;
+
 const BOARD_ONLY_OPERATIONS = new Set([
+  ...departmentOperations.map(({ method, path }) => `${method.toUpperCase()} ${path}`),
+  "GET /api/companies/{companyId}/approvals/external-human-review",
+  "GET /api/companies/{companyId}/members/{memberId}/preview",
   // Workload identity status and key rotation are board-only (assertBoard in routes/workload-identity.ts).
   "GET /api/companies/{companyId}/workload-identity",
   "POST /api/companies/{companyId}/workload-identity/rotation",
@@ -1923,7 +1939,7 @@ function applyDocumentFixups(document: any): any {
                 ? { actor: "board_or_agent" }
                 : { actor: "public" };
 
-      if (isVoiceSessionOperation(path)) {
+      if (isVoiceSessionOperation(path) || (method === "get" && path === "/api/companies/{companyId}/members/{memberId}/preview")) {
         operation.security = [{[BOARD_SESSION_AUTH_SCHEME]: []}];
         operation["x-paperclip-authorization"] = {actor: "board", sessionBound: true};
       }
@@ -1950,6 +1966,25 @@ function applyDocumentFixups(document: any): any {
 
   return document;
 }
+
+// Board-only department operations check active membership and, where applicable,
+// owner, manager, or team membership. Member preview requires manage-permissions.
+for (const operation of departmentOperations) {
+  registerCurrentRoute({
+    ...operation,
+    tags: ["departments"],
+    description: "Requires a board session and appropriate active company and department membership.",
+    responses: {
+      [("status" in operation && operation.status) || 200]: "status" in operation && operation.status === 204 ? { description: "Daily task updated" } : r.ok(),
+      400: r.badRequest, 401: r.unauthorized, 403: r.forbidden, 404: r.notFound, 409: r.conflict,
+    },
+  });
+}
+registerCurrentRoute({ method: "get", path: "/api/companies/{companyId}/approvals/external-human-review", tags: ["approvals"],
+  summary: "Read the external human review policy", description: "Requires board access and approval access for the company." });
+registerCurrentRoute({ method: "get", path: "/api/companies/{companyId}/members/{memberId}/preview", tags: ["access"],
+  summary: "Preview a member's shared tasks", description: "Requires a signed-in organization administrator with users:manage_permissions.",
+  query: z.object({ departmentId: z.uuid().optional(), view: z.enum(["all", "inbox", "mine"]).optional() }) });
 
 // ─── Health ──────────────────────────────────────────────────────────────────
 
@@ -3510,6 +3545,7 @@ registry.registerPath({
       size: z.enum(AGENT_AVATAR_SIZES.map(String)).optional().default("512"),
       scale: z.enum(["1", "2"]).optional().default("1"),
       background: z.enum(["transparent", "paperclip-dark"]).optional().default("transparent"),
+      v: z.literal("2").optional().describe("Dark-background cache version"),
       view: z.enum(["front", "portrait"]).optional().default("front"),
     }).strict(),
   },

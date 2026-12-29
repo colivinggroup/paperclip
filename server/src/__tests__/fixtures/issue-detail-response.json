@@ -6,6 +6,7 @@
   "conversationState": null,
   "conversationSessionGeneration": 0,
   "conversationBoundaryCommentId": null,
+  "departmentId": null,
   "projectId": "<id:2>",
   "channelId": null,
   "projectWorkspaceId": null,
