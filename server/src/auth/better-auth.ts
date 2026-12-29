@@ -1,6 +1,7 @@
 import type { Request, RequestHandler } from "express";
 import type { IncomingHttpHeaders } from "node:http";
 import { betterAuth, type Auth } from "better-auth";
+import { bindExternalOidcSession, externalOidcConfig, externalOidcPlugin, externalOidcSessionHook, type ExternalOidcSecret } from "./external-oidc.js";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { toNodeHandler } from "better-auth/node";
 import type { Db } from "@paperclipai/db";
@@ -30,7 +31,7 @@ export type BetterAuthSessionUser = {
 };
 
 export type BetterAuthSessionResult = {
-  session: { id: string; userId: string } | null;
+  session: { id: string; userId: string; createdAt?: Date | string } | null;
   user: BetterAuthSessionUser | null;
 };
 
@@ -44,7 +45,7 @@ type BetterAuthSessionResolver = {
   api?: BetterAuthGetSessionApi;
 };
 
-type BetterAuthInstance = BetterAuthHandlerTarget & BetterAuthSessionResolver;
+type BetterAuthInstance = BetterAuthHandlerTarget & BetterAuthSessionResolver & { $context: Promise<{ secretConfig: ExternalOidcSecret }> };
 
 const AUTH_COOKIE_PREFIX_FALLBACK = "default";
 const AUTH_COOKIE_PREFIX_INVALID_SEGMENTS_RE = /[^a-zA-Z0-9_-]+/g;
@@ -262,8 +263,11 @@ export function createBetterAuthInstance(db: Db, config: Config, trustedOrigins:
     publicUrl,
   });
 
+  const externalOidc = externalOidcConfig();
+  if (externalOidc && !baseUrl) throw new Error("External OIDC requires an explicit public auth URL");
   const authConfig = {
     baseURL: baseUrl,
+    ...(externalOidc ? { onAPIError: { errorURL: `${baseUrl}/auth` } } : {}),
     secret,
     trustedOrigins,
     database: drizzleAdapter(db, {
@@ -276,21 +280,25 @@ export function createBetterAuthInstance(db: Db, config: Config, trustedOrigins:
       },
     }),
     account: {
+      ...(externalOidc ? { encryptOAuthTokens: true } : {}),
       additionalFields: {
         issuer: { type: "string" as const, required: false, input: false, returned: false },
       },
     },
     databaseHooks: {
+      ...(externalOidc ? { session: { create: { before: async (_session: unknown, context: { path?: string; params?: Record<string, string | undefined> } | null) => {
+        if (!externalOidcSessionHook(context?.path, context?.params?.id)) return false as const;
+      }, after: async (session: { id: string; userId: string; expiresAt: Date }) => { await bindExternalOidcSession(db, session); } } } } : {}),
       account: {
         create: {
           before: async (account: { providerId: string; issuer?: unknown }) => ({
-            data: { ...account, issuer: legacyAccountIssuerForCreate(account) },
+            data: { ...account, issuer: externalOidc && account.providerId === "organization" ? externalOidc.issuer : legacyAccountIssuerForCreate(account) },
           }),
         },
       },
     },
     emailAndPassword: {
-      enabled: true,
+      enabled: !externalOidc,
       requireEmailVerification: false,
       disableSignUp: config.authDisableSignUp,
     },
@@ -303,25 +311,15 @@ export function createBetterAuthInstance(db: Db, config: Config, trustedOrigins:
     // Registered only for a managed workspace instance: the plugin is what makes
     // `Open workspace` password-independent, and a control-plane instance that
     // was never handed a workspace key must not expose the exchange at all.
-    ...(resolveWorkspaceHandoffIdentity(config)
-      ? {
-          plugins: [
-            workspaceLoginHandoffPlugin({
-              db,
-              // Re-resolved per exchange so a hot restart cannot keep validating
-              // against an origin the control plane has since republished.
-              resolveExpectedIdentity: () =>
-                resolveWorkspaceHandoffIdentity(config) ?? {
-                  key: null,
-                  instanceId: null,
-                  executionWorkspaceId: null,
-                  companyId: null,
-                  origin: null,
-                },
-            }),
-          ],
-        }
-      : {}),
+    plugins: [
+      ...(externalOidc ? [externalOidcPlugin(externalOidc, db)] : []),
+      ...(resolveWorkspaceHandoffIdentity(config) && !externalOidc ? [workspaceLoginHandoffPlugin({
+        db,
+        resolveExpectedIdentity: () => resolveWorkspaceHandoffIdentity(config) ?? {
+          key: null, instanceId: null, executionWorkspaceId: null, companyId: null, origin: null,
+        },
+      })] : []),
+    ],
   };
 
   if (!baseUrl) {
@@ -353,6 +351,7 @@ export function createBetterAuthInstance(db: Db, config: Config, trustedOrigins:
   };
 
   return {
+    $context: defaultAuth.$context,
     handler: (request) => {
       const auth = shouldDisableSecureAuthCookies({
         ...cookieSecurityInput,
@@ -392,11 +391,11 @@ export async function resolveBetterAuthSessionFromHeaders(
   if (!sessionValue || typeof sessionValue !== "object") return null;
 
   const value = sessionValue as {
-    session?: { id?: string; userId?: string } | null;
+    session?: { id?: string; userId?: string; createdAt?: Date | string } | null;
     user?: { id?: string; email?: string | null; name?: string | null } | null;
   };
   const session = value.session?.id && value.session.userId
-    ? { id: value.session.id, userId: value.session.userId }
+    ? { id: value.session.id, userId: value.session.userId, ...(value.session.createdAt ? { createdAt: value.session.createdAt } : {}) }
     : null;
   const user = value.user?.id
     ? {

@@ -78,6 +78,21 @@ function hashToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
 
+export function coalesceLiveSessionChecks(check: () => Promise<boolean>, now: () => number = Date.now) {
+  let pending: Promise<boolean> | null = null;
+  let validUntil = 0;
+  return async (): Promise<boolean> => {
+    if (now() < validUntil) return true;
+    if (!pending) {
+      pending = check().catch(() => false).then(valid => {
+        if (valid) validUntil = now() + 1000;
+        return valid;
+      }).finally(() => { pending = null; });
+    }
+    return pending;
+  };
+}
+
 function isWritableUpgradeSocket(socket: Duplex) {
   const maybeWritableState = socket as Duplex & { writable?: boolean; writableEnded?: boolean; writableDestroyed?: boolean };
   return !socket.destroyed && maybeWritableState.writable !== false && !maybeWritableState.writableEnded && !maybeWritableState.writableDestroyed;
@@ -171,7 +186,7 @@ async function authorizeUpgrade(
     // cloud actor is authoritative: authorize against its membership scope.
     // Absent/invalid cloud headers fall through to the session path, so
     // self-hosted behavior is unchanged.
-    if (opts.resolveCloudActor) {
+    if (opts.resolveCloudActor && process.env.PAPERCLIP_OIDC_ENABLED !== "true") {
       const cloudActor = await opts.resolveCloudActor(req);
       if (cloudActor) {
         if (!cloudActor.companyIds.includes(companyId)) return null;
@@ -286,7 +301,17 @@ export function setupLiveEventsWebSocketServer(
     }
 
     const access = authorizationService(db);
+    const sessionStillAllowed = coalesceLiveSessionChecks(async () => {
+      const session = await opts.resolveSessionFromHeaders?.(headersFromIncomingMessage(req));
+      return !!session?.user?.id && session.user.id === context!.actor.userId;
+    });
     async function visibleEvent(event: LiveEvent, reads: LiveDeliveryReads): Promise<LiveEvent | null> {
+      if (process.env.PAPERCLIP_OIDC_ENABLED === "true" && context!.actor.source === "session") {
+        if (!(await sessionStillAllowed())) {
+          socket.close(1008, "session unavailable");
+          return null;
+        }
+      }
       if (event.payload.entityType === "case") return null;
       if (event.type === "activity.logged" && String(event.payload.action ?? "").startsWith("recent_tasks.")) {
         // Recents receipts are personal: only the owner's connections receive

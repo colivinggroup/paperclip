@@ -328,3 +328,44 @@ future public-hosted setup design explicitly changes this policy.
 - implementation plan: `doc/plans/2026-02-23-deployment-auth-mode-consolidation.md`
 - operator workflows: `doc/DEVELOPING.md` and `doc/CLI.md`
 - invite/join state map: `doc/spec/invite-flow.md`
+
+## External OIDC-only browser sign-in
+
+An authenticated deployment may require a configured OpenID Connect provider for
+browser sign-in. Set `PAPERCLIP_OIDC_ENABLED=true` only after all of these values
+are configured together:
+
+- `PAPERCLIP_OIDC_ISSUER`: the exact HTTPS issuer origin.
+- `PAPERCLIP_OIDC_CLIENT_ID` and `PAPERCLIP_OIDC_CLIENT_SECRET`: a confidential
+  authorization-code client registered with callback
+  `/api/auth/callback/organization` on the public Paperclip origin.
+- `PAPERCLIP_OIDC_USERINFO_URL`: the HTTPS user-info endpoint on the issuer origin.
+- `PAPERCLIP_OIDC_ACCESS_CHECK_URL`: an HTTPS endpoint on that origin which
+  validates the bearer token and returns `{ "sub": "..." }` only while the
+  subject may access the deployment.
+- `PAPERCLIP_OIDC_SCOPES`: space-separated scopes including `openid`, `profile`
+  and `email`, plus any scope required by the access-check endpoint.
+- `PAPERCLIP_OIDC_SESSION_CUTOFF`: an ISO 8601 timestamp at the cutover; browser
+  sessions created before it are denied. `PAPERCLIP_OIDC_LABEL` is an optional
+  sign-in button label.
+
+This mode disables password sign-in, public credential sign-up, and unrelated
+Better Auth endpoints. OAuth sign-in requires an explicitly provisioned
+provider-subject link to an existing user. It does
+not create or match accounts by email or name.
+Provider access and refresh tokens are encrypted using Better Auth's configured
+secret and key rotation. Each session is bound to its own token version. Each
+browser request checks current access; live events coalesce checks for at most
+one second. The check fails closed when the issuer is unavailable or the token
+expires; the provider must return a token expiry and the person must sign in
+again after expiry. Machine credentials keep
+their existing authorization path. This mode is independent of company
+membership and does not grant new company or instance roles.
+
+Prepare and test the issuer, callback, role policy, account mapping and an
+operator recovery path before switching production to OIDC-only mode. Deploy
+and verify the issuer first. Configure all settings together and use a fresh
+cutoff at the cutover. Do not rely on a hidden sign-up link as an enforcement
+control. Existing browser sessions will be invalidated for access; communicate
+the cutover to affected users. Rollback must restore the previous auth settings
+and be reviewed against the deployment's registration policy.

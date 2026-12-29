@@ -168,6 +168,21 @@ describe("resolveCloudTenantActor (shared-pool hardening)", () => {
     delete process.env.PAPERCLIP_MANAGED_CONFIG;
   });
 
+  it("does not accept cloud actor headers when external OIDC is required", async () => {
+    vi.stubEnv("PAPERCLIP_OIDC_ENABLED", "true");
+    try {
+      const { db, insertedTables } = createFakeDb();
+      const app = express();
+      app.use(actorMiddleware(db, { deploymentMode: "authenticated", resolveSession: async () => null }));
+      app.get("/actor", (req, res) => res.json({ source: req.actor.source }));
+      const response = await request(app).get("/actor").set(VALID_HEADERS);
+      expect(response.body.source).toBe("none");
+      expect(insertedTables).toHaveLength(0);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("does not grant instance admin by default (flag off)", async () => {
     const { db, insertedTables } = createFakeDb();
     const actor = await resolveCloudTenantActor(db, fakeReq(VALID_HEADERS));

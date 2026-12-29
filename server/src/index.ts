@@ -796,6 +796,9 @@ async function startServerWithDatabaseTeardown(
   // Auth, routes, or child-runtime configuration capture any public URL.
   const restoredCloudRuntimeIdentity = await initializeCloudRuntimeIdentity(db as any);
   if (restoredCloudRuntimeIdentity) config = loadConfig();
+  if (process.env.PAPERCLIP_OIDC_ENABLED === "true" && config.deploymentMode !== "authenticated") {
+    throw new Error("External OIDC requires authenticated deployment mode");
+  }
   if (isCloudManagedInstance()) initializeRuntimeConfigConsumers(config);
 
   // The volume-free data gate can refuse to start. Its inputs are the migrated
@@ -904,8 +907,14 @@ async function startServerWithDatabaseTeardown(
     );
     const auth = createBetterAuthInstance(db as any, config, effectiveTrustedOrigins);
     betterAuthHandler = createBetterAuthHandler(auth);
-    resolveSession = (req) => resolveBetterAuthSession(auth, req);
-    resolveSessionFromHeaders = (headers) => resolveBetterAuthSessionFromHeaders(auth, headers);
+    const { externalOidcConfig, externalOidcSessionAllowed } = await import("./auth/external-oidc.js");
+    const externalOidc = externalOidcConfig();
+    const authorizeSession = async (session: Awaited<ReturnType<typeof resolveBetterAuthSessionFromHeaders>>) => {
+      if (externalOidc && (!session?.session || !(await externalOidcSessionAllowed(db, externalOidc, session.session, (await auth.$context).secretConfig)))) return null;
+      return session;
+    };
+    resolveSessionFromHeaders = async (headers) => authorizeSession(await resolveBetterAuthSessionFromHeaders(auth, headers));
+    resolveSession = async (req) => authorizeSession(await resolveBetterAuthSession(auth, req));
     await initializeBoardClaimChallenge(db as any, { deploymentMode: config.deploymentMode });
     authReady = true;
   }

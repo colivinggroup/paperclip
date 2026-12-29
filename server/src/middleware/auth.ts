@@ -318,7 +318,7 @@ export function actorMiddleware(db: Db, opts: ActorMiddlewareOptions): RequestHa
 
     if (!hasBearerCredentials) {
       if (opts.deploymentMode === "authenticated" && opts.resolveSession) {
-        const cloudTenantActor = await resolveCloudTenantActor(db, req);
+        const cloudTenantActor = process.env.PAPERCLIP_OIDC_ENABLED === "true" ? null : await resolveCloudTenantActor(db, req);
         if (cloudTenantActor) {
           req.actor = {
             ...cloudTenantActor,
