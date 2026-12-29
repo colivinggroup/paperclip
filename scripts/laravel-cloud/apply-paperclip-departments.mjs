@@ -4,6 +4,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync 
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { oidcOverlayFiles } from "./apply-paperclip-oidc.mjs";
 
 const version = "2026.1207.0";
 const artifact = `./paperclip-${version}-departments`;
@@ -36,7 +37,10 @@ export function installDepartments(serverRoot) {
     return path.join(packages[name], ...parts);
   };
   const files = Object.entries(manifest.files);
-  if (files.every(([name, hashes]) => digest(destination(name)) === hashes.patched)) {
+  const oidcFiles = oidcOverlayFiles();
+  const oidcInstalled = Object.entries(oidcFiles).every(([name, hashes]) => digest(destination(name)) === hashes.patched);
+  if (files.every(([name, hashes]) => digest(destination(name)) === hashes.patched
+    || (oidcInstalled && oidcFiles[name] && digest(destination(name)) === oidcFiles[name].patched))) {
     console.log("The Paperclip department backport is already installed.");
     return;
   }

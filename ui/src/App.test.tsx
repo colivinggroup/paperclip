@@ -177,7 +177,7 @@ describe("CloudAccessGate", () => {
   it("still requires sign-in for the invitation landing page", async () => {
     mockAuthApi.getSession.mockResolvedValue(null);
     const root = renderGate(container, true);
-    await waitForText(container, "Navigate:/auth?next=");
+    await waitForText(container, "Navigate:/login?next=");
     expect(container.textContent).not.toContain("Outlet content");
     unmountRoot(root);
   });

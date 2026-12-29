@@ -54,6 +54,7 @@ vi.mock("./pages/apps/AppsConnect", () => ({ AppsConnect: () => <div>CONNECT_APP
 vi.mock("./pages/AgentChats", () => ({ AgentChats: () => <div>CHATS_PAGE</div> }));
 vi.mock("./pages/Inbox", () => ({ Inbox: () => <div>INBOX_PAGE</div> }));
 vi.mock("./pages/Issues", () => ({ Issues: () => <div>TASKS_PAGE</div> }));
+vi.mock("./pages/Auth", () => ({ AuthPage: () => <div>LOGIN_PAGE</div> }));
 
 const PAP_COMPANY = {
   id: "company-1",
@@ -73,7 +74,7 @@ vi.mock("./context/CompanyContext", () => ({
 
 function LocationProbe() {
   const location = useLocation();
-  return <output data-testid="location">{`${location.pathname}${location.search}`}</output>;
+  return <output data-testid="location">{`${location.pathname}${location.search}${location.hash}`}</output>;
 }
 
 async function renderAppAt(container: HTMLElement, path: string) {
@@ -105,6 +106,13 @@ describe("App deep-link routing for links written outside the app", () => {
     container.remove();
     document.body.innerHTML = "";
     vi.clearAllMocks();
+  });
+
+  it("moves old auth links to login while retaining their return destination", async () => {
+    const root = await renderAppAt(container, "/auth?next=%2FCOL%2Fissues%2FCOL-1%23comment#section");
+    await vi.waitFor(() => expect(container.textContent).toContain("LOGIN_PAGE"));
+    expect(currentLocation(container)).toBe("/login?next=%2FCOL%2Fissues%2FCOL-1%23comment#section");
+    flushSync(() => root.unmount());
   });
 
   it.each([

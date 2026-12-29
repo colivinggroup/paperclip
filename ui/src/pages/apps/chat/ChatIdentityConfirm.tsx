@@ -58,7 +58,7 @@ export function ChatIdentityConfirm() {
     );
   }
   if (health.isSuccess && !local && session.isSuccess && !session.data) {
-    return <Navigate to={`/auth?next=${encodeURIComponent(`/chat-identity/confirm?token=${token}`)}`} replace />;
+    return <Navigate to={`/login?next=${encodeURIComponent(`/chat-identity/confirm?token=${token}`)}`} replace />;
   }
   // The server rejects a bad, expired, used, or foreign link with a client
   // error; an outage or server fault is not a verdict on the link.

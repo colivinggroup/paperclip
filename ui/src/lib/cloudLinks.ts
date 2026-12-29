@@ -35,7 +35,7 @@ export function tenantSignInReturnPath(path: string): string {
   if (!path.startsWith("/") || path.startsWith("//") || /[\\\x00-\x20]/.test(path)) return "/";
   const url = new URL(path, "https://tenant.invalid");
   if (url.pathname.startsWith("//")) return "/";
-  if (url.pathname.replace(/\/+$/, "") === "/auth") return "/";
+  if (["/auth", "/login"].includes(url.pathname.replace(/\/+$/, ""))) return "/";
   return `${url.pathname}${url.search}${url.hash}`;
 }
 

@@ -22,6 +22,38 @@ The unified theme and board scrolling update only the browser assets. Verify the
 
 ## Coliving workspace settings
 
+The pinned release installer gives Codex runs with a blank model the Coliving fallback `gpt-6.2-sol`. It uses Medium thinking when the run has no explicit thinking effort. Verify a new Codex agent with the model picker left at **Default** by checking the requested and reported models on a completed run.
+
+The installer also adds the [GPT-6.2 Sol rate](https://developers.openai.com/api/docs/models/gpt-6.2-sol) to the pinned Codex rate card. Before promoting a future fallback model, check a completed API-key run for a numeric estimated cost and `rate_card` provenance.
+
+The deployment compacts repeated automatic retry notices and equivalent automatic recovery records in continuation prompts. It keeps the latest record in each group, records linked to the current request, and all human decisions. The task history stays intact. Verify the retry's `adapter.invoke` prompt metrics and check that the original task can still show its full history.
+
+## External OIDC sign-in
+
+The installer applies the OIDC overlay after the existing approval, department,
+and Codex overlays. It checks the pinned server version and every input and output
+checksum. A partial or unexpected installation fails instead of overwriting it.
+The overlay is inactive until the OIDC settings are configured and enabled.
+The bundled sign-in page uses the Coliving account layout on desktop and mobile.
+
+To rebuild, start with source revision `89c6e38ad182962d6deb99f58580b822131316f2`.
+Apply the department source patch and the approval changes for
+`server/src/services/issue-approvals.ts` and
+`server/src/lib/external-human-review.ts` from PR #1. Then apply
+`paperclip-2026.1207.0-oidc.source.patch` with `git apply --unidiff-zero`. Build shared and database packages,
+the runner, and the server TypeScript output. Build the UI with the Coliving
+settings below. The OIDC archive contains the changed server files and new or
+changed UI files; its manifest records hashes from the existing production
+overlays and the rebuilt output. Re-run the focused OIDC and live-events tests,
+and test the complete installer twice against a clean copy of the pinned package.
+
+Configure the My OAuth client, selected users, provider-subject account links,
+and a recovery path before enabling this overlay. Verify selected-user sign-in,
+non-selected-user denial, old-session denial, public sign-up denial, and the
+existing approval and department workflows after deployment. Restoring the
+previous build removes this overlay; restore the previous authentication settings
+in the same rollback and keep public registration disabled.
+
 Build the overlay UI with these deployment settings. Keep the template file on the deployment side so organizations using the shared application do not receive Coliving's project names.
 
 ```sh

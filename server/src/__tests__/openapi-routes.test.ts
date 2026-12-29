@@ -63,6 +63,7 @@ const apiPrefixes: Record<string, string> = {
   "grok-bot.ts": "/api",
   "decision-queues.ts": "/api",
   "decisions.ts": "/api",
+  "departments.ts": "/api",
   "decision-training.ts": "/api",
   "environments.ts": "/api",
   "execution-workspaces.ts": "/api",
@@ -1572,6 +1573,19 @@ describe("openapi routes", () => {
     const review = spec.paths[root + "reviews/{reviewId}"].get;
     expect(review.parameters.map((param: { name: string }) => param.name)).toEqual(["endpointId", "reviewId"]);
     expect(review.responses["404"]).toBeDefined();
+  });
+
+  it("documents department access and session-only member preview", () => {
+    const { spec } = loadSpecRoutes();
+    const projects = spec.paths["/api/companies/{companyId}/departments/{id}/projects"].post;
+    expect(projects["x-paperclip-authorization"]).toEqual({ actor: "board" });
+    expect(projects.responses["201"]).toBeDefined();
+    expect(projects.requestBody.content["application/json"].schema).toBeDefined();
+    const daily = spec.paths["/api/companies/{companyId}/departments/{id}/daily-tasks"].post;
+    expect(daily.responses["204"]).toBeDefined();
+    const preview = spec.paths["/api/companies/{companyId}/members/{memberId}/preview"].get;
+    expect(preview.security).toEqual([{ BoardSessionAuth: [] }]);
+    expect(preview["x-paperclip-authorization"]).toEqual({ actor: "board", sessionBound: true });
   });
 
   it("documents auth and reviewed response-code invariants", () => {

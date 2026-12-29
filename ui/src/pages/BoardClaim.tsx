@@ -96,7 +96,7 @@ export function BoardClaimPage() {
             Sign in or create an account, then return to this page to claim Instance ownership.
           </p>
           <Button asChild className="mt-4">
-            <Link to={`/auth?next=${encodeURIComponent(currentPath)}`}>Sign in / Create account</Link>
+            <Link to={`/login?next=${encodeURIComponent(currentPath)}`}>Sign in / Create account</Link>
           </Button>
         </Card>
       </div>

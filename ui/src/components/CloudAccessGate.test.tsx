@@ -11,8 +11,9 @@ import { bindConnectivity, createAppQueryClient } from "@/lib/query-client";
 import { queryKeys } from "@/lib/queryKeys";
 import { ApiUnavailableError } from "@/api/response";
 
+const mockLocation = vi.hoisted(() => ({ pathname: "/CON/agents/conan/instructions", search: "?tab=edit", hash: "#draft" }));
 vi.mock("@/lib/router", () => ({
-  useLocation: () => ({ pathname: "/CON/agents/conan/instructions", search: "?tab=edit", hash: "#draft" }),
+  useLocation: () => mockLocation,
   Navigate: ({ to }: { to: string }) => <div data-redirect={to} />,
   Outlet: () => <textarea aria-label="Instructions" defaultValue="Unsaved instructions" />,
 }));
@@ -50,6 +51,7 @@ describe("CloudAccessGate restart recovery", () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
+    Object.assign(mockLocation, { pathname: "/CON/agents/conan/instructions", search: "?tab=edit", hash: "#draft" });
     failingPath = null;
     failure = () => new Response("<!doctype html><h1>Restarting</h1>", { status: 200 });
     fetchMock.mockImplementation(async (path: string) => {
@@ -103,6 +105,28 @@ describe("CloudAccessGate restart recovery", () => {
     await vi.advanceTimersByTimeAsync(16_000);
     await flushReact();
   }
+
+  it("shows the Coliving landing page at the signed-out root without redirecting", async () => {
+    const health = responses["/api/health"];
+    const session = responses["/api/auth/get-session"];
+    responses["/api/health"] = { ...(health as object), externalOidcLabel: "Coliving.com" };
+    responses["/api/auth/get-session"] = null;
+    Object.assign(mockLocation, { pathname: "/", search: "", hash: "" });
+    try {
+      await render();
+      expect(container.querySelector('main img[alt="Coliving.com"]')).not.toBeNull();
+      expect(container.querySelector("[data-redirect]")).toBeNull();
+    } finally {
+      responses["/api/health"] = health;
+      responses["/api/auth/get-session"] = session;
+    }
+  });
+
+  it("opens the normal workspace at the signed-in root", async () => {
+    Object.assign(mockLocation, { pathname: "/", search: "", hash: "" });
+    await render();
+    expect(container.querySelector("textarea")).not.toBeNull();
+  });
 
   it("opens from same-session board access without another startup request", async () => {
     const previous = responses["/api/auth/get-session"];
@@ -312,6 +336,6 @@ describe("CloudAccessGate restart recovery", () => {
     await flushReact();
     expect(container.querySelector("textarea")).toBeNull();
     expect(container.querySelector("[data-redirect]")?.getAttribute("data-redirect"))
-      .toBe("/auth?next=%2FCON%2Fagents%2Fconan%2Finstructions%3Ftab%3Dedit");
+      .toBe("/login?next=%2FCON%2Fagents%2Fconan%2Finstructions%3Ftab%3Dedit%23draft");
   });
 });
