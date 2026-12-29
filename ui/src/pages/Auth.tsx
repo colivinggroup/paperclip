@@ -144,7 +144,7 @@ export function AuthPage() {
                   <img src={colivingWordmark} alt="Coliving.com" />
                 </a>
               ) : <PaperclipLockup className="organization-auth-mobile-logo" />}
-              <h1 id="organization-auth-title" className="organization-auth-title">Log in to Paperclip</h1>
+              <h1 id="organization-auth-title" className="organization-auth-title">Log in</h1>
               <p className="organization-auth-description">
                 Use your {isColiving ? "Coliving.com" : "organization"} account to continue.
               </p>
