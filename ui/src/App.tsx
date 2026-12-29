@@ -807,6 +807,11 @@ function NoCompaniesStartPage() {
   );
 }
 
+function LegacyAuthRedirect() {
+  const { search, hash } = useLocation();
+  return <Navigate to={`/login${search}${hash}`} replace />;
+}
+
 export function App() {
   const { pathname, search } = useLocation();
   const queryClient = useContext(QueryClientContext);
@@ -836,7 +841,8 @@ export function App() {
   const routeTree = (
     <>
         <Route path="oauth-handoff" element={<PaperclipCloudOAuthHandoffPage />} />
-        <Route path="auth" element={<AuthPage />} />
+        <Route path="auth" element={<LegacyAuthRedirect />} />
+        <Route path="login" element={<AuthPage />} />
         <Route path="board-claim/:token" element={<BoardClaimPage />} />
         <Route path="mcp-connect/:id" element={<McpConnectPage />} />
         <Route path="dot-connect/:id" element={<McpConnectPage agentPairingOnly />} />

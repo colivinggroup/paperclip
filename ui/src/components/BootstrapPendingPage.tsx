@@ -127,7 +127,7 @@ export function BootstrapPendingPage({
         </p>
         <div className="mt-5">
           <Button asChild>
-            <Link to="/auth?next=/">Sign in / Create account</Link>
+            <Link to="/login?next=/">Sign in / Create account</Link>
           </Button>
         </div>
         <CliFallback hasActiveInvite={hasActiveInvite} />
@@ -154,7 +154,7 @@ export function BootstrapPendingPage({
       </div>
       <p className="mt-3 text-xs text-muted-foreground">
         Wrong account?{" "}
-        <Link to="/auth?next=/" className="underline underline-offset-2">
+        <Link to="/login?next=/" className="underline underline-offset-2">
           Switch account
         </Link>
         .

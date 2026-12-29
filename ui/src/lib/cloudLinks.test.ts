@@ -11,7 +11,7 @@ describe("cloudLinks", () => {
     },
   );
 
-  it.each(["https://evil.test", "//evil.test", "/\\evil.test", "/\n/evil.test", "/auth?next=/auth", "/auth/", "/a/../auth"])(
+  it.each(["https://evil.test", "//evil.test", "/\\evil.test", "/\n/evil.test", "/auth?next=/auth", "/auth/", "/a/../auth", "/login?next=/login", "/login/", "/a/../login"])(
     "rejects unsafe or recursive return targets: %j", (path) => {
       expect(tenantSignInReturnPath(path)).toBe("/");
     },

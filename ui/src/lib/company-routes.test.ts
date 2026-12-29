@@ -7,6 +7,11 @@ import {
 } from "./company-routes";
 
 describe("company routes", () => {
+  it("keeps login global and preserves its return destination", () => {
+    const path = "/login?next=%2FCOL%2Fissues%2FCOL-1%23comment";
+    expect(extractCompanyPrefixFromPath(path.split("?")[0]!)).toBeNull();
+    expect(applyCompanyPrefix(path, "COL")).toBe(path);
+  });
   it("keeps public Dot consent outside company-prefixed routes", () => {
     const path = `/dot-connect/pcmcp_request_${"a".repeat(43)}`;
     expect(extractCompanyPrefixFromPath(path)).toBeNull();

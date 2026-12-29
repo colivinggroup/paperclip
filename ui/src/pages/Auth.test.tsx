@@ -109,14 +109,14 @@ describe("AuthPage", () => {
     vi.clearAllMocks();
   });
 
-  async function mount(path = "/auth") {
+  async function mount(path = "/login") {
     const { root, queryClient } = renderAuthPage(container);
     await act(async () => {
       root.render(
         <MemoryRouter initialEntries={[path]}>
           <QueryClientProvider client={queryClient}>
             <Routes>
-              <Route path="/auth" element={<AuthPage />} />
+              <Route path="/login" element={<AuthPage />} />
             </Routes>
           </QueryClientProvider>
         </MemoryRouter>,
@@ -142,7 +142,7 @@ describe("AuthPage", () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ error: "unavailable" }), { status: 503 }));
     vi.stubGlobal("fetch", fetchMock);
     try {
-      const { root } = await mount("/auth?next=%2Fdashboard");
+      const { root } = await mount("/login?next=%2Fdashboard");
       const button = Array.from(container.querySelectorAll("button")).find((element) => element.textContent?.includes("Log in with"));
       await act(async () => { button?.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
       await flushReact();
@@ -158,7 +158,7 @@ describe("AuthPage", () => {
 
   it.each(["https://my.paperclip.app", "https://my-staging.paperclip.app"])("recovers Cloud auth through %s without rendering an instance form", async (origin) => {
     healthMock.mockResolvedValue({ cloud: { managed: true, managedBy: "paperclip-cloud", cloudBaseUrl: origin, stackSlug: "team" } });
-    const { root } = await mount("/auth?next=%2FTEST%2Fissues%2FTEST-1%3Ftab%3Dactivity%23comment");
+    const { root } = await mount("/login?next=%2FTEST%2Fissues%2FTEST-1%3Ftab%3Dactivity%23comment");
     await vi.waitFor(() => expect(beginCloudSignInMock).toHaveBeenCalledTimes(1));
     const target = new URL(beginCloudSignInMock.mock.calls[0][0]);
     expect(target.origin).toBe(origin);

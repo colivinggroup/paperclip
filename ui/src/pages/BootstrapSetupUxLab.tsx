@@ -67,7 +67,7 @@ function SignedOutPrivate() {
       </p>
       <div className="mt-5">
         <Button asChild>
-          <a href="/auth?next=/">Sign in / Create account</a>
+          <a href="/login?next=/">Sign in / Create account</a>
         </Button>
       </div>
       <CliFallback hasActiveInvite={false} />
@@ -90,7 +90,7 @@ function SignedInPrivate() {
       </div>
       <p className="mt-3 text-xs text-muted-foreground">
         Wrong account?{" "}
-        <a href="/auth?next=/" className="underline underline-offset-2">
+        <a href="/login?next=/" className="underline underline-offset-2">
           Switch account
         </a>
         .

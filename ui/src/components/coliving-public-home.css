@@ -1,0 +1,12 @@
+.coliving-public-home {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  background: #fff;
+}
+
+.coliving-public-home img {
+  display: block;
+  width: min(280px, 70vw);
+  height: auto;
+}

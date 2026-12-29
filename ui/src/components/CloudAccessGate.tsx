@@ -19,6 +19,8 @@ import { Button } from "@/components/ui/button";
 import { CloudSignIn } from "@/components/CloudSignIn";
 import { useSuppressConnectionBanner } from "@/components/ConnectionStatusBanner";
 import { clearCloudSignInAttempt } from "@/lib/cloud-sign-in";
+import colivingLogo from "@/assets/coliving-os-logo.svg";
+import "./coliving-public-home.css";
 
 /** Poll while the server reports `starting`; outages are polled by `lib/connectivity`. */
 const SERVER_STARTING_POLL_MS = 5_000;
@@ -190,6 +192,11 @@ export function CloudAccessGate({ allowMembershipRequest = false }: { allowMembe
     return <PaperclipLoading />;
   }
 
+  if (isAuthenticatedMode && !isBootstrapPending && !sessionQuery.data
+    && healthQuery.data?.externalOidcLabel === "Coliving.com" && location.pathname === "/") {
+    return <main className="coliving-public-home"><img src={colivingLogo} alt="Coliving.com" width="280" height="70" /></main>;
+  }
+
   if (isAuthenticatedMode && healthQuery.data?.cloud && !sessionQuery.data) {
     return <CloudSignIn cloud={healthQuery.data.cloud} returnTo={`${location.pathname}${location.search}${location.hash}`} />;
   }
@@ -218,7 +225,7 @@ export function CloudAccessGate({ allowMembershipRequest = false }: { allowMembe
 
   if (isAuthenticatedMode && !sessionQuery.data) {
     const next = encodeURIComponent(`${location.pathname}${location.search}${location.hash}`);
-    return <Navigate to={`/auth?next=${next}`} replace />;
+    return <Navigate to={`/login?next=${next}`} replace />;
   }
 
   // Private invitation pages may let signed-in nonmembers request access.

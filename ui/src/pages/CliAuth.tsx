@@ -142,7 +142,7 @@ export function CliAuthPage() {
             Sign in or create an account, then return to this page to approve the CLI access request.
           </p>
           <Button asChild className="mt-4">
-            <Link to={`/auth?next=${encodeURIComponent(currentPath)}`}>Sign in / Create account</Link>
+            <Link to={`/login?next=${encodeURIComponent(currentPath)}`}>Sign in / Create account</Link>
           </Button>
         </Card>
       </div>
