@@ -26,6 +26,7 @@ suite("external OIDC login", () => {
   let invalidSignature = false;
   let verifiedEmail = true;
   let tokenVersion = 0;
+  let discoveryAvailable = false;
   const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
   const jwk = { ...publicKey.export({ format: "jwk" }), kid: "fixture-key", use: "sig", alg: "RS256" };
 
@@ -40,10 +41,10 @@ suite("external OIDC login", () => {
     })) vi.stubEnv(name, value);
     vi.stubGlobal("fetch", vi.fn(async (input: string | URL | Request) => {
       const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-      if (url === `${issuer}/.well-known/openid-configuration`) return Response.json({
+      if (url === `${issuer}/.well-known/openid-configuration`) return discoveryAvailable ? Response.json({
         issuer, authorization_endpoint: `${issuer}/authorize`, token_endpoint: `${issuer}/token`,
         userinfo_endpoint: `${issuer}/userinfo`, jwks_uri: `${issuer}/jwks`, id_token_signing_alg_values_supported: ["RS256"],
-      });
+      }) : new Response(null, { status: 503 });
       if (url === `${issuer}/jwks`) return Response.json({ keys: [jwk] });
       if (url === `${issuer}/token`) {
         const head = encode({ alg: "RS256", kid: "fixture-key", typ: "JWT" });
@@ -59,6 +60,8 @@ suite("external OIDC login", () => {
     db = createDb(database.connectionString);
     const config = { deploymentMode: "authenticated", deploymentExposure: "private", authBaseUrlMode: "explicit", authPublicBaseUrl: origin, authDisableSignUp: true, allowedHostnames: ["127.0.0.1"], port: 41998 } as unknown as Config;
     auth = createBetterAuthInstance(db, config, [origin]);
+    await auth.$context;
+    discoveryAvailable = true;
     app = express();
     app.use("/api/auth", externalOidcAuthGuard);
     app.all("/api/auth/{*authPath}", createBetterAuthHandler(auth));
