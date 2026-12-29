@@ -1,0 +1,24 @@
+.organization-auth { min-height: 100svh; display: flex; background: var(--background); color: var(--foreground); }
+.organization-auth-grid { flex: 1; display: grid; width: min(100%, 90rem); margin: auto; padding: 3rem; gap: 4rem; grid-template-columns: 1.1fr 1fr; align-content: center; align-items: center; }
+.organization-auth-story { min-height: 36rem; align-self: stretch; display: flex; flex-direction: column; justify-content: center; background: var(--muted); border-radius: var(--radius-xl); padding: clamp(2rem, 5vw, 5rem); }
+.organization-auth-logo, .organization-auth-mobile-logo { display: inline-block; width: 9rem; }
+.organization-auth-logo { align-self: flex-start; margin-bottom: 3rem; }
+.organization-auth-logo img, .organization-auth-mobile-logo img { display: block; width: 100%; height: auto; }
+.organization-auth-mobile-logo { display: none; }
+.organization-auth-eyebrow { color: var(--muted-foreground); font-size: .75rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+.organization-auth-headline { margin: 1.5rem 0 0; font-size: clamp(2.75rem, 5vw, 4.75rem); font-weight: 500; letter-spacing: -.04em; line-height: 1.05; max-width: 9em; }
+.organization-auth-headline em { font-family: Georgia, serif; font-weight: 400; }
+.organization-auth-lead { margin-top: 1.5rem; color: var(--muted-foreground); font-size: 1.125rem; line-height: 1.7; max-width: 30rem; }
+.organization-auth-panel { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: 3rem 2rem; }
+.organization-auth-form { width: 100%; max-width: 26rem; margin: auto; }
+.organization-auth-title { margin: 0; font-size: 1.875rem; line-height: 1.15; letter-spacing: -.01em; font-weight: 500; }
+.organization-auth-description { color: var(--muted-foreground); font-size: 1rem; line-height: 1.6; margin: 1rem 0 2rem; }
+.organization-auth-button { width: 100%; min-height: 3rem; border-radius: 999px; font-weight: 600; }
+.organization-auth-logo:focus-visible, .organization-auth-mobile-logo:focus-visible { outline: 2px solid var(--ring); outline-offset: 4px; }
+.dark .organization-auth-logo img, .dark .organization-auth-mobile-logo img { filter: invert(1); }
+@media (max-width: 1023px) {
+  .organization-auth-grid { display: flex; padding: 0; }
+  .organization-auth-story { display: none; }
+  .organization-auth-panel { flex: 1; min-height: 100svh; display: flex; align-items: center; border: 0; border-radius: 0; padding: 2rem 1.5rem; }
+  .organization-auth-mobile-logo { display: inline-block; margin-bottom: 2.5rem; }
+}
