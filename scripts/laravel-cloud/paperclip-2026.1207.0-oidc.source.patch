@@ -758,3 +758,10 @@ index 000000000..ba9a6cbd3
 +  .organization-auth-panel { flex: 1; min-height: 100svh; display: flex; align-items: center; border: 0; border-radius: 0; padding: 2rem 1.5rem; }
 +  .organization-auth-mobile-logo { display: inline-block; margin-bottom: 2.5rem; }
 +}
+diff --git a/ui/src/components/CloudAccessGate.tsx b/ui/src/components/CloudAccessGate.tsx
+index d6e8a85aa..9c8064e55 100644
+--- a/ui/src/components/CloudAccessGate.tsx
++++ b/ui/src/components/CloudAccessGate.tsx
+@@ -220 +220 @@ export function CloudAccessGate({ allowMembershipRequest = false }: { allowMembe
+-    const next = encodeURIComponent(`${location.pathname}${location.search}`);
++    const next = encodeURIComponent(`${location.pathname}${location.search}${location.hash}`);
